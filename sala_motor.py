@@ -187,9 +187,12 @@
 #               Rondagenozilla: empieza con el primer monstruo, acaba la partida a los
 #               6 min) no casa con los capitulos de la demo, que fuerzan su fin de ronda:
 #               la demo la apaga mientras dura y al salir vuelve como estaba.
+#   v29         LA DEMO SIN EL GLOBO A LA DERECHA. Vista = juego es la vista de la entrada
+#               (80 grados, 1280 x 720): sin FOV_JUEGO ni la sala en un cuadrado de 720 x 720
+#               al lado de la imagen de FASE1 (sala_virtual v45).
 # =============================================================================
 
-SALA_VERSION = 'sala v28'
+SALA_VERSION = 'sala v29'
 
 import math
 
@@ -906,7 +909,7 @@ def ojos(c=None, frame=None):
     if modo == 'visitante':
         x, z = paseo_visitante(c, ahora(), evitar_de(eq))
         return (x, OJOS, z), mira
-    if modo in ('entrada', 'juego'):          # v13: juego, desde la entrada (a la izquierda del monitor)
+    if modo in ('entrada', 'juego'):          # v13: juego, desde la entrada (v29: el monitor entero)
         return vista_entrada(c, esf, modo)
     if modo == 'cenital':
         cam = next((e for e in eq if e['tipo'] == 'camara'), None)
@@ -931,10 +934,7 @@ def vista_entrada(c, esf=None, modo='entrada'):
     p = (0.0, min(ENTRADA_ALTO, c['alto'] - 0.3), hz + ENTRADA_ATRAS)
     if es_pantalla(c):              # v22: inclinada para que quepa la pantalla entera, hasta su borde de arriba
         r = pantalla_rect(c)
-        if modo == 'juego':
-            v = FOV_JUEGO
-        else:
-            v = 2.0 * math.degrees(math.atan(math.tan(math.radians(0.5 * 80.0)) * 720.0 / 1280.0))
+        v = 2.0 * math.degrees(math.atan(math.tan(math.radians(0.5 * 80.0)) * 720.0 / 1280.0))
         arriba = math.degrees(math.atan2(r['y1'] - p[1], p[2] - r['z']))
         cab = math.radians(arriba - (0.5 * v - ENTRADA_HOLGURA))
         zm = -0.2 * hz                  # hacia el fondo, como con la esfera
@@ -973,7 +973,7 @@ def vista(que, frame=None):
         p, m = ojos(c)
         if que == 'fov':
             modo = VISTAS[c['vista'] % len(VISTAS)]
-            return fov_cenital(c) if modo == 'cenital' else {'entrada': 80.0, 'juego': FOV_JUEGO}.get(modo, 62.0)
+            return fov_cenital(c) if modo == 'cenital' else {'entrada': 80.0, 'juego': 80.0}.get(modo, 62.0)
         if que in ('mx', 'my', 'mz'):
             return m[('mx', 'my', 'mz').index(que)]
         return p[('tx', 'ty', 'tz').index(que)]
@@ -1677,7 +1677,6 @@ TITULO = 2.8                # s del titulo de cada capitulo
 TITULO_ENTRA, TITULO_SALE = 0.35, 0.5
 VELO = 0.8                  # el velo oscuro del titulo
 SIGUE_MIN = 0.12            # m: un destino que se mueve menos no hace andar a nadie
-FOV_JUEGO = 75.0            # la vista juego: la sala, en un cuadrado de 720 x 720
 GZ_HUECO = 'antes_demo'     # la escena guardada de FASE1 (Guardarescena / Cargarescena)
 GANANCIA_MAX = 8.0          # D4: el grito sube su volumen hasta x8 si no pasa Umbralcorte
 GRITO_SUBE = 1.6            # cada segundo del grito sin corte, x1,6

@@ -84,9 +84,9 @@ QUE MONTA
                             despacio entre el publico mirando la esfera
                  orbita     desde fuera (Orbita, Distancia, Alturavista)
                  cenital    lo que ve la camara del techo
-                 juego      (v24) la sala desde la entrada a la izquierda y la
-                            imagen de FASE1 en grande a la derecha (la de la
-                            demo GENoZilla); encima, su titulo y su rotulo
+                 juego      (v24) la de la demo GENoZilla: la sala desde la
+                            entrada; encima, su titulo y su rotulo (v45: sin la
+                            imagen de FASE1 a la derecha)
                Encima: lo que ve la camara cenital, toda la planta de la sala
                con el publico (abajo a la derecha, 200 x 180; v10, antes un
                plano ortografico aparte de 320 x 240) y el rotulo con la luz, el publico y los onsets
@@ -105,8 +105,8 @@ DEMO GENOZILLA (v24, Demo = genozilla)
   el motor de FASE1 (motor v119, guion_demo) prepara cada capitulo. Al entrar,
   Guardarescena en el hueco 'antes_demo' (y el mundo y los parametros); al
   salir (otra Demo, o Activa apagada), Cargarescena: FASE1 como estaba.
-  Vista = juego (por defecto en la demo): la sala desde la entrada y la imagen
-  de FASE1 en grande, lado a lado. Capitulo (el inicial), Siguientecap,
+  Vista = juego (por defecto en la demo): la sala desde la entrada (v45: sola,
+  sin la imagen de FASE1 al lado). Capitulo (el inicial), Siguientecap,
   Buclecap y Guion en la pagina Sala.
   v27 (sala v16, motor v133): cada capitulo empieza en el MUNDO DE FASE1, el
   que habia al entrar en la demo (hasta la v26, en un mundo vacio). El guion
@@ -250,6 +250,10 @@ LAS DEMOS (v30, sala v18, motor v140)
   de con_titulo_juego (el render con el titulo de la ronda en el centro del
   mundo): la pantalla de la sala lo ve. La demo GENoZilla apaga Rondagenozilla
   mientras dura (sus capitulos llevan su propio fin de ronda).
+  v45 (sala v29): LA DEMO SIN EL GLOBO A LA DERECHA. Vista = juego ya no pone la
+  imagen de FASE1 en grande a la derecha de la sala: la pantalla de la sala ya
+  la ensena. La sala ocupa el monitor entero (1280 x 720, como la entrada) y se
+  quitan juego_lienzo, juego_fase1, juego_sala, juego_lado y monitor_base.
 
 COMO USARLO
 -----------
@@ -265,7 +269,7 @@ import math
 CARPETA = 'C:/Users/DareDave/Downloads/est'
 exec(open(CARPETA + '/estratos_comun.py', encoding='utf-8').read())
 
-VERSION = 'sala_virtual v44  (sala v28: la esfera ve el titulo de la ronda GENoZilla; la demo, sin ella)'
+VERSION = 'sala_virtual v45  (sala v29: la demo, sin la imagen de FASE1 a la derecha)'
 banner(VERSION)
 SALA_PATH = '/project1/SALA'
 
@@ -1119,9 +1123,8 @@ setp(r1, 'geometry', geos)
 setexpr(r1, 'lights', "%s.luces_render()" % SM)        # v6: sin luz_esfera con Luzesfera 0
 setp_any(r1, ['resolutionw'], 1280)
 setp_any(r1, ['resolutionh'], 720)
-# v24: con Vista = juego, la sala en un cuadrado de 720 x 720 (a la izquierda del monitor)
-JUEGO_EXPR = "str(parent().par.Vista) == 'juego'"
-setexpr(r1, 'resolutionw', "720 if %s else 1280" % JUEGO_EXPR)
+# v45: con Vista = juego, la sala tambien a 1280 x 720 (hasta la v44, 720 x 720 a la izquierda
+# y la imagen de FASE1 a la derecha); setp_any de arriba deja la anchura sin la expresion de antes
 setp_any(r1, ['bgcolorr'], 0.0)
 setp_any(r1, ['bgcolorg'], 0.0)
 setp_any(r1, ['bgcolorb'], 0.0)
@@ -1258,27 +1261,20 @@ def texto_top(nombre, x, y, w, h, expr, tam, color, fuente_, alinea_y='center', 
 # esfera metida en la esquina de la sala. La esfera 3D ya lo ensena.
 if sala.op('con_esfera') is not None:
     sala.op('con_esfera').destroy()
-# v24: la vista juego: la sala (720 x 720) a la izquierda y la imagen de FASE1 (560 x 720, el
-# centro del render: el planeta) a la derecha, en un lienzo de 1280 x 720
-lienzo = get_or_make(sala, 'constantTOP', 'juego_lienzo', 660, 680)
-setmenu(lienzo, ['outputresolution'], ['custom'], None)
-setp_any(lienzo, ['resolutionw'], 1280)
-setp_any(lienzo, ['resolutionh'], 720)
-for ch in ('colorr', 'colorg', 'colorb'):
-    setp(lienzo, ch, 0.0)
-setp_any(lienzo, ['alpha', 'colora'], 1.0)
-j_fase1 = get_or_make(sala, 'cropTOP', 'juego_fase1', 880, 760)
-connect(j_fase1, sel_fase1, 0)
-lado_j = 0.5 * (1.0 - 560.0 / 1280.0)
-setp_any(j_fase1, ['cropleft'], lado_j)
-setp_any(j_fase1, ['cropright'], 1.0 - lado_j)
-juego_ok = [encima('juego_sala', r1, lienzo, 'left', 'top', 880, 680, margen=0),
-            encima('juego_lado', j_fase1, sala.op('juego_sala'), 'right', 'top', 1100, 680, margen=0)]
-base_mon = get_or_make(sala, 'switchTOP', 'monitor_base', 1100, 440)
-connect(base_mon, r1, 0)
-connect(base_mon, sala.op('juego_lado'), 1)
-setexpr(base_mon, 'index', "1 if %s else 0" % JUEGO_EXPR)
-colocados = [encima('con_plano', rp, base_mon, 'right', 'bottom', 880, 360)]
+colocados = [encima('con_plano', rp, r1, 'right', 'bottom', 880, 360)]
+# v45: la vista juego, sin la imagen de FASE1 a la derecha (la pantalla de la sala ya la ensena):
+# fuera el lienzo, el recorte y los Over TOP que la ponian al lado, y el Switch que elegia
+quitados = []
+for nm_ in ('monitor_base', 'juego_lado', 'juego_sala', 'juego_fase1', 'juego_lienzo'):
+    o_ = sala.op(nm_)
+    if o_ is not None:
+        try:
+            o_.destroy()
+            quitados.append(nm_)
+        except Exception as e:
+            info('%s: no pude quitarlo (%s); borralo a mano' % (nm_, e))
+if quitados:
+    ok('Vista = juego: sin la imagen de FASE1 a la derecha; quitados %s' % ', '.join(quitados))
 if transparente:
     con_rotulo = get_or_make(sala, 'overTOP', 'con_rotulo', 1320, 360)
     connect(con_rotulo, rot, 0)
@@ -1336,8 +1332,6 @@ if titulo_ok and rotulo_ok and cabecera_ok:
 else:
     info('titulo_demo / rotulo_demo / cabecera_demo: no pude enlazar su opacidad (Level TOP: Opacity); revisa '
          'titulo_fundido, rotulo_fundido y cabecera_fundido')
-if all(juego_ok):
-    ok('Vista = juego: la sala desde la entrada (720 x 720) y la imagen de FASE1 en grande (560 x 720), lado a lado')
 monitor = get_or_make(sala, 'nullTOP', 'monitor_sala', 1540, 360)
 connect(monitor, ultimo, 0)
 salida = get_or_make(sala, 'outTOP', 'salida_sala', 1760, 360)
@@ -2227,11 +2221,11 @@ def _prueba_genozilla(t, m, copy, caps, motor_):
     t.check('v24: el rotulo explica lo que pasa, con los tiempos de FASE1 (Tfila)',
             ('%g segundos' % fase1.par.Tfila.eval()) in rot, rot)
     sala.par.Vista = 'juego'
-    t.check('v24: Vista = juego: la sala desde la entrada y la imagen de FASE1 lado a lado (monitor_base), con el '
+    t.check('v45: Vista = juego: la sala desde la entrada, sola (sin la imagen de FASE1 a la derecha), con el '
             'titulo y el rotulo encima del monitor',
-            sm.vista('fov') == sm.FOV_JUEGO and sm.ojos(sm.cfg())[0][2] > 0.0
-            and all(sala.op(n_) is not None for n_ in ('juego_lado', 'monitor_base', 'titulo_demo', 'rotulo_demo',
-                                                       'con_titulo', 'con_rotulo_demo'))
+            sm.vista('fov') == 80.0 and sm.ojos(sm.cfg())[0][2] > 0.0
+            and all(sala.op(n_) is not None for n_ in ('titulo_demo', 'rotulo_demo', 'con_titulo', 'con_rotulo_demo'))
+            and all(sala.op(n_) is None for n_ in ('juego_lado', 'monitor_base', 'juego_fase1'))
             and sala.op('monitor_sala').inputs and sala.op('monitor_sala').inputs[0] == sala.op('con_titulo'))
 
 
