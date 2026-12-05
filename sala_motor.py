@@ -22,11 +22,13 @@
 #               y las toses de cada persona, el drone de los cuatro altavoces y
 #               el subwoofer y el clic del estroboscopio, cada uno atenuado por
 #               su distancia al microfono (1/d) y con su retardo (d / 343 m/s).
-#               Sale por el Script CHOP 'audio_mic'; Estratos lo lee con
-#               Fuentemic = chop.
+#               Sale por el Script CHOP 'audio_mic' (v31: con el canal 'bloque', su
+#               numero) y por el Touch Out audio_enlace a FASE1 (A): FASE1 lo oye
+#               con Fuentemic = chop (fase 44).
 #   ENLACE      v30: el enlace con FASE1 por el contrato (contrato_sala): latido H
 #               por OSC, la imagen por Spout (spout_fase1) y la luz por Art-Net
-#               (dmx_in, dmx_patch; Modoluz = dmx). Ver EL ENLACE CON FASE1.
+#               (dmx_in, dmx_patch; Modoluz = dmx). v31: el publico por OSC (P) y
+#               el microfono por Touch (A). Ver EL ENLACE CON FASE1.
 #   LUZ         cada foco y el estroboscopio es una Light COMP. Con Modoluz =
 #               prueba recorren los tres estados de la fase 23 en un minuto:
 #               deposito (ambar tenue que respira), tension (sube y vira a
@@ -193,9 +195,18 @@
 #   v29         LA DEMO SIN EL GLOBO A LA DERECHA. Vista = juego es la vista de la entrada
 #               (80 grados, 1280 x 720): sin FOV_JUEGO ni la sala en un cuadrado de 720 x 720
 #               al lado de la imagen de FASE1 (sala_virtual v45).
+#   v30         EL ENLACE CON FASE1 (M1 de «La sala virtual en su propio proyecto»): el
+#               latido, la imagen por Spout y la luz de la fase 23 por DMX (Modoluz = dmx).
+#   v31         LA SALA HACE DE CAMARA Y DE MICROFONO POR EL ENLACE (M2). La gente de la
+#               sala va a FASE1 por OSC (P: mandar_publico, cuando cambia y cada 0,5 s) y
+#               el microfono por el Touch Out audio_enlace (A). La sala ya no escribe la
+#               tabla sala_personas de FASE1 ni le toca Fuente, Fuentemic ni Chopmic: lo
+#               hace FASE1 (enlace_sala, fase 44) con lo que llega, y lo devuelve sola si
+#               la sala calla. Fuera alimentar_entra, alimentar_sale y su pub_guardado;
+#               las demos ya no ponen Fuente ni guardan la tabla.
 # =============================================================================
 
-SALA_VERSION = 'sala v30'
+SALA_VERSION = 'sala v31'
 
 import math
 
@@ -1481,8 +1492,16 @@ def filas(nombre):
 #                 hacen lo que manda la fase 23. Cada subida del canal del estrobo es un
 #                 destello: su clic en el microfono virtual y la reaccion del publico.
 
+#   P  personas   v31: mandar_publico, por osc_enlace_out: la gente de la sala (x, z, altura;
+#                 origen en el centro del suelo) cuando cambia y cada LATIDO_CADA s, con
+#                 activo 0 si la sala no quiere que FASE1 la vea (Alimentar apagado y sin
+#                 demo). FASE1 la pasa a su suelo y pone Fuente = simulada.
+#   A  audio      v31: audio_enlace (Touch Out CHOP en Puertoaudio) manda audio_mic: el
+#                 canal 'mic' y el numero de bloque. FASE1 lo oye con Fuentemic = chop.
+
 _ENLACE = dict(enl=None, t_tx=None, n_tx=0, destellos=[], n_destellos=0, estrobo_on=False, dmx_frame=None,
-               dmx_cfg=None, patch_frame=None, patch=(), err=None, f_fps=None, t_fps=None, fps=0.0)
+               dmx_cfg=None, patch_frame=None, patch=(), err=None, f_fps=None, t_fps=None, fps=0.0,
+               p_clave=None, t_p=None, n_p=0, p_n=-1, eco_p=None)
 
 
 def contrato():
@@ -1503,7 +1522,8 @@ def _enl():
 
 def enlace_reiniciar():
     _ENLACE.update(enl=None, t_tx=None, n_tx=0, destellos=[], n_destellos=0, estrobo_on=False, dmx_frame=None,
-                   dmx_cfg=None, patch_frame=None, err=None, f_fps=None, t_fps=None, fps=0.0)
+                   dmx_cfg=None, patch_frame=None, err=None, f_fps=None, t_fps=None, fps=0.0,
+                   p_clave=None, t_p=None, n_p=0, p_n=-1)
 
 
 def enlace_vivo():
@@ -1576,9 +1596,12 @@ def _fps(now):
 
 def rx():
     """Lo que la sala recibe de FASE1, para su latido: la imagen (V), los 24 primeros
-    canales DMX (L), los destellos (F), el dimmer del foco1 por mil (D) y Modoluz (M)."""
+    canales DMX (L), los destellos (F), el dimmer del foco1 por mil (D) y Modoluz (M).
+    v31: y lo que manda: las personas del ultimo P (P, -1 con activo 0), cuantos P (Pn)
+    y el numero del ultimo bloque de audio (A)."""
     k = contrato()
-    out = dict(H=_enl().get('n', 0), F=_ENLACE['n_destellos'])
+    out = dict(H=_enl().get('n', 0), F=_ENLACE['n_destellos'], P=_ENLACE['p_n'], Pn=_ENLACE['n_p'],
+               A=_SALA.get('n_bloque', 0))
     sp = parent().op('spout_fase1')
     if _top_vivo(sp):
         out['V'] = '%dx%d' % (int(sp.width), int(sp.height))
@@ -1607,6 +1630,31 @@ def mandar_latido(now=None):
     _ENLACE['t_tx'] = now
     _ENLACE['n_tx'] += 1
     return True
+
+
+def mandar_publico(c, t, ev=(), activo=True, now=None):
+    """v31 (P): la gente de la sala en t a FASE1, por osc_enlace_out, si cambia o cada
+    LATIDO_CADA s; activo False: que FASE1 no la vea (vuelve a su Fuente). Devuelve los
+    argumentos mandados (None si no tocaba). Con _ENLACE['eco_p'] (las autopruebas) se
+    los da a esa funcion en lugar de a la red: la sala de la prueba no llega a FASE1."""
+    k = contrato()
+    if k is None:
+        return None
+    now = absTime.seconds if now is None else now
+    gente = [(x, z, h) for _, x, z, h, _ in personas(c, t, ev)] if activo else []
+    args = k.personas_args(now, activo, gente)
+    clave = tuple(args[1:])
+    if (clave == _ENLACE['p_clave'] and _ENLACE['t_p'] is not None
+            and 0.0 <= now - _ENLACE['t_p'] < k.LATIDO_CADA - 1e-6):
+        return None
+    _ENLACE.update(p_clave=clave, t_p=now, n_p=_ENLACE['n_p'] + 1, p_n=len(gente) if activo else -1)
+    if _ENLACE.get('eco_p') is not None:
+        _ENLACE['eco_p'](k.DIR_P, args)
+        return args
+    o = parent().op('osc_enlace_out')
+    if o is not None:
+        o.sendOSC(k.DIR_P, args)
+    return args
 
 
 def recibir(direccion, args):
@@ -1650,6 +1698,27 @@ def enlace_tick():
         mandar_latido(now)
 
 
+def texto_publico():
+    """v31: PUBLICO: lo que la sala manda a FASE1 (P y A) y lo que FASE1 dice que le llega
+    (el rx de su latido)."""
+    r = {}
+    if enlace_vivo():
+        r = dict((_enl().get('h') or {}).get('rx') or {})
+    if _ENLACE['p_n'] < 0:
+        txt = 'PUBLICO  no se manda a FASE1 (Alimentar apagado y sin demo)'
+    else:
+        txt = 'PUBLICO  a FASE1 por P: %d personas' % _ENLACE['p_n']
+        if r:
+            try:
+                n = int(float(r.get('P', -1)))
+            except Exception:
+                n = -1
+            txt += ('   FASE1 las ve (%d)' % n) if n >= 0 else '   FASE1 no las toma (Publicosala)'
+    if r:
+        txt += '   microfono: FASE1 ha oido %s bloques' % r.get('A', '0')
+    return txt
+
+
 def texto_enlace():
     """ENLACE: el enlace con FASE1, para el rotulo del monitor."""
     k = contrato()
@@ -1690,7 +1759,8 @@ def frame_tick():
 def audio_cook(scriptOp):
     """onCook del Script CHOP audio_mic: las muestras desde el bloque anterior.
     Dos cocinados en el mismo fotograma dan el mismo bloque (Palmada fuerza uno
-    nuevo)."""
+    nuevo). v31: dos canales, 'mic' (las muestras) y 'bloque' (su numero: FASE1 lee
+    cada bloque una vez, aunque el Touch In le de el mismo dos fotogramas)."""
     np = _np()
     if (_SALA['audio'] is not None and _SALA.get('audio_frame') == absTime.frame
             and not _SALA['forzar']):
@@ -1716,11 +1786,14 @@ def audio_cook(scriptOp):
                 evs += [(d, 'clic', est[0]['pos'], int(d * 1000)) for d in destellos(c, atras, t)]
             evs += [m for m in _SALA['manuales'] if m[0] is not None and m[0] >= atras]
         x = bloque_audio(c, eq, ta, n, RATE, evs) if c['activa'] else np.zeros(n)
-        _SALA.update(audio=x, audio_frame=absTime.frame, t_audio=t, forzar=False)
+        _SALA.update(audio=x, audio_frame=absTime.frame, t_audio=t, forzar=False,
+                     n_bloque=_SALA.get('n_bloque', 0) + 1)
+    k = contrato()
     scriptOp.clear()
     scriptOp.rate = RATE
     scriptOp.numSamples = len(x)
-    scriptOp.appendChan('mic').vals = [float(v) for v in x]
+    scriptOp.appendChan(k.CANAL_AUDIO if k is not None else 'mic').vals = [float(v) for v in x]
+    scriptOp.appendChan(k.CANAL_BLOQUE if k is not None else 'bloque').vals = [float(_SALA.get('n_bloque', 0) % 1000000)] * len(x)   # float32 exacto
 
 
 def palmada(donde=None):
@@ -1840,12 +1913,10 @@ def _texto_monitor():
         pass
     if _GZ.get('activo'):                       # v13: la demo (v18: cualquiera)
         lineas.append(legend_demo())
-    if _pub_guardado() is not None:             # v15: el publico a FASE1
-        try:
-            m = op('/project1/FASE1').op('motor').module
-            lineas.append('FASE1  ve al publico (Fuente simulada): %d personas en su suelo' % len(m.personas_en_sala()))
-        except Exception:
-            pass
+    try:
+        lineas.append(texto_publico())          # v31: P y A
+    except Exception:
+        pass
     try:
         m = op('/project1/FASE1').op('motor').module
         mc = m.world().get('mic') or {}
@@ -2375,9 +2446,10 @@ DEMOS_ETIQUETAS = ['1 Paseo: entran y salen, a veces en grupo; algo de la obra l
                    'Vacia: nadie']
 # lo que cada demo pone en FASE1 mientras dura (y devuelve al salir): GENoZilla juega;
 # las demas no (el monstruo se comeria lo que construye el publico)
-PARS_DEMO = dict(Fuente='simulada', Modojuego=True, Partidalibre=False,    # v25: sin la partida libre
+# v31: sin Fuente: la pone FASE1 (enlace_sala) mientras le llega la gente de la sala por P
+PARS_DEMO = dict(Modojuego=True, Partidalibre=False,    # v25: sin la partida libre
                  Rondagenozilla=False)     # v28: el guion lleva sus capitulos, sin la ronda GENoZilla (fase 43)
-PARS_SECCION = dict(Fuente='simulada', Modojuego=False)
+PARS_SECCION = dict(Modojuego=False)
 PARS_CAPITULO = sorted(set(k for sec in SECCIONES.values() for cp in sec['casos'] for k in cp['pars'])
                        | set(k for sec in SECCIONES.values() for k in sec['pars']) | set(ARMAS)
                        | {'Umbralaparicion', 'Nefanyamuto'})       # v21: Barsperturn, nunca (el giro es el de FASE1)
@@ -2420,7 +2492,7 @@ def antetitulo(k, demo=None):
 
 _GZ = dict(activo=False, acabada=False, cap=None, t_titulo=None, t0=None, hechas=set(), refs={}, tramos={},
            ruido=[], ganancia=1.0, cortes0=None, t_gan=None, reg={}, saltar=False, cap_par=None,
-           antes_cap={}, resultados=[], libres=None, rotulo=None, rotulo_frame=None, ultima_tabla=None,
+           antes_cap={}, resultados=[], libres=None, rotulo=None, rotulo_frame=None,
            demo=None, sec={}, coreo=[], t_nota=None, sueltas=[], t_lluvia=None, cabecera=None, cab_frame=None,
            espera=None)
 
@@ -2760,10 +2832,10 @@ def _valor_par(F, nombre, valor):
 
 def entrar(c, t, F, now):
     """Al entrar en una demo: guarda la escena de FASE1 en su hueco (Guardarescena en
-    GZ_HUECO), sus parametros y la tabla sala_personas; luego pone los de la demo y
-    empieza en Capitulo (GENoZilla) o en el primer caso. v21: el mundo no se guarda: la
-    demo juega sobre el de FASE1 tal como esta. Si ya habia algo guardado (la sala se
-    recargo a mitad), no lo pisa."""
+    GZ_HUECO) y sus parametros; luego pone los de la demo y empieza en Capitulo
+    (GENoZilla) o en el primer caso. v21: el mundo no se guarda: la demo juega sobre el
+    de FASE1 tal como esta. Si ya habia algo guardado (la sala se recargo a mitad), no lo
+    pisa. v31: ni la Fuente ni la tabla sala_personas: las lleva FASE1 con P."""
     demo = DEMOS[c['demo'] % len(DEMOS)]
     _GZ.update(activo=True, acabada=False, tramos={}, saltar=False, resultados=[], cap=None, conservas=[],
                demo=demo, sec={}, sueltas=[], t_nota=None, t_lluvia=None, espera=None)
@@ -2772,11 +2844,9 @@ def entrar(c, t, F, now):
             F.m.guardar_escena(GZ_HUECO)
         except Exception:
             pass
-        tb = F.base.op('sala_personas')
         nombres = sorted(set(PARS_DEMO) | set(PARS_SECCION) | set(PARS_CAPITULO))
         # v21: el mundo no se guarda (ni se devuelve al salir): la demo lo toma donde esta
         _guardar(dict(pars=dict((k, F.par(k)) for k in nombres if F.par(k) is not None),
-                      tabla=[[x.val for x in tb.row(r)] for r in range(tb.numRows)] if tb is not None else None,
                       sala=dict((k, _p(k, None)) for k in SALA_DEMO)))
     if F is not None:
         for k, v in pars_demo(demo).items():
@@ -2789,8 +2859,9 @@ def entrar(c, t, F, now):
 
 def salir(F, cfg_sala=None):
     """Devuelve a FASE1 lo que la demo le cambio: los parametros del capitulo y de la
-    demo, la escena (Cargarescena del hueco) y la tabla sala_personas. v21: el mundo
-    no: sigue como lo dejo la demo (el planeta no vuelve atras)."""
+    demo y la escena (Cargarescena del hueco). v21: el mundo no: sigue como lo dejo la
+    demo (el planeta no vuelve atras). v31: la tabla sala_personas y la Fuente las
+    devuelve FASE1 cuando la sala deja de mandar su gente (alimentar_tick, activo 0)."""
     g = _guardado()
     if F is not None and _GZ.get('antes_cap'):
         for k, v in _GZ['antes_cap'].items():
@@ -2817,12 +2888,6 @@ def salir(F, cfg_sala=None):
                         t.appendRow(f)
         except Exception:
             pass
-        tb = F.base.op('sala_personas')
-        if tb is not None and g.get('tabla') is not None:
-            tb.clear()
-            for f in g['tabla']:
-                tb.appendRow(f)
-        _GZ['ultima_tabla'] = None      # v15: la tabla es la de antes; la proxima se escribe entera
         try:
             F.m.sala_reset(cuentas=False)
         except Exception:
@@ -3083,7 +3148,7 @@ def gz_tick(c, t, F, now, emular=False):
             if F is not None:
                 foco_tick(c, F, t, evitar_de(equipos_o_defecto(c)))
                 if not emular:
-                    a_la_tabla(c, F, t, evitar_de(equipos_o_defecto(c)))
+                    mandar_publico(c, t, evitar_de(equipos_o_defecto(c)))      # v31: P
             return None
     cp = caps_[_GZ['cap']]
     if _GZ.get('saltar') or t - _GZ['t0'] >= cp['dur']:
@@ -3138,7 +3203,7 @@ def gz_tick(c, t, F, now, emular=False):
                 pass
     foco_tick(c, F, t, ev)
     if not emular:
-        a_la_tabla(c, F, t, ev)
+        mandar_publico(c, t, ev)        # v31: la gente, a FASE1 por P
     return tc
 
 
@@ -3476,27 +3541,6 @@ def ganancia_grito(F, t):
         _GZ['ganancia'] = min(GANANCIA_MAX, _GZ['ganancia'] * GRITO_SUBE)
 
 
-def a_la_tabla(c, F, t, ev=()):
-    """La gente de la sala, en la tabla sala_personas de FASE1 (x, y, altura en metros
-    del suelo cubierto): FASE1 la ve por su sala simulada, la misma imagen de alturas
-    que la camara."""
-    tb = F.base.op('sala_personas')
-    if tb is None:
-        return
-    c1 = F.cfg()
-    filas = []
-    for i, x, z, h, _ in personas(c, t, ev):
-        xf, yf = a_suelo(c1, x, z)
-        filas.append(['%.3f' % xf, '%.3f' % yf, '%.2f' % h])
-    if filas == _GZ.get('ultima_tabla'):
-        return
-    _GZ['ultima_tabla'] = filas
-    tb.clear()
-    tb.appendRow(list(F.m.SALA_COLS))
-    for f in filas:
-        tb.appendRow(f)
-
-
 def demo_tick():
     """Desde frame_tick: la demo en el reloj de la sala (sin demo, casi nada)."""
     if not _GZ['activo'] and str(_p('Demo', 'paseo')) not in SECCIONES and _guardado() is None:
@@ -3508,84 +3552,28 @@ def demo_tick():
 # =============================================================================
 # v15: EL PUBLICO A FASE1 EN TODAS LAS DEMOS (Alimentar)
 # =============================================================================
-# La sala hace de camara cenital en cualquier demo: escribe su gente en la tabla
-# sala_personas de FASE1 (a_la_tabla, solo cuando cambia) y pone Fuente = simulada.
-# Lo que habia antes (la Fuente y la tabla) se guarda en el storage de la sala
-# ('pub_guardado', sobrevive a recargar el motor) y se devuelve al apagar Alimentar o
-# Activa. En la demo GENoZilla escribe la tabla su director (gz_tick); aqui solo se
-# mantiene lo guardado.
-
-PUB_CLAVE = 'pub_guardado'
-
-
-def _pub_guardado():
-    try:
-        return parent().fetch(PUB_CLAVE, None, search=False)
-    except Exception:
-        return _SALA.get(PUB_CLAVE)
-
-
-def _pub_guardar(v):
-    _SALA[PUB_CLAVE] = v
-    try:
-        if v is None:
-            parent().unstore(PUB_CLAVE)
-        else:
-            parent().store(PUB_CLAVE, v)
-    except Exception:
-        pass
+# La sala hace de camara cenital en cualquier demo. v31 (M2): manda su gente a FASE1
+# por P (mandar_publico) y FASE1 (enlace_sala, fase 44) la escribe en su tabla
+# sala_personas con Fuente = simulada, y vuelve sola a lo de antes cuando la sala
+# manda activo 0 (Alimentar apagado y sin demo) o calla. En las demos la manda su
+# director (gz_tick); aqui, el resto del tiempo.
 
 
 def _tabla_de(tb):
     return [[x.val for x in tb.row(r)] for r in range(tb.numRows)] if tb is not None else None
 
 
-def alimentar_entra(F):
-    """Guarda la Fuente y la tabla sala_personas de FASE1 y pone Fuente = simulada."""
-    if _pub_guardado() is None:
-        _pub_guardar(dict(fuente=F.par('Fuente'), tabla=_tabla_de(F.base.op('sala_personas'))))
-    F.poner('Fuente', 'simulada')
-    _GZ['ultima_tabla'] = None
-
-
-def alimentar_sale(F, g=None):
-    """FASE1 vuelve a la Fuente y a la tabla de antes de alimentarla."""
-    g = _pub_guardado() if g is None else g
-    if g is None:
-        return False
-    if F is not None:
-        if g.get('fuente') is not None:
-            F.poner('Fuente', g['fuente'])
-        tb = F.base.op('sala_personas')
-        if tb is not None and g.get('tabla') is not None:
-            tb.clear()
-            for f in g['tabla']:
-                tb.appendRow(f)
-        try:
-            F.m.sala_reset(cuentas=False)
-        except Exception:
-            pass
-    _GZ['ultima_tabla'] = None
-    _pub_guardar(None)
-    return True
-
-
 def alimentar_tick(c=None, F=None, t=None):
-    """Cada fotograma: con Activa y Alimentar, la gente de la sala a FASE1. Devuelve
-    si la sala alimenta a FASE1."""
+    """Cada fotograma: con Activa y Alimentar, la gente de la sala a FASE1 (P); si no,
+    P con activo 0. Devuelve si la sala alimenta a FASE1. En una demo, la manda su
+    director. F ya no se usa (v31: la sala no toca FASE1)."""
     c = cfg() if c is None else c
-    F = fase1() if F is None else F
-    quiere = c['activa'] and c['alimentar'] and F is not None and F.par('Fuente') is not None
-    if not quiere:
-        if _pub_guardado() is not None:
-            alimentar_sale(F)
-        return False
-    if _pub_guardado() is None:
-        alimentar_entra(F)
-    if _GZ.get('activo'):               # en GENoZilla, la tabla la escribe gz_tick
+    t = ahora() if t is None else t
+    if _GZ.get('activo'):               # en las demos, la gente la manda gz_tick
         return True
-    a_la_tabla(c, F, ahora() if t is None else t, evitar_de(equipos_o_defecto(c)))
-    return True
+    quiere = bool(c['activa'] and c['alimentar'])
+    mandar_publico(c, t, evitar_de(equipos_o_defecto(c)) if quiere else (), quiere)
+    return quiere
 
 
 # --- lo que se mira para comprobar cada capitulo ---------------------------------

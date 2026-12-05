@@ -377,6 +377,7 @@ def genozilla(sim, fps=30.0, fps_mic=60.0):
             break
     res = list(sm._GZ.get('resultados') or [])
     res.append((len(res), giro.bien() and sm._guardado() is None, giro.que()))
+    sim.fotograma(1.0 / fps)            # sala_virtual v47: FASE1 recibe la gente con activo 0 y vuelve a su Fuente
     despues = (dict((k, getattr(base.par, k).eval()) for k in pars),
                str(sala.par.Vista.eval()), str(sala.par.Modoluz.eval()))
     sala.par.Demo = demo0
@@ -468,6 +469,53 @@ def enlace(sim, frames=3000):
     return (list(d.module.P['res']) if d is not None else []), buf.getvalue()
 
 
+def cerrar_sala(sim, fps=60.0):
+    """sala_virtual v47 (M2): con la sala cerrada (sin latido, sin P ni microfono), FASE1
+    vuelve en SIN_ENLACE s a su Fuente y a su microfono y su leyenda dice SALA  sin enlace;
+    al abrirla, se enlaza sola y vuelve a tomar lo que tomaba. Devuelve [(bien, que)]."""
+    sala = sim.op('/project1/SALA')
+    base = sim.op('/project1/FASE1')
+    e = base.op('enlace_sala').module
+    k = base.op('contrato_sala').module
+    m = base.op('motor').module
+    lat = sala.op('latido_sala')
+
+    def pars():
+        return tuple(str(getattr(base.par, nm).eval()) for nm in ('Fuente', 'Fuentemic', 'Chopmic'))
+    g0 = e.guardado()
+    tomado = pars()
+    antes = (g0.get('fuente', tomado[0]), g0.get('fuentemic', tomado[1]), g0.get('chopmic', tomado[2]))
+    usar0 = bool(sala.par.Usarmic.eval())
+    out = []
+    lat.par.active = False              # la sala cerrada: ni su latido ni su gente ...
+    sala.par.Usarmic = False            # ... ni su microfono
+    t0 = sim.absTime.seconds
+    vuelta = None
+    for _ in range(int((k.SIN_ENLACE + 1.0) * fps)):
+        sim.fotograma(1.0 / fps)
+        if vuelta is None and not e.guardado():
+            vuelta = sim.absTime.seconds - t0
+    leyenda = m._legend()
+    bien = (vuelta is not None and vuelta <= k.SIN_ENLACE + 0.1 and pars() == antes and not e.vivo()
+            and '\n  SALA  sin enlace' in leyenda)
+    out.append((bien, 'sala cerrada: FASE1 vuelve a lo suyo (Fuente %s, Fuentemic %s, Chopmic %s) en %s s y su '
+                      'leyenda dice SALA  sin enlace%s'
+                % (pars() + ('%.2f' % vuelta if vuelta is not None else 'nunca',
+                             '' if '\n  SALA  sin enlace' in leyenda else ' (no lo dice)'))))
+    lat.par.active = True
+    sala.par.Usarmic = usar0
+    t0 = sim.absTime.seconds
+    otra = None
+    for _ in range(int(2.0 * fps)):
+        sim.fotograma(1.0 / fps)
+        if otra is None and e.vivo() and pars() == tomado:
+            otra = sim.absTime.seconds - t0
+    out.append((otra is not None, 'sala abierta otra vez: se enlaza sola y FASE1 vuelve a tomar lo de la sala '
+                                  '(Fuente %s, Fuentemic %s, Chopmic %s) en %s s'
+                % (pars() + ('%.2f' % otra if otra is not None else 'mas de 2',))))
+    return out
+
+
 def main():
     # las rutas de Windows de los scripts (C:/...) no existen aqui: lo que alguno cree con
     # una ruta asi (la carpeta historico de la fase 31) cae en una carpeta temporal, no en
@@ -499,7 +547,7 @@ def main():
     # oye por su microfono y la partida y las demos parten del mundo que deja, el mismo que
     # en la bateria completa (sin ella, la partida daba otro resultado: un falso FALLO)
     con_sala = os.path.exists(os.path.join(REPO, SALA)) and (not hasta or SALA_DESDE in corridas)
-    modoluz0 = None
+    modoluz0 = mic0 = alimentar0 = None
     if con_sala:
         bien, _ = correr(sim, SALA, verbose)
         todo = todo and bien
@@ -507,6 +555,7 @@ def main():
         # autoprueba). La sesion y la partida son de FASE1, con su propia gente: sin el
         sala = sim.op('/project1/SALA')
         if sala is not None and getattr(sala.par, 'Alimentar', None) is not None:
+            alimentar0 = bool(sala.par.Alimentar.eval())
             sala.par.Alimentar = False
             sala.op('sala_motor').module.alimentar_tick()      # sin avanzar el reloj: la sesion, la de siempre
         # sala_virtual v30: todas las demos (menos la vacia) toman FASE1 mientras duran; la sesion
@@ -519,6 +568,17 @@ def main():
         if sala is not None and 'prueba' in list(getattr(getattr(sala.par, 'Modoluz', None), 'menuNames', ())):
             modoluz0 = str(sala.par.Modoluz.eval())
             sala.par.Modoluz = 'prueba'
+        # sala_virtual v47 (M2): el microfono de la sala va a FASE1 por el enlace (A, un fotograma
+        # despues) y FASE1 lo toma sola (fase 44 v2, Oirsala). La sesion, la partida y las demos de
+        # referencia lo oyen como siempre, de audio_mic en el mismo fotograma (por el enlace, la
+        # sesion dejaria otro mundo); antes de la prueba del enlace, FASE1 vuelve a lo suyo
+        b1 = sim.op('/project1/FASE1')
+        if (sala is not None and b1 is not None and getattr(b1.par, 'Oirsala', None) is not None
+                and sala.op('audio_mic') is not None):
+            mic0 = (bool(b1.par.Oirsala.eval()), str(b1.par.Fuentemic.eval()), str(b1.par.Chopmic.eval()))
+            b1.par.Oirsala = False
+            b1.par.Fuentemic = 'chop'
+            b1.par.Chopmic = sala.op('audio_mic').path
     with contextlib.redirect_stdout(io.StringIO()):
         malas = sesion(sim)
     m = sim.op('/project1/FASE1/motor').module
@@ -588,12 +648,23 @@ def main():
         sala = sim.op('/project1/SALA')
         if sala is not None and modoluz0 is not None:
             sala.par.Modoluz = modoluz0     # la luz de la sala, la de la fase 23 otra vez (dmx)
+        if mic0 is not None:                # FASE1 con su microfono: el de la sala lo toma por el enlace
+            b1 = sim.op('/project1/FASE1')
+            b1.par.Oirsala, b1.par.Fuentemic, b1.par.Chopmic = mic0
+        if sala is not None and alimentar0 is not None:
+            sala.par.Alimentar = alimentar0     # la sala alimenta a FASE1 otra vez (P)
         res, _ = enlace(sim)
         for canal, b, que in res:
             print('%-6s enlace %s: %s' % ('OK' if b else 'FALLO', canal, que))
         if not res:
             print('FALLO  enlace: la prueba no acabo')
         todo = todo and bool(res) and all(r[1] for r in res)
+        if getattr(sim.op('/project1/FASE1').par, 'Oirsala', None) is not None:
+            with contextlib.redirect_stdout(io.StringIO()):
+                cierre = cerrar_sala(sim)
+            for b, que in cierre:
+                print('%-6s %s' % ('OK' if b else 'FALLO', que))
+            todo = todo and all(x[0] for x in cierre)
         W = m.world()
     # relanzar sobre el proyecto avanzado: el mundo no se pierde
     antes = (m.occupied(W), list(W['occ']))

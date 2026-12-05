@@ -109,14 +109,16 @@ def _tramo():
         lat = sala.op('latido_sala')
         if demo is None:                    # sin sala: que no cocine ni le quite nada a FASE1
             _poner(sala, 'Activa', False)
-            # un fotograma para que la sala devuelva Fuente a FASE1 (alimentar_sale) antes de pararla
+            # dos fotogramas para que la sala le diga a FASE1 que ya no la vea (P con activo 0) antes
+            # de pararla; su microfono lo suelta FASE1 sola a los 2 s sin bloques (fase 44 v2)
             run("op('%s').module._apagar()" % me.path, delayFrames=2)
         else:
             sala.allowCooking = True
             _poner(lat, 'active', True)
             _poner(sala, 'Activa', True)
-            _poner(b, 'Fuentemic', a['fuentemic'])
-            _poner(b, 'Chopmic', a['chopmic'])
+            if getattr(b.par, 'Oirsala', None) is None:     # sin la fase 44 v2: el microfono, a mano
+                _poner(b, 'Fuentemic', a['fuentemic'])
+                _poner(b, 'Chopmic', a['chopmic'])
             _poner(sala, 'Demo', demo)
             run("op('%s').module._vista('%s')" % (me.path, vista), delayFrames=3)    # la demo pone la suya al entrar
     print('MEDIR SALA  %d/%d %s' % (k + 1, len(ESTADO['tramos']), nombre))
@@ -128,7 +130,8 @@ def _apagar():
     _poner(sala.op('latido_sala'), 'active', False)
     sala.allowCooking = False
     b = op(FASE1)
-    if str(_par(b, 'Fuentemic')) == 'chop' and SALA in str(_par(b, 'Chopmic')):
+    if (getattr(b.par, 'Oirsala', None) is None and str(_par(b, 'Fuentemic')) == 'chop'
+            and SALA in str(_par(b, 'Chopmic'))):
         _poner(b, 'Fuentemic', 'microfono')
 
 

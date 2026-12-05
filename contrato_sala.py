@@ -49,8 +49,9 @@ LOS CANALES
 =============================================================================
 """
 
-CONTRATO_VERSION = 1
-CONTRATO = 'contrato_sala v1  (H, V y L: latido, imagen por Spout y luz por Art-Net)'
+CONTRATO_VERSION = 2
+CONTRATO = ('contrato_sala v2  (H, V, L, P y A: latido, imagen por Spout, luz por Art-Net, personas por OSC y '
+            'microfono por Touch)')
 
 # donde escucha cada uno (todo en la misma maquina por defecto: D5)
 HOST_FASE1 = '127.0.0.1'

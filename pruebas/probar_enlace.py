@@ -8,13 +8,18 @@ con la sala en marcha: en este mismo proyecto o en Sala.toe.
 
     exec(open('C:/Users/DareDave/Downloads/est/probar_enlace.py').read())
 
-No hay que tocar nada mientras tanto (unos 25 s). Solo mira lo de FASE1: lo que
+No hay que tocar nada mientras tanto (unos 30 s). Solo mira lo de FASE1: lo que
 la sala recibe lo cuenta ella en su latido (rx). Al acabar deja Simbalance como
 estaba y escribe una tabla:
 
   H  latido      llegan los de la sala y ella recibe los de FASE1; la latencia
                  (la mitad de la ida y vuelta, sin relojes comunes)
   V  imagen      la sala ve por Spout la imagen de FASE1, a su tamano
+  P  personas    llegan a FASE1 los P de la sala (por el mismo OSC que el latido) y
+                 FASE1 tiene la gente que la sala dice mandar, en sala_personas y con
+                 Fuente = simulada (con Publicosala)
+  A  audio       llegan a FASE1 bloques del microfono de la sala (Touch) y FASE1 los
+                 oye (Fuentemic = chop, Chopmic = sala_audio, con Oirsala)
   L  luz         con Simbalance 0,3 / 0,7 / 1,2 / 10, los canales DMX que la
                  sala recibe son los de dmx_valores, y su foco1 lleva el dimmer
                  del bano; con 10, el estrobo destella (como mucho 3 por segundo)
@@ -27,7 +32,9 @@ PROBAR_ENLACE = r'''# Modulo de probar_enlace.py: la prueba del enlace FASE1 <->
 FASE1 = '/project1/FASE1'
 BALANCES = (0.3, 0.7, 1.2, 10.0)
 ASENTAR, MIRAR, CADA = 2.0, 3.0, 0.25
-P = dict(paso=None, t0=None, res=[], muestras=[], lat=[], b=0, sim0=None, f0=0, fl0=0, d0=0, n=0)
+P = dict(paso=None, t0=None, res=[], muestras=[], lat=[], b=0, sim0=None, f0=0, fl0=0, d0=0, n=0, np0=0, na0=0,
+         intentos=0)
+VENTANA_PA = 2.0
 
 
 def _b():
@@ -103,6 +110,61 @@ def _v():
     tiene = _rx().get('V')
     _apunta('V', tiene == quiero, 'la sala ve la imagen de FASE1 por Spout: %s (FASE1 manda %s)'
             % (tiene or 'nada', quiero))
+    _pa_empieza()
+
+
+def _pa_empieza():
+    e = _e()
+    P.update(np0=e._ENL.get('n_p', 0), na0=e._ENL.get('n_a', 0), t0=absTime.seconds, intentos=0)
+    _luego('_pa_mira', VENTANA_PA)
+
+
+def _par(nombre, defecto=None):
+    try:
+        return getattr(_b().par, nombre).eval()
+    except Exception:
+        return defecto
+
+
+def _pa_mira():
+    """P y A en la ventana: los P y los bloques que han llegado a FASE1 y si los usa."""
+    e, b = _e(), _b()
+    rx = _rx()
+    dt = max(1e-6, absTime.seconds - P['t0'])
+    n_p = e._ENL.get('n_p', 0) - P['np0']
+    n_a = e._ENL.get('n_a', 0) - P['na0']
+    try:
+        sala_p = int(float(rx.get('P', '-1') or -1))
+    except Exception:
+        sala_p = -1
+    mio = e.rx().get('P', -1)
+    tb = b.op('sala_personas')
+    filas = tb.numRows - 1 if tb is not None else -1
+    fuente = str(_par('Fuente', '?'))
+    publico = bool(_par('Publicosala', True))
+    if sala_p >= 0:
+        bien_p = n_p > 0 and mio == sala_p and (not publico or (fuente == 'simulada' and filas == sala_p))
+        que_p = ('%d P en %.1f s; la sala manda %d personas y FASE1 tiene %d (sala_personas %d filas, Fuente %s%s)'
+                 % (n_p, dt, sala_p, mio, filas, fuente, '' if publico else ', Publicosala apagado'))
+    else:
+        bien_p = n_p > 0
+        que_p = ('%d P en %.1f s; la sala no manda su publico (Alimentar apagado y sin demo): FASE1 con su Fuente '
+                 '(%s)' % (n_p, dt, fuente))
+    if not bien_p and P['intentos'] < 8:       # la gente entra y sale: otra mirada
+        P['intentos'] += 1
+        return _luego('_pa_mira', CADA)
+    _apunta('P', bien_p, que_p)
+    oir = bool(_par('Oirsala', True))
+    sa = b.op('sala_audio')
+    oye = str(_par('Fuentemic', '')) == 'chop' and sa is not None and str(_par('Chopmic', '')) == sa.path
+    bien_a = n_a >= 10 * dt and (oye or not oir)
+    que_a = ('%d bloques en %.1f s (%.0f por segundo); FASE1 %s'
+             % (n_a, dt, n_a / dt,
+                'los oye (Fuentemic = chop, Chopmic = sala_audio)' if oye else
+                ('no los oye: Oirsala apagado' if not oir else 'no los oye (mira Fuentemic y Chopmic)')))
+    if n_a == 0:
+        que_a += '; no llega nada: Usarmic en la sala, Puertoaudio en las dos'
+    _apunta('A', bien_a, que_a)
     P['b'] = 0
     _l_empieza()
 

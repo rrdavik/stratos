@@ -273,6 +273,18 @@ LAS DEMOS (v30, sala v18, motor v140)
                 y el publico reacciona. Prueba sigue ahi, a mano.
   La prueba de que llega: pruebas/probar_enlace.py, en el proyecto de FASE1.
 
+  v47 (sala v31): M2, LA SALA HACE DE CAMARA Y DE MICROFONO POR EL ENLACE.
+    P  personas la gente de la sala va a FASE1 por osc_enlace_out (cuando cambia y
+                cada 0,5 s; activo 0 con Alimentar apagado y sin demo). La sala ya
+                no escribe la tabla sala_personas de FASE1 ni le pone Fuente: lo hace
+                FASE1 (fase 44 v2) con lo que llega, y lo devuelve sola si la sala
+                calla (2 s) o manda activo 0.
+    A  audio    audio_enlace (Touch Out CHOP en Puertoaudio, 7402, pagina Enlace)
+                manda audio_mic (canales mic y bloque) a FASE1, que lo oye con
+                Fuentemic = chop mientras llega (Oirsala). Usarmic: manda o no.
+                La sala ya no pone Fuentemic ni Chopmic en FASE1; si un proyecto
+                de antes tenia Chopmic = audio_mic, vuelve a su microfono.
+
 COMO USARLO
 -----------
     exec(open('C:/Users/DareDave/Downloads/est/sala_virtual.py').read())
@@ -287,7 +299,7 @@ import math
 CARPETA = 'C:/Users/DareDave/Downloads/est'
 exec(open(CARPETA + '/estratos_comun.py', encoding='utf-8').read())
 
-VERSION = 'sala_virtual v46  (sala v30: M1, el enlace con FASE1: latido, imagen por Spout y luz por DMX)'
+VERSION = 'sala_virtual v47  (sala v31: M2, la sala hace de camara y de microfono por el enlace: P por OSC y A por Touch)'
 banner(VERSION)
 SALA_PATH = '/project1/SALA'
 
@@ -486,7 +498,11 @@ add_par(sala, page, 'float', 'Reaccion', 'Con el estrobo, el publico hace x vece
 add_par(sala, page, 'float', 'Volumendrone', 'Volumen del drone (altavoces y sub)', 0.5, 0.0, 2.0, clamp=True)
 add_par(sala, page, 'pulse', 'Palmada', 'Probar: una palmada (la persona mas cerca del micro)')
 add_par(sala, page, 'pulse', 'Reiniciarsala', 'Abrir la sala de nuevo (las personas vuelven a entrar)')
-add_par(sala, page, 'toggle', 'Usarmic', 'FASE1 oye el microfono virtual (Fuentemic = chop)', True)
+add_par(sala, page, 'toggle', 'Usarmic', 'Manda el microfono virtual a FASE1 (Touch Out audio_enlace)', True)
+try:
+    sala.par.Usarmic.label = 'Manda el microfono virtual a FASE1 (Touch Out audio_enlace)'     # v47
+except Exception:
+    pass
 LUZ_ETIQUETAS = ['Apagada', 'Prueba: los tres estados en un minuto', 'DMX: la luz de FASE1 (fase 23)']
 add_par(sala, page, 'menu', 'Modoluz', 'Luz de la sala', 'dmx', menu=sm.MODOS_LUZ, menu_labels=LUZ_ETIQUETAS)
 menu_al_dia('Modoluz', sm.MODOS_LUZ, LUZ_ETIQUETAS)
@@ -588,8 +604,10 @@ add_par(sala, penl, 'int', 'Puertosala', 'Sala: su puerto OSC (lo que le manda F
         clamp=True)
 add_par(sala, penl, 'str', 'Spoutfase1', 'FASE1: nombre del Spout de su imagen', K.SPOUT)
 add_par(sala, penl, 'int', 'Universodmx', 'Universo Art-Net de la luz de FASE1', K.UNIVERSO, 0, 255, clamp=True)
-ok('pagina Enlace: Hostfase1 %s, Puertofase1 %d, Puertosala %d, Spoutfase1 «%s», Universodmx %d'
-   % (K.HOST_FASE1, K.PUERTO_FASE1, K.PUERTO_SALA, K.SPOUT, K.UNIVERSO))
+add_par(sala, penl, 'int', 'Puertoaudio', 'Sala: su puerto Touch del microfono (lo lee FASE1)', K.PUERTO_AUDIO, 1,
+        65535, clamp=True)
+ok('pagina Enlace: Hostfase1 %s, Puertofase1 %d, Puertosala %d, Spoutfase1 «%s», Universodmx %d, Puertoaudio %d'
+   % (K.HOST_FASE1, K.PUERTO_FASE1, K.PUERTO_SALA, K.SPOUT, K.UNIVERSO, K.PUERTO_AUDIO))
 ok('pagina Sala: Activa, Ancho 8, Fondo 6, Alto 4, Recolocar, Personas 6, '
    'Llegada 8, Ruidopublico 0,05, Reaccion 3, Volumendrone 0,5, Palmada, Reiniciarsala, Usarmic, '
    'Modoluz (prueba), Hzprueba 2,5, Luzcasa 0,06, Bruma 0,5, Vista (visitante), Orbita, Distancia, '
@@ -1432,18 +1450,46 @@ cb = get_or_make(sala, 'textDAT', 'audio_callbacks', -880, -200)
 cb.text = AUDIO_CB
 audio = get_or_make(sala, 'scriptCHOP', 'audio_mic', -660, -200)
 setp_any(audio, ['callbacks', 'callbackdat', 'dat'], 'audio_callbacks')
-conectado = False
-if sala.par.Usarmic.eval():
-    if nivel >= 21 and has_par(fase1, 'Chopmic'):
-        fase1.par.Fuentemic = 'chop'
-        fase1.par.Chopmic = audio.path
-        conectado = True
-        ok('microfono virtual: FASE1 lo oye (Fuentemic = chop, Chopmic = %s)' % audio.path)
+# v47 (M2): el microfono va a FASE1 por el Touch Out audio_enlace (A); FASE1 lo toma solo
+# (fase 44 v2, Oirsala). La sala ya no le pone Fuentemic ni Chopmic.
+try:
+    t_out = get_or_make(sala, 'touchoutCHOP', 'audio_enlace', -440, -200)
+except Exception as e:
+    t_out = None
+    info('audio_enlace: no pude crear el Touch Out CHOP (%s); FASE1 no oira el microfono virtual' % e)
+if t_out is not None:
+    connect(t_out, audio, 0)
+    bien_t = [setexpr(t_out, 'port', 'parent().par.Puertoaudio'), setexpr(t_out, 'active', 'bool(parent().par.Usarmic)')]
+    if all(bien_t) and t_out.inputs:
+        ok('audio_enlace: Touch Out de audio_mic en Puertoaudio (%d): FASE1 lo oye con Fuentemic = chop (Oirsala)'
+           % K.PUERTO_AUDIO)
     else:
-        info('microfono virtual: FASE1 esta en la fase %d; con la fase 21 v2 lo oira por '
-             'Fuentemic = chop' % nivel)
-else:
-    info('microfono virtual: Usarmic apagado; FASE1 sigue con su Fuentemic')
+        info('audio_enlace: revisa a mano Network Port = Puertoaudio, Active = Usarmic y su entrada (audio_mic)')
+# conectado: FASE1 tiene el microfono de la fase 21 (la autoprueba le da audio_mic directamente un momento)
+conectado = bool(nivel >= 21 and has_par(fase1, 'Chopmic'))
+try:                    # v47: un proyecto de antes, con Chopmic = audio_mic: FASE1 a su microfono
+    if conectado and str(fase1.par.Chopmic.eval()).strip() == audio.path:
+        fase1.par.Fuentemic = fase1.par.Fuentemic.default
+        fase1.par.Chopmic = ''
+        ok('FASE1 ya no lee audio_mic directamente: Fuentemic = %s; la fase 44 lo toma por el enlace'
+           % fase1.par.Fuentemic.eval())
+except Exception as e:
+    info('no pude devolver a FASE1 su microfono (%s): mira Fuentemic y Chopmic' % e)
+try:                    # v47: lo que la sala v30 guardaba al alimentar a FASE1 (pub_guardado), devuelto
+    g_pub = sala.fetch('pub_guardado', None, search=False)
+    if g_pub:
+        if g_pub.get('fuente') is not None and has_par(fase1, 'Fuente'):
+            fase1.par.Fuente = g_pub['fuente']
+        tb_ = fase1.op('sala_personas')
+        if tb_ is not None and g_pub.get('tabla') is not None:
+            tb_.clear()
+            for f_ in g_pub['tabla']:
+                tb_.appendRow(f_)
+        ok('FASE1: la Fuente (%s) y la tabla de antes de la sala v30, devueltas; la fase 44 las toma por P'
+           % g_pub.get('fuente'))
+    sala.unstore('pub_guardado')
+except Exception as e:
+    info('pub_guardado: %s' % e)
 
 # latido y botones
 latido = get_or_make(sala, 'executeDAT', 'latido_sala', -880, 320)
@@ -2021,23 +2067,30 @@ def _prueba(t, m):
 
 def prueba_alimentar(t, m):
     """v27: el publico de cualquier demo, en FASE1 y marcado en el globo; al apagar
-    Alimentar, FASE1 como estaba."""
+    Alimentar, FASE1 como estaba. v47: por P (mandar_publico), con la sala en este
+    proyecto: lo que la sala manda se lo da la prueba a FASE1 (enlace_sala.recibir, la
+    fase 44 v2) en lugar de a la red, sin esperar un fotograma."""
     F = sm.Fase1(fase1)
     tb = fase1.op('sala_personas')
-    if tb is None or F.par('Fuente') is None:
-        info('v27: sin la sala simulada de FASE1 (fase 22): no pruebo Alimentar')
+    ed = fase1.op('enlace_sala')
+    if tb is None or F.par('Fuente') is None or ed is None or F.par('Publicosala') is None:
+        info('v27: sin la sala simulada de FASE1 (fase 22) o sin la fase 44 v2: no pruebo Alimentar')
         return
-    sm.alimentar_sale(F)
-    pars = ('Fuente', 'Modojuego', 'Marcapublico', 'Marcajugador')
+    E = ed.module
+    E.soltar_todo()
+    pars = ('Fuente', 'Modojuego', 'Marcapublico', 'Marcajugador', 'Publicosala')
     antes = dict((nm, F.par(nm)) for nm in pars if F.par(nm) is not None)
-    fuente0, tabla0 = F.par('Fuente'), sm._tabla_de(tb)
+    tabla0 = sm._tabla_de(tb)
+    p0 = dict((k_, sm._ENLACE[k_]) for k_ in ('p_clave', 't_p', 'n_p', 'p_n', 'eco_p'))
     try:
         F.poner('Fuente', 'camara')
+        F.poner('Publicosala', True)
         fuente0 = F.par('Fuente')
         for nm in ('Modojuego',):
             F.poner(nm, False)
         for nm in ('Marcapublico', 'Marcajugador'):
             F.poner(nm, True)
+        sm._ENLACE.update(p_clave=None, t_p=None, eco_p=lambda d, a: E.recibir(d, a))
         sala.par.Demo = 'llena'
         sala.par.Personas = 10
         sala.par.Activa = True
@@ -2052,7 +2105,7 @@ def prueba_alimentar(t, m):
         dentro, si = sm.ensayo(c, 'llena', 40.0, alimenta)
         filas = sm._tabla_de(tb)[1:]
         t.check('v27: Alimentar: en la demo llena, FASE1 pasa a Fuente = simulada y la tabla sala_personas '
-                'lleva a cada persona de la sala',
+                'lleva a cada persona de la sala (v47: por P)',
                 si and F.par('Fuente') == 'simulada' and len(filas) == len(dentro) > 0,
                 'Fuente %s, %d filas, %d personas' % (F.par('Fuente'), len(filas), len(dentro)))
         import copy
@@ -2069,11 +2122,12 @@ def prueba_alimentar(t, m):
                 '%d personas en %d celdas, %d piezas de marca' % (len(gente), len(celdas), len(marcas)))
         sala.par.Alimentar = False
         no = sm.alimentar_tick(sm.cfg(), F, 41.0)
-        t.check('v27: Alimentar apagado: FASE1 vuelve a su Fuente y a su tabla de antes',
-                not no and F.par('Fuente') == fuente0 and sm._tabla_de(tb) == tabla0 and sm._pub_guardado() is None,
+        t.check('v27: Alimentar apagado: FASE1 vuelve a su Fuente y a su tabla de antes (v47: P con activo 0)',
+                not no and F.par('Fuente') == fuente0 and sm._tabla_de(tb) == tabla0 and not E.guardado(),
                 'Fuente %s' % F.par('Fuente'))
     finally:
-        sm.alimentar_sale(F)
+        sm._ENLACE.update(p0)
+        E.soltar_todo()
         for nm, v in antes.items():
             F.poner(nm, v)
         tb.clear()
@@ -2558,6 +2612,69 @@ def prueba_enlace(t):
     t.check('v46: los destellos que llegan por DMX hacen clic en el microfono y el publico reacciona (como mucho 1 s)',
             sm.destellos(c, 4.9, 5.2) == [5.0] and sm.estrobo_activo(c, 6.0) and not sm.estrobo_activo(c, 6.5),
             '%s' % (sm.destellos(c, 4.9, 5.2),))
+    prueba_p_a(t, k)
+
+
+def prueba_p_a(t, k):
+    """v47 (M2): lo que la sala manda a FASE1 sin esperar a la red: P (mandar_publico, lo
+    que saldria por osc_enlace_out) con la gente de la sala, cuando cambia y cada
+    LATIDO_CADA s, y activo 0; A (audio_mic con su numero de bloque, por audio_enlace)."""
+    mandados = []
+    p0 = dict((k_, sm._ENLACE[k_]) for k_ in ('p_clave', 't_p', 'n_p', 'p_n', 'eco_p'))
+    try:
+        sm._ENLACE.update(p_clave=None, t_p=None, eco_p=lambda d, a: mandados.append((d, list(a))))
+        sala.par.Demo = 'llena'
+        sala.par.Personas = 10
+        ev = sm.evitar_de(sm.equipos())
+
+        def manda(cc):
+            gente = sm.personas(cc, 40.0, ev)
+            now = absTime.seconds
+            a1 = sm.mandar_publico(cc, 40.0, ev, True, now)
+            a2 = sm.mandar_publico(cc, 40.0, ev, True, now + 0.1)                   # igual y pronto: no
+            a3 = sm.mandar_publico(cc, 40.0, ev, True, now + k.LATIDO_CADA + 0.01)  # igual, pero toca
+            a4 = sm.mandar_publico(cc, 40.0, ev, False, now + k.LATIDO_CADA + 0.02)
+            return gente, (a1, a2, a3, a4)
+        gente, (a1, a2, a3, a4) = sm.ensayo(sm.cfg(), 'llena', 40.0, manda)
+        p1 = k.leer_personas(a1) if a1 else None
+        p4 = k.leer_personas(a4) if a4 else None
+        bien = (p1 is not None and p1['activo'] and len(p1['personas']) == len(gente) > 0
+                and all(abs(q[0] - g[1]) < 1e-3 and abs(q[1] - g[2]) < 1e-3 for q, g in zip(p1['personas'], gente))
+                and a2 is None and a3 is not None and p4 is not None and not p4['activo'] and not p4['personas']
+                and len(mandados) == 3 and all(d == k.DIR_P for d, _ in mandados) and sm._ENLACE['p_n'] == -1)
+        t.check('v47: P: la gente de la sala (x, z, altura) a FASE1, cuando cambia y cada %g s; con activo 0, nadie'
+                % k.LATIDO_CADA, bien, '%d personas, mandados %d, %s' % (len(gente), len(mandados),
+                                                                         [len(a or ()) for a in (a1, a2, a3, a4)]))
+    finally:
+        sm._ENLACE.update(p0)
+    to, au = sala.op('audio_enlace'), sala.op('audio_mic')
+    b1 = b2 = None
+    nombres = []
+    try:
+        sm._SALA['forzar'] = True
+        au.cook(force=True)
+        b1 = float(au[k.CANAL_BLOQUE][0])
+        sm._SALA['forzar'] = True
+        au.cook(force=True)
+        b2 = float(au[k.CANAL_BLOQUE][0])
+        nombres = [ch.name for ch in au.chans()]
+    except Exception as e:
+        nombres = ['%s' % e]
+
+    def ev_(o, n):
+        try:
+            return getattr(o.par, n).eval()
+        except Exception:
+            return None
+    t.check('v47: A: audio_mic saca %s y %s (un numero nuevo por bloque) y audio_enlace (Touch Out en Puertoaudio, '
+            'activo con Usarmic) lo manda a FASE1' % (k.CANAL_AUDIO, k.CANAL_BLOQUE),
+            nombres[:2] == [k.CANAL_AUDIO, k.CANAL_BLOQUE] and b1 is not None and b2 == b1 + 1
+            and to is not None and bool(to.inputs) and to.inputs[0] == au
+            and int(float(ev_(to, 'port'))) == int(sala.par.Puertoaudio.eval())
+            and bool(ev_(to, 'active')) == bool(sala.par.Usarmic.eval()),
+            'canales %s, bloques %s -> %s, audio_enlace %s' % (nombres, b1, b2, to))
+    t.check('v47: el rotulo dice que manda la sala a FASE1 (PUBLICO)', sm.texto_publico().startswith('PUBLICO'),
+            sm.texto_publico())
 
 
 COMPRUEBA = ['marca de jugador en la celda de cada persona', 'ocupacion en las celdas con gente y una corona',
