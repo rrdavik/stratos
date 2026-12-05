@@ -48,7 +48,7 @@ COMO USARLO
 CARPETA = 'C:/Users/DareDave/Downloads/est'
 exec(open(CARPETA + '/estratos_comun.py', encoding='utf-8').read())
 
-VERSION = 'fase45 v2  (M4: lo que FASE1 oye del microfono de la sala se prueba aqui; la sala, en Sala.toe)'
+VERSION = 'fase45 v3  (acaba la demo que hubiera en marcha al recargar; v2, M4: lo que FASE1 oye del microfono de la sala se prueba aqui; la sala, en Sala.toe)'
 banner(VERSION)
 
 base = require_base(45)
@@ -117,6 +117,26 @@ menu_al_dia('Demosala', dm.DEMOS, dm.DEMOS_ETIQUETAS)
 menu_al_dia('Capitulosala', dm.CAP_NOMBRES, dm.CAP_ETIQUETAS)
 ok('pagina Salavirtual: Demosala (%s), Capitulosala, Siguientesala, Buclesala, Guionsala y Siguecamarasala'
    % base.par.Demosala.eval())
+
+# v3: una demo en marcha al recargar (o lo que guardo al entrar, con el modulo recien compilado):
+# se acaba ya, como al elegir Demosala = vacia, y FASE1 vuelve a lo de antes de esa demo. Si no,
+# la autoprueba devolveria al salir de su demo lo guardado por la de antes (Modojuego encendido...)
+try:
+    _gd = dm._guardado()
+    if dm._GZ.get('activo') or _gd is not None:
+        _eleg = str(base.par.Demosala.eval())
+        base.par.Demosala = 'vacia'
+        dm.salir(dm.Fase1(base))
+        try:
+            base.op('enlace_sala').module.demo_suelta()
+        except Exception:
+            pass
+        dm.reiniciar()
+        ok('habia una demo en marcha (%s): acabada; FASE1, como antes de ella (%s), y Demosala = vacia'
+           % (_eleg, ', '.join('%s %s' % kv for kv in sorted(((_gd or {}).get('pars') or {}).items())
+                               if kv[0] in ('Modojuego', 'Fuente', 'Partidalibre', 'Rondagenozilla')) or 'nada guardado'))
+except Exception as e:
+    info('no pude acabar la demo que habia en marcha (%s): pon Demosala = vacia y relanza' % e)
 
 # -----------------------------------------------------------------------------
 # EL DIRECTOR, CADA FOTOGRAMA

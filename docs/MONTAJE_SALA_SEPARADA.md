@@ -1,6 +1,6 @@
 # Estratos · La sala virtual en su propio proyecto (Sala.toe)
 
-*Pasos M4 y M5 del requerimiento «La sala virtual en su propio proyecto de TouchDesigner». sala_virtual v50 (sala v33), fase 44 v4, fase 45 v2, fase 43 v12, motor v156.*
+*Pasos M4 y M5 del requerimiento «La sala virtual en su propio proyecto de TouchDesigner». sala_virtual v50 (sala v33), fase 44 v4, fase 45 v3, fase 43 v12, motor v156.*
 
 ## En una frase
 
