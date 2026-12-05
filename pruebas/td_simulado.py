@@ -100,6 +100,15 @@ STRICT = {
     # fase 23 (luz de sala)
     'dmxoutCHOP': ['active', 'interface', 'device', 'net', 'subnet', 'universe', 'netaddress', 'localaddress',
                    'rate'],
+    # la sala en su propio proyecto (fase 44 y sala_virtual v46): los canales del contrato.
+    # Sin comprobar en TouchDesigner: los scripts los ponen con setp_any y avisan con '..'
+    'oscinDAT': ['active', 'protocol', 'netaddress', 'localaddress', 'port', 'callbacks', 'maxlines', 'clamp'],
+    'oscoutDAT': ['active', 'protocol', 'netaddress', 'localaddress', 'port'],
+    'syphonspoutoutTOP': ['active', 'sendername'] + _TOP_COMUN,
+    'syphonspoutinTOP': ['active', 'sendername'] + _TOP_COMUN,
+    'dmxinCHOP': ['active', 'interface', 'netaddress', 'localaddress', 'net', 'subnet', 'universe'],
+    'touchoutCHOP': ['active', 'port'],
+    'touchinCHOP': ['active', 'address', 'port'],
 }
 # los valores por defecto de estos, solo en ellos (no en los demas operadores)
 _TOP_DEF = dict(outputresolution='useinput', resolutionw=256, resolutionh=256, resmult=True, format='useinput',
@@ -114,7 +123,16 @@ _SALA = {'audiodeviceinCHOP': dict(active=True, driver='default', device='', rat
                          **dict(('vec%dname' % k, '') for k in range(8))),
          'moviefileinTOP': dict(_TOP_DEF, file='', play=True),
          'dmxoutCHOP': dict(active=True, interface='usbpro', device='', net=0.0, subnet=0.0, universe=0.0,
-                            netaddress='255.255.255.255', localaddress='', rate=40.0)}
+                            netaddress='255.255.255.255', localaddress='', rate=40.0),
+         'oscinDAT': dict(active=True, protocol='udp', netaddress='', localaddress='', port=10000.0, callbacks='',
+                          maxlines=10.0, clamp=False),
+         'oscoutDAT': dict(active=True, protocol='udp', netaddress='localhost', localaddress='', port=10000.0),
+         'syphonspoutoutTOP': dict(_TOP_DEF, active=True, sendername=''),
+         'syphonspoutinTOP': dict(_TOP_DEF, active=True, sendername=''),
+         'dmxinCHOP': dict(active=True, interface='artnet', netaddress='', localaddress='', net=0.0, subnet=0.0,
+                           universe=0.0),
+         'touchoutCHOP': dict(active=True, port=7000.0),
+         'touchinCHOP': dict(active=True, address='localhost', port=7000.0)}
 _MENUS_SALA = dict(driver=['default', 'asio'],
                    outputresolution=['useinput', 'eighth', 'quarter', 'half', '2x', '4x', '8x', 'fit', 'limit',
                                      'custom'],
@@ -122,7 +140,8 @@ _MENUS_SALA = dict(driver=['default', 'asio'],
                    format=['useinput', 'rgba8fixed', 'rgba16float', 'rgba32float', 'mono8fixed', 'mono16float',
                            'mono32float'],
                    image=['color', 'depth', 'ir', 'pointcloud'],
-                   interface=['usbpro', 'artnet', 'sacn', 'kinet'])
+                   interface=['usbpro', 'artnet', 'sacn', 'kinet'],
+                   protocol=['udp', 'udt', 'tcp'])
 # los menus que cambian de un operador a otro (tipo, parametro)
 _MENUS_TIPO = {('kinectTOP', 'image'): ['color', 'depth', 'infrared', 'playerindex', 'colorpointcloud',
                                         'depthpointcloud'],
@@ -733,6 +752,90 @@ def _transformar(op, g):
         q._pos = [float(v) for v in p]
 
 
+# -----------------------------------------------------------------------------
+# LA RED (la sala en su propio proyecto: los canales del contrato)
+# -----------------------------------------------------------------------------
+# Una sola red para todos los Sim de una prueba: un Sim es un proyecto (un proceso de
+# TouchDesigner), y dos Sim en la misma red son Estratos.toe y Sala.toe en la misma
+# maquina. Lo que un proyecto manda le llega al otro en su fotograma siguiente:
+#   OSC        OSC Out DAT.sendOSC() -> el OSC In DAT activo de ese puerto, en cualquier
+#              Sim (su onReceiveOSC, al empezar el fotograma del que recibe)
+#   Spout      un Syphon Spout In TOP ve la imagen de la entrada del Syphon Spout Out
+#              TOP activo con su mismo nombre (sendername)
+#   Art-Net    al acabar cada fotograma, un DMX Out CHOP activo con interfaz artnet y
+#              una direccion local (127.0.0.1, localhost o la de difusion) manda su
+#              entrada al universo (net, subnet, universe); un DMX In CHOP de ese
+#              universo da 512 canales (chan1 ...) con lo ultimo que llego, 0-255
+#   Touch      al acabar cada fotograma, un Touch Out CHOP activo manda su entrada a su
+#              puerto; el Touch In CHOP de ese puerto da lo ultimo que llego (y su rate)
+# Lo que no imita: las perdidas, los cortes y la latencia de verdad (siempre un fotograma).
+
+TIPOS_RED = ('oscinDAT', 'oscoutDAT', 'syphonspoutoutTOP', 'syphonspoutinTOP', 'dmxinCHOP', 'dmxoutCHOP',
+             'touchoutCHOP', 'touchinCHOP')
+LOCALES = ('127.0.0.1', 'localhost', '', '255.255.255.255', '0.0.0.0')
+
+
+class _Peer(object):
+    def __init__(self, address, port):
+        self.address, self.port = address, port
+
+
+class Red(object):
+    def __init__(self):
+        self.sims = []
+        self.artnet = {}                    # (net, subnet, universo) -> [512 valores 0-255]
+        self.artnet_paquetes = {}           # cuantos han llegado a cada universo
+        self.touch = {}                     # puerto -> (muestras canales x n, rate, nombres, n del envio)
+        self.osc_enviados = 0
+
+    def reset(self):
+        self.__init__()
+
+    def _vivos(self, tipo):
+        for sim in self.sims:
+            for o in sim._red_ops:
+                if o.OPType == tipo and not o.destroyed and _activo(o):
+                    yield o
+
+    def osc(self, desde, host, puerto, direccion, args):
+        self.osc_enviados += 1
+        if str(host).strip() not in LOCALES:
+            return 0
+        n = 0
+        for o in self._vivos('oscinDAT'):
+            try:
+                p = int(float(o.par.port.eval()))
+            except Exception:
+                continue
+            if p == int(puerto):
+                o.sim._osc_pendientes.append((o, direccion, list(args), _Peer('127.0.0.1', 50000 + id(desde) % 999)))
+                n += 1
+        return n
+
+    def spout(self, nombre):
+        for o in self._vivos('syphonspoutoutTOP'):
+            if str(o.par.sendername.eval()) == str(nombre) and o.inputs:
+                return o
+        return None
+
+
+RED = Red()
+
+
+def _activo(o):
+    try:
+        return bool(o.par.active.eval())
+    except Exception:
+        return True
+
+
+def _universo(o):
+    try:
+        return (int(float(o.par.net.eval())), int(float(o.par.subnet.eval())), int(float(o.par.universe.eval())))
+    except Exception:
+        return (0, 0, 0)
+
+
 class OP(object):
     def __init__(self, sim, optype, name, parent):
         self.sim, self.OPType = sim, optype
@@ -958,6 +1061,8 @@ class OP(object):
             k += 1
         o = OP(self.sim, optype, name, self)
         self._children[name] = o
+        if optype in TIPOS_RED:                 # los canales: la red los encuentra
+            self.sim._red_ops.append(o)
         if optype == 'geometryCOMP':           # el relleno por defecto
             t = OP(self.sim, 'torusSOP', 'torus1', o)
             o._children['torus1'] = t
@@ -1077,6 +1182,9 @@ class OP(object):
 
     def __getitem__(self, key):
         if self.OPType.endswith('CHOP'):
+            if self.OPType in ('dmxinCHOP', 'touchinCHOP') and self._cocinado != self.sim.absTime.frame:
+                self._cocinado = self.sim.absTime.frame
+                self._red_al_dia()
             for ch in self._chans:
                 if ch.name == key:
                     return ch
@@ -1122,6 +1230,8 @@ class OP(object):
 
     @property
     def numChans(self):
+        if self.OPType in ('dmxinCHOP', 'touchinCHOP'):
+            self._red_al_dia()
         return len(self._chans)
 
     def chans(self, *patrones):
@@ -1133,10 +1243,43 @@ class OP(object):
         self._chans.append(ch)
         return ch
 
+    # la red (los canales de la sala separada)
+    def sendOSC(self, address, values=(), asBundle=False, useNonStandardTypes=True):
+        """OSC Out DAT: lo manda al OSC In DAT de su puerto (en el fotograma siguiente del que
+        lo recibe). Sin Active, nada."""
+        if self.OPType != 'oscoutDAT':
+            raise AttributeError('sendOSC')
+        if not _activo(self):
+            return 0
+        return RED.osc(self, self.par.netaddress.eval(), int(float(self.par.port.eval())), str(address),
+                       list(values))
+
+    def _red_al_dia(self):
+        """DMX In y Touch In CHOP: sus canales, de lo ultimo que llego por la red."""
+        if self.OPType == 'dmxinCHOP':
+            vals = RED.artnet.get(_universo(self)) if _activo(self) else None
+            self._chans = []
+            self._n = 1
+            if vals is not None:
+                for k, v in enumerate(vals):
+                    self.appendChan('chan%d' % (k + 1))._vals = [float(v)]
+        elif self.OPType == 'touchinCHOP':
+            self._chans = []
+            got = RED.touch.get(int(float(self.par.port.eval()))) if _activo(self) else None
+            if got is not None:
+                arr, rate, nombres, _ = got
+                self.rate = rate
+                self._n = int(arr.shape[1]) if arr.ndim == 2 else 1
+                for k, nm in enumerate(nombres):
+                    self.appendChan(nm)._vals = [float(v) for v in arr[k]]
+
     # cocinar
     def cook(self, force=False, recurse=False):
         self.cooks += 1
         self._cocinado = self.sim.absTime.frame
+        if self.OPType in ('dmxinCHOP', 'touchinCHOP'):
+            self._red_al_dia()
+            return
         if self.OPType.endswith('SOP'):
             self._geo = None                # se rehace (un Script SOP, su onCook) al pedirla
             return
@@ -1166,6 +1309,11 @@ class OP(object):
         return str(ruta)
 
     def numpyArray(self, delayed=False, **kw):
+        if self.OPType == 'syphonspoutinTOP':
+            src = RED.spout(self.par.sendername.eval()) if _activo(self) else None
+            return src.inputs[0].numpyArray() if src is not None else None
+        if self.OPType in ('dmxinCHOP', 'touchinCHOP'):
+            self._red_al_dia()
         if not self.OPType.endswith('CHOP'):
             if self.OPType in ('resolutionTOP', 'nullTOP', 'switchTOP'):    # dejan pasar su entrada
                 ins = self.inputs
@@ -1195,14 +1343,25 @@ class OP(object):
             return numpy.zeros((0, self._n), dtype=numpy.float32)
         return numpy.array([ch.vals for ch in self._chans], dtype=numpy.float32)
 
+    def _spout_entrada(self):
+        """Syphon Spout In TOP: la entrada del Out del mismo nombre (None: no llega nada)."""
+        src = RED.spout(self.par.sendername.eval()) if _activo(self) else None
+        return src.inputs[0] if src is not None else None
+
     @property
     def width(self):
+        if self.OPType == 'syphonspoutinTOP':
+            e = self._spout_entrada()
+            return e.width if e is not None else 0
         if self.OPType in _CAMARAS:
             return _CAMARA_PX[self.OPType][bool(getattr(self.sim, 'camaras', False))][0]
         return int(float(self.par.resolutionw.eval()))
 
     @property
     def height(self):
+        if self.OPType == 'syphonspoutinTOP':
+            e = self._spout_entrada()
+            return e.height if e is not None else 0
         if self.OPType in _CAMARAS:
             return _CAMARA_PX[self.OPType][bool(getattr(self.sim, 'camaras', False))][1]
         return int(float(self.par.resolutionh.eval()))
@@ -1258,6 +1417,10 @@ class Sim(object):
         self.callbacks_pars = True
         self.avisos = []                    # [(ruta, texto)] de lo que TouchDesigner avisaria
         self.guardados = []                 # [(ruta del TOP, archivo)] de los TOP.save()
+        self._red_ops = []                  # los operadores de los canales (la red los busca aqui)
+        self._osc_pendientes = []           # (OSC In DAT, direccion, args, peer) para el fotograma siguiente
+        self._diferidos = []                # run(): (fotograma, segundos, script)
+        RED.sims.append(self)
         self.root = OP(self, 'baseCOMP', '', None)
         self.root._name = ''
         local = self.root.create('baseCOMP', 'local')
@@ -1279,7 +1442,95 @@ class Sim(object):
 
     def globales_de(self, o):
         return dict(op=o._op_hermano if not o.isCOMP else o.op, parent=o.parent, me=o,
-                    absTime=self.absTime, td=self.td, open=self.open, __name__=o.name)
+                    absTime=self.absTime, td=self.td, open=self.open, run=self.run, __name__=o.name)
+
+    def run(self, script, *args, delayFrames=0, delayMilliSeconds=0, fromOP=None, **kw):
+        """run() de TouchDesigner: el script (un texto) en un fotograma posterior: delayFrames
+        o delayMilliSeconds (como poco, el siguiente)."""
+        f = self.absTime.frame + max(1, int(delayFrames))
+        t = self.absTime.seconds + max(0.0, float(delayMilliSeconds) / 1000.0)
+        self._diferidos.append((f, t, script, args))
+
+    def _correr_diferidos(self):
+        listos = [d for d in self._diferidos if d[0] <= self.absTime.frame and d[1] <= self.absTime.seconds + 1e-9]
+        self._diferidos = [d for d in self._diferidos if d not in listos]
+        for _, _, script, args in listos:
+            g = dict(op=self.op, td=self.td, absTime=self.absTime, open=self.open, run=self.run, args=args,
+                     __name__='__main__', __builtins__=__builtins__)
+            exec(compile(script, 'run', 'exec'), g)
+
+    def _entregar_osc(self):
+        """Los mensajes OSC que llegaron: el onReceiveOSC del DAT de Callbacks de cada OSC In."""
+        pend, self._osc_pendientes = self._osc_pendientes, []
+        for o, direccion, args, peer in pend:
+            if o.destroyed or not _activo(o):
+                continue
+            msg = ' '.join([direccion] + [str(a) for a in args])
+            o._rows.append([msg])
+            try:
+                tope = int(float(o.par.maxlines.eval()))
+                if tope > 0 and len(o._rows) > tope:
+                    del o._rows[:-tope]
+            except Exception:
+                pass
+            cb = None
+            try:
+                nm = o.par.callbacks.eval()
+                cb = o._op_hermano(nm) if nm else None
+            except Exception:
+                cb = None
+            fn = getattr(cb.module, 'onReceiveOSC', None) if cb is not None else None
+            if fn is not None:
+                try:
+                    fn(o, len(o._rows) - 1, msg, b'', self.absTime.seconds, direccion, args, peer)
+                except Exception as e:
+                    o._errors.append('onReceiveOSC: %s' % e)
+                    if self.estricto:
+                        raise
+
+    def _enviar_red(self):
+        """Al acabar el fotograma: lo que mandan los DMX Out (Art-Net) y los Touch Out CHOP."""
+        import numpy
+        for o in self._red_ops:
+            if o.destroyed or not _activo(o):
+                continue
+            if o.OPType == 'dmxoutCHOP':
+                try:
+                    artnet = str(o.par.interface.eval()) == 'artnet'
+                    local = str(o.par.netaddress.eval()).strip() in LOCALES
+                except Exception:
+                    artnet = local = False
+                if not (artnet and local and o.inputs):
+                    continue
+                src = o.inputs[0]
+                try:
+                    src.cook(force=True)
+                except Exception:
+                    pass
+                arr = src.numpyArray()
+                vals = [0.0] * 512
+                if arr is not None and arr.size:
+                    for k in range(min(512, arr.shape[0])):
+                        vals[k] = max(0.0, min(255.0, float(arr[k][-1])))
+                u = _universo(o)
+                RED.artnet[u] = vals
+                RED.artnet_paquetes[u] = RED.artnet_paquetes.get(u, 0) + 1
+            elif o.OPType == 'touchoutCHOP' and o.inputs:
+                src = o.inputs[0]
+                try:
+                    src.cook(force=True)
+                except Exception:
+                    pass
+                arr = src.numpyArray()
+                if arr is None:
+                    continue
+                arr = numpy.array(arr, dtype=numpy.float32)
+                if arr.ndim == 1:
+                    arr = arr[numpy.newaxis, :]
+                previo = RED.touch.get(int(float(o.par.port.eval())))
+                RED.touch[int(float(o.par.port.eval()))] = (arr, float(getattr(src, 'rate', 60.0) or 60.0),
+                                                           [ch.name for ch in src._chans] or ['chan1'],
+                                                           (previo[3] + 1) if previo else 1)
 
     def parexec_de(self, comp):
         out = []
@@ -1296,7 +1547,7 @@ class Sim(object):
 
     def ejecutar(self, archivo):
         """Ejecuta un script de fase como desde el Textport."""
-        g = dict(op=self.op, td=self.td, absTime=self.absTime, open=self.open,
+        g = dict(op=self.op, td=self.td, absTime=self.absTime, open=self.open, run=self.run,
                  __name__='__main__', __builtins__=__builtins__)
         with self.open(CARPETA_TD + '/' + archivo, encoding='utf-8') as f:
             src = f.read()
@@ -1307,6 +1558,8 @@ class Sim(object):
         dt = 1.0 / self.fps if dt is None else dt
         self.absTime.frame += 1
         self.absTime.seconds += dt
+        self._entregar_osc()
+        self._correr_diferidos()
         for o in self.op('/project1').findChildren(depth=None):
             if o.OPType == 'executeDAT' and o.par.active.eval():
                 fs = None
@@ -1315,6 +1568,7 @@ class Sim(object):
                         fs = o.par._pars[nm].eval()
                 if fs:
                     o.module.onFrameStart(self.absTime.frame)
+        self._enviar_red()
 
     def expresiones(self, raiz='/project1'):
         """Evalua todas las expresiones de todos los parametros. Devuelve
