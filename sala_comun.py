@@ -27,7 +27,7 @@
 #   contrato()          el modulo contrato_sala (la luz por DMX)
 # =============================================================================
 
-COMUN_VERSION = 'sala_comun v1  (M3: las personas, el microfono y el director de las demos, comunes a la sala y a FASE1)'
+COMUN_VERSION = 'sala_comun v2  (la gente que rodea una celda no sale del suelo de la camara; v1, M3: lo comun a la sala y a FASE1)'
 
 import math
 
@@ -1363,7 +1363,23 @@ def destino_a_punto(c, F, d, refs, evitar=()):
             p = de_suelo(c1, *m.casilla_xy(c1, k))
     if p is None:
         return None
-    return _libre(c, (p[0] + dx, p[1] + dz), evitar)
+    q = (p[0] + dx, p[1] + dz)
+    if kind == 'celda' and (dx or dz):
+        q = dentro_del_suelo(c1, q)     # v2: el grupo alrededor de una celda, dentro de la camara
+    return _libre(c, q, evitar)
+
+
+MARGEN_SUELO = 0.1          # v2: m por dentro del borde del suelo que ve la camara de FASE1
+
+
+def dentro_del_suelo(c1, q):
+    """v2: el punto q (x, z) de la sala dentro del suelo que cubre la camara de FASE1, a
+    MARGEN_SUELO del borde. La gente que rodea una celda (con desplazamiento) no se sale:
+    junto al borde, el grupo del tercer caso de la probabilidad dejaba a uno fuera y la
+    densidad de la casilla no pasaba de 0,52."""
+    hx = max(0.0, 0.5 * c1['ancho_sala'] - MARGEN_SUELO)
+    hz = max(0.0, 0.5 * c1['fondo_sala'] - MARGEN_SUELO)
+    return max(-hx, min(hx, q[0])), max(-hz, min(hz, q[1]))
 
 
 REJILLA_WEB = (11, 9)
