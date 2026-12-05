@@ -70,7 +70,7 @@ COMO USARLO
 CARPETA = 'C:/Users/DareDave/Downloads/est'
 exec(open(CARPETA + '/estratos_comun.py', encoding='utf-8').read())
 
-VERSION = 'fase44 v3  (M4 y M5: la sala en Sala.toe; FASE1 limpia lo que una sala de antes le dejo y la para)'
+VERSION = 'fase44 v4  (v4: la direccion del OSC Out es address en TD; v3: M4 y M5: la sala en Sala.toe; FASE1 limpia lo que una sala de antes le dejo y la para)'
 banner(VERSION)
 
 base = require_base(44)
@@ -157,7 +157,7 @@ else:
     info('osc_sala_in: revisa a mano Network Port = Puertofase1, Callbacks DAT = osc_sala_cb y Active')
 
 osc_out = get_or_make(base, 'oscoutDAT', 'osc_sala_out', X0 + 440, Y0 - 100)
-bien_out = [setexpr(osc_out, 'netaddress', 'parent().par.Hostsala'),
+bien_out = [any(setexpr(osc_out, nm, 'parent().par.Hostsala') for nm in ('address', 'netaddress')),  # v4: en TD es address
             setexpr(osc_out, 'port', 'parent().par.Puertosala'),
             setexpr(osc_out, 'active', 'bool(parent().par.Enlacesala)')]
 setmenu(osc_out, ['protocol'], ['udp'], None)
@@ -200,7 +200,7 @@ if dmx_sala is not None:
     if vals is not None:
         connect(dmx_sala, vals, 0)
     bien_dmx = [setmenu(dmx_sala, ['interface'], ['artnet'], None),
-                setexpr(dmx_sala, 'netaddress', 'parent().par.Hostsala'),
+                any(setexpr(dmx_sala, nm, 'parent().par.Hostsala') for nm in ('netaddress', 'address')),
                 setexpr(dmx_sala, 'universe', 'parent().par.Universosala'),
                 setexpr(dmx_sala, 'active', 'bool(parent().par.Enlacesala)')]
     setp_any(dmx_sala, ['net'], 0)
@@ -459,18 +459,33 @@ def prueba(t):
             return getattr(o.par, n).eval()
         except Exception:
             return None
+    def num(v):
+        try:
+            return int(float(v))
+        except Exception:
+            return None
+    dir_oo = ev(oo, 'address') or ev(oo, 'netaddress')
+    partes = [  # v4: cada parte por su nombre, con su valor si falla
+        ('osc_sala_in', oi is not None, oi),
+        ('osc_sala_in port = Puertofase1', num(ev(oi, 'port')) == int(base.par.Puertofase1.eval()), ev(oi, 'port')),
+        ('osc_sala_in callbacks = osc_sala_cb', nombre_op(ev(oi, 'callbacks')) == 'osc_sala_cb', ev(oi, 'callbacks')),
+        ('osc_sala_out', oo is not None, oo),
+        ('osc_sala_out address = Hostsala', str(dir_oo) == str(base.par.Hostsala.eval()), dir_oo),
+        ('osc_sala_out port = Puertosala', num(ev(oo, 'port')) == int(base.par.Puertosala.eval()), ev(oo, 'port')),
+        ('latido_enlace activo', lat_ is not None and bool(ev(lat_, 'active')), ev(lat_, 'active')),
+        ('spout_sala con entrada', sp is not None and bool(sp.inputs), sp),
+        ('spout_sala sendername = Spoutsala', str(ev(sp, 'sendername')) == str(base.par.Spoutsala.eval()),
+         ev(sp, 'sendername')),
+        ('dmx_sala con dmx_valores', dm is not None and bool(dm.inputs) and dm.inputs[0].name == 'dmx_valores',
+         dm.inputs[0].name if dm is not None and dm.inputs else None),
+        ('dmx_sala interface = artnet', str(ev(dm, 'interface')) == 'artnet', ev(dm, 'interface')),
+        ('dmx_sala universe = Universosala', num(ev(dm, 'universe')) == int(base.par.Universosala.eval()),
+         ev(dm, 'universe')),
+    ]
+    mal = ['%s (es %r)' % (n_, v_) for n_, b_, v_ in partes if not b_]
     t.check('operadores: osc_sala_in en Puertofase1 con osc_sala_cb, osc_sala_out a Hostsala:Puertosala, '
             'latido_enlace activo, spout_sala con la imagen y dmx_sala con dmx_valores (Art-Net, Universosala)',
-            oi is not None and int(float(ev(oi, 'port'))) == int(base.par.Puertofase1.eval())
-            and nombre_op(ev(oi, 'callbacks')) == 'osc_sala_cb'
-            and oo is not None and str(ev(oo, 'netaddress')) == str(base.par.Hostsala.eval())
-            and int(float(ev(oo, 'port'))) == int(base.par.Puertosala.eval())
-            and lat_ is not None and bool(ev(lat_, 'active'))
-            and sp is not None and bool(sp.inputs) and str(ev(sp, 'sendername')) == str(base.par.Spoutsala.eval())
-            and dm is not None and bool(dm.inputs) and dm.inputs[0].name == 'dmx_valores'
-            and str(ev(dm, 'interface')) == 'artnet'
-            and int(float(ev(dm, 'universe'))) == int(base.par.Universosala.eval()),
-            'in %s out %s spout %s dmx %s' % (oi, oo, sp, dm))
+            not mal, ('falla: ' + '; '.join(mal)) if mal else 'in %s out %s spout %s dmx %s' % (oi, oo, sp, dm))
     # 4. un latido de la sala de mentira, por el mismo camino que el de verdad (el DAT de callbacks)
     e.reiniciar()
     sin = e.texto()

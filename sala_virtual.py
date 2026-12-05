@@ -334,7 +334,7 @@ import math
 CARPETA = 'C:/Users/DareDave/Downloads/est'
 exec(open(CARPETA + '/estratos_comun.py', encoding='utf-8').read())
 
-VERSION = 'sala_virtual v49  (sala v33: M4 y M5, la sala en su propio proyecto, Sala.toe; solo el contrato)'
+VERSION = 'sala_virtual v50  (v50: la direccion del OSC Out es address en TD; sala v33: M4 y M5, la sala en su propio proyecto, Sala.toe; solo el contrato)'
 banner(VERSION)
 SALA_PATH = '/project1/SALA'
 
@@ -1554,7 +1554,8 @@ setmenu(e_in, ['protocol'], ['udp'], None)
 setp_any(e_in, ['maxlines'], 20)
 setp_any(e_in, ['clamp'], True)
 e_out = get_or_make(sala, 'oscoutDAT', 'osc_enlace_out', -1100, 560)
-bien_out = [setexpr(e_out, 'netaddress', 'parent().par.Hostfase1'), setexpr(e_out, 'port', 'parent().par.Puertofase1'),
+bien_out = [any(setexpr(e_out, nm, 'parent().par.Hostfase1') for nm in ('address', 'netaddress')),  # v50: en TD es address
+            setexpr(e_out, 'port', 'parent().par.Puertofase1'),
             setp(e_out, 'active', True)]
 setmenu(e_out, ['protocol'], ['udp'], None)
 if all(bien_in) and all(bien_out):
@@ -2379,8 +2380,8 @@ def prueba_enlace(t):
         ('osc_enlace_in callbacks = osc_enlace_cb', nombre_op(ev(ei, 'callbacks')) == 'osc_enlace_cb',
          ev(ei, 'callbacks')),
         ('osc_enlace_out', eo is not None, eo),
-        ('osc_enlace_out netaddress = Hostfase1', str(ev(eo, 'netaddress')) == str(sala.par.Hostfase1.eval()),
-         ev(eo, 'netaddress')),
+        ('osc_enlace_out address = Hostfase1', str(ev(eo, 'address') or ev(eo, 'netaddress')) == str(sala.par.Hostfase1.eval()),
+         ev(eo, 'address') or ev(eo, 'netaddress')),
         ('osc_enlace_out port = Puertofase1', num(ev(eo, 'port')) == int(sala.par.Puertofase1.eval()), ev(eo, 'port')),
         ('spout_fase1', sp is not None, sp),
         ('spout_fase1 sendername = Spoutfase1', str(ev(sp, 'sendername')) == str(sala.par.Spoutfase1.eval()),

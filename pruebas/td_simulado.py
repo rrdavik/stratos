@@ -103,7 +103,7 @@ STRICT = {
     # la sala en su propio proyecto (fase 44 y sala_virtual v46): los canales del contrato.
     # Sin comprobar en TouchDesigner: los scripts los ponen con setp_any y avisan con '..'
     'oscinDAT': ['active', 'protocol', 'netaddress', 'localaddress', 'port', 'callbacks', 'maxlines', 'clamp'],
-    'oscoutDAT': ['active', 'protocol', 'netaddress', 'localaddress', 'port'],
+    'oscoutDAT': ['active', 'protocol', 'address', 'localaddress', 'port'],
     'syphonspoutoutTOP': ['active', 'sendername'] + _TOP_COMUN,
     'syphonspoutinTOP': ['active', 'sendername'] + _TOP_COMUN,
     'dmxinCHOP': ['active', 'interface', 'netaddress', 'localaddress', 'net', 'subnet', 'universe'],
@@ -126,7 +126,7 @@ _SALA = {'audiodeviceinCHOP': dict(active=True, driver='default', device='', rat
                             netaddress='255.255.255.255', localaddress='', rate=40.0),
          'oscinDAT': dict(active=True, protocol='udp', netaddress='', localaddress='', port=10000.0, callbacks='',
                           maxlines=10.0, clamp=False),
-         'oscoutDAT': dict(active=True, protocol='udp', netaddress='localhost', localaddress='', port=10000.0),
+         'oscoutDAT': dict(active=True, protocol='udp', address='localhost', localaddress='', port=10000.0),
          'syphonspoutoutTOP': dict(_TOP_DEF, active=True, sendername=''),
          'syphonspoutinTOP': dict(_TOP_DEF, active=True, sendername=''),
          'dmxinCHOP': dict(active=True, interface='artnet', netaddress='', localaddress='', net=0.0, subnet=0.0,
@@ -1256,7 +1256,7 @@ class OP(object):
             raise AttributeError('sendOSC')
         if not _activo(self):
             return 0
-        return RED.osc(self, self.par.netaddress.eval(), int(float(self.par.port.eval())), str(address),
+        return RED.osc(self, self.par.address.eval(), int(float(self.par.port.eval())), str(address),
                        list(values))
 
     def _red_al_dia(self):

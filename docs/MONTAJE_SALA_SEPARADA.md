@@ -1,6 +1,6 @@
 # Estratos · La sala virtual en su propio proyecto (Sala.toe)
 
-*Pasos M4 y M5 del requerimiento «La sala virtual en su propio proyecto de TouchDesigner». sala_virtual v49 (sala v33), fase 44 v3, fase 45 v2, fase 43 v12, motor v156.*
+*Pasos M4 y M5 del requerimiento «La sala virtual en su propio proyecto de TouchDesigner». sala_virtual v50 (sala v33), fase 44 v4, fase 45 v2, fase 43 v12, motor v156.*
 
 ## En una frase
 
@@ -73,6 +73,7 @@ Con la sala cerrada, en 2 s FASE1 vuelve a su `Fuente` y a su micrófono; al abr
 
 - **Spout entre dos procesos**: que `spout_fase1` de Sala.toe vea a `spout_sala` de Estratos.toe (nombre «Estratos FASE1»). Depende de la licencia (D3) y de que los dos usen la misma GPU.
 - **Art-Net a 127.0.0.1 entre dos procesos**: que `dmx_in` de la sala reciba lo de `dmx_sala` (sin tarjeta, y con el cortafuegos de Windows abierto para UDP local); que DMX In dé 0-255.
+- **La dirección del OSC Out DAT** se llama `address` en TouchDesigner (sala_virtual v50 y fase 44 v4 la ponen así; antes iba a `netaddress`, que no existe, y la autoprueba de la sala lo decía: `osc_enlace_out address = Hostfase1 (es None)`).
 - **Touch Out → Touch In entre procesos**: el nombre del parámetro de la dirección (`address` o `netaddress`) y si el Touch In encola bloques o da solo el último.
 - **Los puertos**: si la sala de antes sigue activa en Estratos.toe, su OSC In ocupa el 7401 y la de Sala.toe no recibe. La fase 44 v3 la para; compruébalo con la prueba del enlace.
 - **`allowCooking`** apagado en la sala parada: que no cocine nada (ni sus render si queda un visor abierto). Y que al copiar la sala (Ctrl+C, Ctrl+V) entre proyectos viaje su storage (`parada_fase44`, con lo que hay que volver a poner en marcha); si no viaja, sala_virtual.py rehace la mayoría de los `active` igualmente, pero quizá tengas que encender a mano *Allow Cooking* de `/project1/SALA`.
