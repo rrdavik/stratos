@@ -334,6 +334,11 @@
 #                 Ahora quien devora una celda que aun puede comer la acaba (no_soltar):
 #                 Trumpzilla, NefanyaMuto y Godzilla. El recalculo sigue (el cerco, la
 #                 sombra de la cara oculta y la tregua mandan como antes).
+#                 Motor v156 (fase 43 v12): UN SOLO ATLAS PARA EL MARCADOR. En TouchDesigner el
+#                 GLSL TOP del marcador se quedaba con tres de los cuatro atlas (v9 y v10); ahora lee
+#                 de uno (sprites/marcador_atlas.png, los cuatro en 2 x 2) y 'b0a'... es el
+#                 numero del monstruo en el (MARCADOR_MON). En main fue la v154 (fase 43 v11),
+#                 hecha a la vez que la sala separada (v154 y v155 de aqui).
 #                 Motor v155 (fase 45): LAS DEMOS DE LA SALA LAS JUEGA FASE1. demo_genozilla()
 #                 mira Demosala de FASE1 (su demo_sala, fase 45), no la Demo de /project1/SALA:
 #                 el motor ya no busca la sala por su ruta. La leyenda, con la linea DEMO de
@@ -486,7 +491,7 @@
 # guardar el .toe y a recargar el motor.
 # =============================================================================
 
-MOTOR_VERSION = 'motor v155'
+MOTOR_VERSION = 'motor v156'
 
 import math
 import time as _time
@@ -26140,12 +26145,8 @@ def marcador(que, frame=None):
             _CACHE['mar'] = marcador_gz(W, c, absTime.seconds) if c['nivel'] >= 43 else None
         except Exception:
             _CACHE['mar'] = None
-        try:                            # motor v153: las entradas de verdad del shader, por nombre
-            _CACHE['mar_ent'] = [o.name for o in parent().op('marcador_monstruos').inputs]
-        except Exception:
-            _CACHE['mar_ent'] = None
         _CACHE['mar_frame'] = f
-    return marcador_valor(_CACHE.get('mar'), que, _CACHE.get('mar_ent'))
+    return marcador_valor(_CACHE.get('mar'), que)     # motor v156: el atlas combinado (0-3)
 
 
 def marcador_valor(M, que, entradas=None):

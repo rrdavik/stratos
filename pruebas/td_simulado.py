@@ -454,6 +454,8 @@ class OutConnector(object):
         k = 0
         while k in target._inputs:
             k += 1
+        if target.OPType == 'glslTOP' and k >= 3:    # el GLSL TOP: no entra una cuarta (fase 43 v10)
+            return
         target._inputs[k] = self.owner
 
 
@@ -861,7 +863,9 @@ class OP(object):
         self.cooks = 0
         self.destroyed = False
         self.par = ParCollection(self)
-        self.inputConnectors = [Connector(self, i) for i in range(4)]
+        # como se vio en TouchDesigner (fase 43 v9 y v10): el GLSL TOP se queda con 3 entradas como
+        # mucho; inputConnectors[-1] es la tercera, aunque ya tenga algo, y enchufar ahi la sustituye
+        self.inputConnectors = [Connector(self, i) for i in range(3 if optype == 'glslTOP' else 4)]
         self.outputConnectors = [OutConnector(self)]
         self._padre3d, self._hijos3d = None, []
         self.tempo, self.signature1, self.play = 120.0, 4, True     # /local/time

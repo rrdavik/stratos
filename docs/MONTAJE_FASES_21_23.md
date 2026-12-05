@@ -578,7 +578,7 @@ La sala sale de `Estratos.toe` y va a `Sala.toe`, otro proyecto de TouchDesigner
 
 - **`sala_virtual.py`** monta la sala en el proyecto donde se lanza y se niega en el de Estratos (si existe `/project1/FASE1`). Ya no pone al día el motor de FASE1, ni le toca `Fuentemic`, `Chopmic`, `Fuente` o `sala_personas`. Fuera `imagen_fase1` e `imagen_local`: `spout_fase1` va directo a la esfera, a su miniatura y a la pantalla. Su autoprueba es solo de la sala (sin el motor de FASE1).
 - **La fase 44 v3** limpia lo que una sala de antes dejó en FASE1 (`out_render`, `Chopmic` hacia la sala, `pub_guardado`, su demo vieja) y, si la sala de antes sigue en `Estratos.toe`, la para (`Activa` apagada, sus operadores de red y su latido inactivos, sin cocinar) y avisa: cópiala a `Sala.toe` y bórrala.
-- **La fase 43 v10** ya no enchufa `out_render`: el título de la ronda llega a la sala por Spout.
+- **La fase 43 v12** ya no enchufa `out_render`: el título de la ronda llega a la sala por Spout.
 - **La fase 45 v2** prueba lo que FASE1 oye del micrófono de la sala (el drone sin onsets; una palmada junto al micro, con su onset y más flujo que una lejos).
 - **`recargar_todo.py`**: en `Estratos.toe`, las fases sin la sala; en `Sala.toe`, solo la sala.
 

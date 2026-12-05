@@ -1,6 +1,6 @@
 # Estratos · La sala virtual en su propio proyecto (Sala.toe)
 
-*Pasos M4 y M5 del requerimiento «La sala virtual en su propio proyecto de TouchDesigner». sala_virtual v49 (sala v33), fase 44 v3, fase 45 v2, fase 43 v10.*
+*Pasos M4 y M5 del requerimiento «La sala virtual en su propio proyecto de TouchDesigner». sala_virtual v49 (sala v33), fase 44 v3, fase 45 v2, fase 43 v12, motor v156.*
 
 ## En una frase
 
@@ -59,7 +59,7 @@ Con la sala cerrada, en 2 s FASE1 vuelve a su `Fuente` y a su micrófono; al abr
 
 ## Qué se quitó (M5: ningún resto de la sala en FASE1 salvo el receptor del contrato)
 
-- **En FASE1**: el Out TOP `out_render` (fase 43 v10 ya no lo enchufa; la fase 44 v3 lo borra), `Chopmic` apuntando a la sala, lo que la sala guardaba al alimentar (`pub_guardado`) y su demo vieja. FASE1 no nombra `/project1/SALA` en ningún sitio (lo comprueban las autopruebas de las fases 44 y 45).
+- **En FASE1**: el Out TOP `out_render` (fase 43 v12 ya no lo enchufa; la fase 44 v3 lo borra), `Chopmic` apuntando a la sala, lo que la sala guardaba al alimentar (`pub_guardado`) y su demo vieja. FASE1 no nombra `/project1/SALA` en ningún sitio (lo comprueban las autopruebas de las fases 44 y 45).
 - **En la sala**: `imagen_fase1` (el Switch TOP) e `imagen_local` (el Select TOP de `out_render`): la imagen de FASE1 llega solo por Spout, `spout_fase1` va directo a la esfera, a su miniatura y a la pantalla (`mat_pantalla`). La sala ya no pone al día el motor de FASE1, ni le toca `Fuentemic`, `Chopmic`, `Fuente` o `sala_personas`, ni busca `/project1/FASE1`.
 - **Las autopruebas**: la de la sala es solo de la sala (sin el motor de FASE1). Lo que FASE1 oye de su micrófono (el drone sin onsets, una palmada junto al micro con su onset) lo prueba la fase 45 v2 con el mismo `sala_comun` y el detector del motor. Que la fase 24 contaba cada monigote una vez en `render_cenital` ya no se prueba: FASE1 no mira la cámara de la sala, la gente le llega por P.
 
