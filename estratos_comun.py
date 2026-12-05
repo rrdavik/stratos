@@ -8,7 +8,8 @@ No se ejecuta solo: lo carga cada script de fase. Contiene:
     comun v104: los parametros de FASE1 van en 15 paginas por temas
     (PAGINAS_TEMAS: Planeta, MIDI, Crecimiento, Ciclo, Erosion, Naturaleza,
     Ciudad, Camara, Vista, Modular, Sala, Presencia, Juego, Monstruos y
-    Versiones), no en una por fase; paginas_al_dia() pasa a su tema lo de un
+    Versiones; comun v105: y Salavirtual, la fase 44), no en una por fase;
+    paginas_al_dia() pasa a su tema lo de un
     proyecto de antes, con su valor
   - install_core(): instala o refresca el 'motor' y los DAT que lo usan
     (midi_callbacks, latido, reticula_callbacks, formas_callbacks, pulsos)
@@ -37,7 +38,7 @@ import copy
 import math
 import re
 
-VERSION_COMUN = 'comun v104'
+VERSION_COMUN = 'comun v105'
 COMP_PATH = '/project1/FASE1'
 
 RENDER_ORDER = ['nucleo', 'estratos', 'terreno', 'pradera', 'tejido', 'rios', 'reticula', 'formas_porosas', 'formas_pulidas',
@@ -679,6 +680,11 @@ PAGINAS_TEMAS = [
                             'Tamanoemblema', 'Brilloemblema', 'Altomal', 'Demoniomal', 'Simmal']),
     ]),
     (PAGINA_MONSTRUOS, []),             # la llevan sus fases (comun v101)
+    # comun v105 (fase 44): el enlace con la sala virtual (contrato_sala)
+    ('Salavirtual', [
+        ('Henlace', 'Enlace con la sala virtual', ['Enlacesala', 'Hostsala', 'Puertofase1', 'Puertosala',
+                                                    'Spoutsala', 'Universosala']),
+    ]),
     (PAGINA_VERSIONES, [
         ('Hversiones', 'Versiones instaladas', ['Nivel', 'Version26', 'Version28', 'Version30']),
     ]),

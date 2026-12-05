@@ -255,6 +255,24 @@ LAS DEMOS (v30, sala v18, motor v140)
   la ensena. La sala ocupa el monitor entero (1280 x 720, como la entrada) y se
   quitan juego_lienzo, juego_fase1, juego_sala, juego_lado y monitor_base.
 
+  v46 (sala v30): M1 DE «LA SALA VIRTUAL EN SU PROPIO PROYECTO». La sala habla con
+  FASE1 por el contrato (contrato_sala.py, Text DAT contrato_sala; el mismo que carga
+  la fase 44): pagina Enlace (Hostfase1, Puertofase1 7400, Puertosala 7401,
+  Spoutfase1, Universodmx).
+    H  latido   osc_enlace_out manda uno cada 0,5 s a FASE1 con lo que recibe;
+                osc_enlace_in (osc_enlace_cb) recibe los suyos. El rotulo del monitor
+                dice ENLACE  enlazada con FASE1 ... (latencia) o sin enlace.
+    V  imagen   spout_fase1 (Syphon Spout In TOP, Spoutfase1). imagen_fase1 pasa a ser
+                un Switch TOP: el Spout con enlace; si no, imagen_local (el Select TOP de
+                out_render de antes, con FASE1 en este proyecto, hasta el M5).
+    L  luz      dmx_in (DMX In CHOP, Art-Net, Universodmx) y la tabla dmx_patch
+                (canal, funcion, aparato: la de la fase 23 con foco1-4 y el estrobo).
+                Modoluz = dmx (nuevo; por defecto, una vez por proyecto se pasa de
+                prueba a dmx): los focos y el estrobo hacen lo que manda la fase 23.
+                Cada destello que llega por DMX hace su clic en el microfono virtual
+                y el publico reacciona. Prueba sigue ahi, a mano.
+  La prueba de que llega: pruebas/probar_enlace.py, en el proyecto de FASE1.
+
 COMO USARLO
 -----------
     exec(open('C:/Users/DareDave/Downloads/est/sala_virtual.py').read())
@@ -269,7 +287,7 @@ import math
 CARPETA = 'C:/Users/DareDave/Downloads/est'
 exec(open(CARPETA + '/estratos_comun.py', encoding='utf-8').read())
 
-VERSION = 'sala_virtual v45  (sala v29: la demo, sin la imagen de FASE1 a la derecha)'
+VERSION = 'sala_virtual v46  (sala v30: M1, el enlace con FASE1: latido, imagen por Spout y luz por DMX)'
 banner(VERSION)
 SALA_PATH = '/project1/SALA'
 
@@ -337,6 +355,18 @@ try:
     ok('sala_motor cargado (%s)' % sm.SALA_VERSION)
 except Exception as e:
     raise RuntimeError('sala_motor no compila: %s' % e)
+
+# v46: el contrato con FASE1 (contrato_sala.py, el mismo que carga la fase 44)
+k_dat = get_or_make(sala, 'textDAT', 'contrato_sala', -660, -460)
+src = read_text(CARPETA, 'contrato_sala.py')
+if k_dat.text != src:
+    k_dat.text = src
+try:
+    K = k_dat.module
+    sm.enlace_reiniciar()
+    ok('contrato_sala: %s' % K.CONTRATO)
+except Exception as e:
+    raise RuntimeError('contrato_sala.py no compila: %s' % e)
 
 # v24: si la demo GENoZilla estaba en marcha, FASE1 vuelve antes a como estaba (su escena y su
 # mundo): la autoprueba guarda el mundo de ahora y la demo, al volver a entrar, guardaria el suyo.
@@ -457,8 +487,18 @@ add_par(sala, page, 'float', 'Volumendrone', 'Volumen del drone (altavoces y sub
 add_par(sala, page, 'pulse', 'Palmada', 'Probar: una palmada (la persona mas cerca del micro)')
 add_par(sala, page, 'pulse', 'Reiniciarsala', 'Abrir la sala de nuevo (las personas vuelven a entrar)')
 add_par(sala, page, 'toggle', 'Usarmic', 'FASE1 oye el microfono virtual (Fuentemic = chop)', True)
-add_par(sala, page, 'menu', 'Modoluz', 'Luz de la sala', 'prueba', menu=sm.MODOS_LUZ,
-        menu_labels=['Apagada', 'Prueba: los tres estados en un minuto'])
+LUZ_ETIQUETAS = ['Apagada', 'Prueba: los tres estados en un minuto', 'DMX: la luz de FASE1 (fase 23)']
+add_par(sala, page, 'menu', 'Modoluz', 'Luz de la sala', 'dmx', menu=sm.MODOS_LUZ, menu_labels=LUZ_ETIQUETAS)
+menu_al_dia('Modoluz', sm.MODOS_LUZ, LUZ_ETIQUETAS)
+try:                    # v46: una vez por proyecto, la luz de la fase 23 por DMX (antes, la de prueba)
+    if not sala.fetch('luz_dmx_v46', False, search=False):
+        sala.store('luz_dmx_v46', True)
+        sala.par.Modoluz.default = 'dmx'
+        if str(sala.par.Modoluz.eval()) == 'prueba':
+            sala.par.Modoluz = 'dmx'
+            ok('Modoluz prueba -> dmx: los focos virtuales hacen lo que manda la fase 23 por Art-Net')
+except Exception as e:
+    info('Modoluz: no pude ponerla en dmx (%s); ponla a mano' % e)
 add_par(sala, page, 'float', 'Hzprueba', 'Prueba: destellos por segundo del estrobo (tope 3)', 2.5, 0.0, 3.0, clamp=True)
 add_par(sala, page, 'float', 'Luzcasa', 'Luz de casa (para ver la sala a oscuras)', 0.06, 0.0, 1.0, clamp=True)
 renew_default(sala, 'Luzcasa', 0.25, 0.06)          # v2: la sala, a oscuras como la de verdad
@@ -539,6 +579,17 @@ except Exception as e:
 add_par(sala, page, 'float', 'Orbita', 'Vista libre: giro (grados)', 30.0, -180.0, 180.0)
 add_par(sala, page, 'float', 'Distancia', 'Vista libre: distancia (m)', 11.0, 3.0, 40.0)
 add_par(sala, page, 'float', 'Alturavista', 'Vista libre: altura (m)', 5.0, 0.5, 20.0)
+# v46: el enlace con FASE1 (los puertos y nombres del contrato)
+penl = get_page(sala, 'Enlace')
+add_par(sala, penl, 'str', 'Hostfase1', 'FASE1: maquina (127.0.0.1, la misma)', K.HOST_FASE1)
+add_par(sala, penl, 'int', 'Puertofase1', 'FASE1: su puerto OSC (lo que le manda la sala)', K.PUERTO_FASE1, 1, 65535,
+        clamp=True)
+add_par(sala, penl, 'int', 'Puertosala', 'Sala: su puerto OSC (lo que le manda FASE1)', K.PUERTO_SALA, 1, 65535,
+        clamp=True)
+add_par(sala, penl, 'str', 'Spoutfase1', 'FASE1: nombre del Spout de su imagen', K.SPOUT)
+add_par(sala, penl, 'int', 'Universodmx', 'Universo Art-Net de la luz de FASE1', K.UNIVERSO, 0, 255, clamp=True)
+ok('pagina Enlace: Hostfase1 %s, Puertofase1 %d, Puertosala %d, Spoutfase1 «%s», Universodmx %d'
+   % (K.HOST_FASE1, K.PUERTO_FASE1, K.PUERTO_SALA, K.SPOUT, K.UNIVERSO))
 ok('pagina Sala: Activa, Ancho 8, Fondo 6, Alto 4, Recolocar, Personas 6, '
    'Llegada 8, Ruidopublico 0,05, Reaccion 3, Volumendrone 0,5, Palmada, Reiniciarsala, Usarmic, '
    'Modoluz (prueba), Hzprueba 2,5, Luzcasa 0,06, Bruma 0,5, Vista (visitante), Orbita, Distancia, '
@@ -890,13 +941,40 @@ try:
     out_render.color = (0.1, 0.8, 0.9)
 except Exception:
     pass
-sel_fase1 = get_or_make(sala, 'selectTOP', 'imagen_fase1', 660, -120)
-sale_render = setp_any(sel_fase1, ['top'], out_render.path)
+# v46: el Select TOP de antes pasa a llamarse imagen_local; imagen_fase1 es un Switch TOP:
+# el Spout de FASE1 (spout_fase1) con enlace, si no la imagen local (hasta el M5)
+viejo_sel = sala.op('imagen_fase1')
+if viejo_sel is not None and viejo_sel.OPType == 'selectTOP':
+    if sala.op('imagen_local') is not None:
+        viejo_sel.destroy()
+    else:
+        viejo_sel.name = 'imagen_local'
+local = get_or_make(sala, 'selectTOP', 'imagen_local', 440, -40)
+sale_render = setp_any(local, ['top'], out_render.path)
 if sale_render and out_render.inputs:
-    ok('out_render: el render de FASE1 sale por un Out TOP; SALA lo coge con imagen_fase1 (Select TOP)')
+    ok('out_render: el render de FASE1 sale por un Out TOP; SALA lo coge con imagen_local (Select TOP), sin enlace')
 else:
-    info('out_render / imagen_fase1: revisa que %s este cableado a %s/render y que imagen_fase1 '
+    info('out_render / imagen_local: revisa que %s este cableado a %s/render y que imagen_local '
          'apunte a el' % (out_render.path, fase1.path))
+try:
+    spout_in = get_or_make(sala, 'syphonspoutinTOP', 'spout_fase1', 440, -120)
+except Exception as e:
+    spout_in = None
+    info('spout_fase1: no pude crear el Syphon Spout In TOP (%s); la pantalla vera la imagen local' % e)
+if spout_in is not None and not setexpr(spout_in, 'sendername', 'parent().par.Spoutfase1'):
+    info('spout_fase1: pon a mano Sender Name = %s (Spoutfase1)' % K.SPOUT)
+sel_fase1 = get_or_make(sala, 'switchTOP', 'imagen_fase1', 660, -120)
+if spout_in is not None:
+    connect(sel_fase1, spout_in, 0)
+    connect(sel_fase1, local, 1)
+else:
+    connect(sel_fase1, local, 0)
+if setexpr(sel_fase1, 'index', "%s.imagen_indice(absTime.frame)" % SM) and spout_in is not None:
+    ok('imagen_fase1: la imagen de FASE1 por Spout (spout_fase1, «%s») con enlace; sin el, imagen_local'
+       % K.SPOUT)
+else:
+    info('imagen_fase1: revisa el Switch TOP (Index = sala_motor.imagen_indice(), entradas spout_fase1 e '
+         'imagen_local)')
 # v7: sobre la esfera, solo el centro del render (el planeta, un cuadrado): el
 # render entero, casi todo fondo oscuro, la dejaba gris
 recorte = get_or_make(sala, 'cropTOP', 'esfera_imagen', 880, -120)
@@ -1383,6 +1461,56 @@ setp_any(pulsos, ['builtin'], False)
 setp_any(pulsos, ['onpulse'], True)
 setp_any(pulsos, ['valuechange'], False)      # v25: solo los botones (onPulse)
 ok('latido_sala y pulsos_sala: la sala avanza cada fotograma; Palmada y Reiniciarsala')
+
+# v46: el enlace con FASE1 (contrato_sala): el latido por OSC y la luz por Art-Net (la imagen,
+# arriba: spout_fase1)
+OSC_ENLACE_CB = r'''# osc_enlace_cb (sala_virtual v46): lo que llega de FASE1 por OSC, a sala_motor.
+def onReceiveOSC(dat, rowIndex, message, byteData, timeStamp, address, args, peer):
+    parent().op('sala_motor').module.recibir(address, args)
+    return
+'''
+ecb = get_or_make(sala, 'textDAT', 'osc_enlace_cb', -1100, 320)
+ecb.text = OSC_ENLACE_CB
+e_in = get_or_make(sala, 'oscinDAT', 'osc_enlace_in', -1100, 440)
+bien_in = [setexpr(e_in, 'port', 'parent().par.Puertosala'),
+           bool(setp_any(e_in, ['callbacks', 'callbackdat'], 'osc_enlace_cb')), setp(e_in, 'active', True)]
+setmenu(e_in, ['protocol'], ['udp'], None)
+setp_any(e_in, ['maxlines'], 20)
+setp_any(e_in, ['clamp'], True)
+e_out = get_or_make(sala, 'oscoutDAT', 'osc_enlace_out', -1100, 560)
+bien_out = [setexpr(e_out, 'netaddress', 'parent().par.Hostfase1'), setexpr(e_out, 'port', 'parent().par.Puertofase1'),
+            setp(e_out, 'active', True)]
+setmenu(e_out, ['protocol'], ['udp'], None)
+if all(bien_in) and all(bien_out):
+    ok('osc_enlace_in (Puertosala %d) y osc_enlace_out (Hostfase1:Puertofase1, %s:%d): el latido con FASE1 cada %g s'
+       % (K.PUERTO_SALA, K.HOST_FASE1, K.PUERTO_FASE1, K.LATIDO_CADA))
+else:
+    info('osc_enlace_in / osc_enlace_out: revisa a mano sus puertos (Puertosala, Puertofase1), Hostfase1 y '
+         'Callbacks DAT = osc_enlace_cb')
+try:
+    dmx_in = get_or_make(sala, 'dmxinCHOP', 'dmx_in', -1100, 680)
+except Exception as e:
+    dmx_in = None
+    info('dmx_in: no pude crear el DMX In CHOP (%s); con Modoluz = dmx los focos quedan apagados' % e)
+if dmx_in is not None:
+    bien_dmx = [setmenu(dmx_in, ['interface'], ['artnet'], None), setexpr(dmx_in, 'universe', 'parent().par.Universodmx'),
+                setp(dmx_in, 'active', True)]
+    setp_any(dmx_in, ['net'], 0)
+    setp_any(dmx_in, ['subnet'], 0)
+    if all(bien_dmx):
+        ok('dmx_in: la luz de FASE1 por Art-Net, universo Universodmx (%d)' % K.UNIVERSO)
+    else:
+        info('dmx_in: revisa a mano Interface = Art-Net y Universe = Universodmx')
+patch = sala.op('dmx_patch')
+if patch is None:
+    patch = mk(sala, 'tableDAT', 'dmx_patch', -880, 680)
+    for fila in sm.patch_defecto():
+        patch.appendRow(fila)
+    ok('dmx_patch: la tabla de la fase 23 con los aparatos de la sala (bano1-4 -> foco1-4, el 17 al estrobo). '
+       'Si cambias dmx_canales en FASE1, cambia esta igual')
+else:
+    ok('dmx_patch: se conserva (%d canales)' % max(0, patch.numRows - 1))
+sm._ENLACE.update(patch_frame=None, dmx_frame=None)       # que la luz lea la tabla de ahora
 
 print_report()
 
@@ -1885,6 +2013,7 @@ def _prueba(t, m):
             W['mic']['t'] = t_onset
     t.check('leyenda SALA', sm.legend().startswith('SALA') and 'personas' in sm.legend())
     prueba_monigotes(t, m, eq)
+    prueba_enlace(t)                            # v46
     prueba_alimentar(t, m)
     prueba_genozilla(t, m)
     prueba_demos(t, m)
@@ -2371,6 +2500,66 @@ def _prueba_demos(t, m, copy, motor_):
     m._CACHE.pop('cam_frame', None)
 
 
+def prueba_enlace(t):
+    """v46 (M1): el enlace con FASE1 sin esperar a la red: el contrato, los operadores, un
+    latido de FASE1 de mentira por el mismo DAT de callbacks, la luz con canales DMX de
+    mentira (Modoluz = dmx) y los destellos del estrobo (su clic en el microfono)."""
+    k = sala.op('contrato_sala').module
+    ei, eo, sp = sala.op('osc_enlace_in'), sala.op('osc_enlace_out'), sala.op('spout_fase1')
+    sw, di, pt = sala.op('imagen_fase1'), sala.op('dmx_in'), sala.op('dmx_patch')
+
+    def ev(o, n):
+        try:
+            return getattr(o.par, n).eval()
+        except Exception:
+            return None
+    t.check('v46: el enlace: osc_enlace_in en Puertosala con osc_enlace_cb, osc_enlace_out a Hostfase1:Puertofase1, '
+            'spout_fase1 (Spoutfase1) en la entrada 0 de imagen_fase1 (Switch TOP), dmx_in (Art-Net, Universodmx) y '
+            'dmx_patch (la de la fase 23 con los aparatos de la sala)',
+            ei is not None and int(float(ev(ei, 'port'))) == int(sala.par.Puertosala.eval())
+            and nombre_op(ev(ei, 'callbacks')) == 'osc_enlace_cb'
+            and eo is not None and str(ev(eo, 'netaddress')) == str(sala.par.Hostfase1.eval())
+            and int(float(ev(eo, 'port'))) == int(sala.par.Puertofase1.eval())
+            and sp is not None and str(ev(sp, 'sendername')) == str(sala.par.Spoutfase1.eval())
+            and sw is not None and sw.OPType == 'switchTOP' and bool(sw.inputs) and sw.inputs[0] == sp
+            and di is not None and str(ev(di, 'interface')) == 'artnet'
+            and int(float(ev(di, 'universe'))) == int(sala.par.Universodmx.eval())
+            and pt is not None and len(sm.dmx_patch()) == len(k.PATCH_DEFECTO),
+            'in %s out %s spout %s switch %s dmx %s patch %s' % (ei, eo, sp, sw, di, pt))
+    # un latido de FASE1 de mentira, por osc_enlace_cb: la sala se da por enlazada
+    sm.enlace_reiniciar()
+    sin = sm.texto_enlace()
+    sala.op('osc_enlace_cb').module.onReceiveOSC(ei, 0, '', b'', absTime.seconds, k.DIR_H,
+                                                 k.latido('fase1', 3.0, 180, 60.0), None)
+    con = sm.texto_enlace()
+    vivo = sm.enlace_vivo()
+    sm.enlace_reiniciar()
+    t.check('v46: sin latido de FASE1, ENLACE sin enlace; con uno (por osc_enlace_cb), enlazada',
+            'sin enlace' in sin and vivo and 'enlazada con FASE1' in con, '%s | %s' % (sin, con))
+    # la luz por DMX: canales de mentira en cfg (los de la fase 23 de fabrica)
+    c = dict(sm.cfg(), modo_luz=sm.LUZ_DMX)
+    canales = [0] * 512
+    canales[0:4] = [128, 255, 158, 56]          # bano1: dimmer al 50 %, ambar
+    canales[16] = 255                           # el estrobo
+    c['dmx'] = (canales, tuple(tuple(f) for f in k.leer_patch(k.PATCH_DEFECTO)))
+    eq = sm.equipos()
+    f1 = next((e for e in eq if e['nombre'] == 'foco1'), None)
+    f2 = next((e for e in eq if e['nombre'] == 'foco2'), None)
+    est = next((e for e in eq if e['tipo'] == 'estrobo'), None)
+    l1 = sm.luz_de(c, f1, 5.0) if f1 else None
+    l2 = sm.luz_de(c, f2, 5.0) if f2 else None
+    le = sm.luz_de(c, est, 5.0) if est else None
+    t.check('v46: Modoluz = dmx: el foco1 con el color y el dimmer de sus canales (1-4), el foco2 apagado (sus '
+            'canales a 0) y el estrobo blanco con el 17',
+            l1 is not None and abs(l1[3] - 128 / 255.0) < 1e-6 and abs(l1[1] - 158 / 255.0) < 1e-6
+            and l2 is not None and l2[3] == 0.0 and le == (1.0, 1.0, 1.0, 1.0)
+            and sala.par.Modoluz.default == 'dmx', '%s %s %s' % (l1, l2, le))
+    c['dmx_destellos'] = (5.0, 5.4)
+    t.check('v46: los destellos que llegan por DMX hacen clic en el microfono y el publico reacciona (como mucho 1 s)',
+            sm.destellos(c, 4.9, 5.2) == [5.0] and sm.estrobo_activo(c, 6.0) and not sm.estrobo_activo(c, 6.5),
+            '%s' % (sm.destellos(c, 4.9, 5.2),))
+
+
 COMPRUEBA = ['marca de jugador en la celda de cada persona', 'ocupacion en las celdas con gente y una corona',
              'un brote del mal y el monstruo en forma grande', 'el brote crece y desborda a sus vecinas',
              'rescatado: geologia o arquitectura con su ocupacion', 'cae (acum 0) y la zanja queda fijada',
@@ -2385,7 +2574,7 @@ def distancia_xz(a, b):
 
 run_test(fase1, prueba)
 print('  Ahora: mira salida_sala (todo en una imagen; Vista = entrada, visitante, orbita,')
-print('  cenital o juego). Modoluz = prueba recorre la luz en un minuto; Bruma, los haces en el aire.')
+print('  cenital o juego). Modoluz = dmx: la luz de la fase 23 (prueba, la de un minuto); Bruma, los haces.')
 print('  Demo: 1 paseo, 2 probabilidad (estrato humano), 3 huella, 4 llena, 5 genozilla: cada una con')
 print('  sus casos y su titulo (Vista = juego); con Siguecamara la camara de FASE1 sigue a las celdas.')
 print('  Demo = vacia (por defecto). Ninguna demo reinicia el mundo ni toca el giro: lo toman donde esta;')

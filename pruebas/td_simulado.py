@@ -1343,6 +1343,12 @@ class OP(object):
             return numpy.zeros((0, self._n), dtype=numpy.float32)
         return numpy.array([ch.vals for ch in self._chans], dtype=numpy.float32)
 
+    def _switch_entrada(self):
+        ins = self.inputs
+        if not ins:
+            return None
+        return ins[max(0, min(len(ins) - 1, int(float(self.par.index.eval()))))]
+
     def _spout_entrada(self):
         """Syphon Spout In TOP: la entrada del Out del mismo nombre (None: no llega nada)."""
         src = RED.spout(self.par.sendername.eval()) if _activo(self) else None
@@ -1353,6 +1359,9 @@ class OP(object):
         if self.OPType == 'syphonspoutinTOP':
             e = self._spout_entrada()
             return e.width if e is not None else 0
+        if self.OPType == 'switchTOP':              # la de la entrada que elige Index
+            e = self._switch_entrada()
+            return e.width if e is not None else 0
         if self.OPType in _CAMARAS:
             return _CAMARA_PX[self.OPType][bool(getattr(self.sim, 'camaras', False))][0]
         return int(float(self.par.resolutionw.eval()))
@@ -1361,6 +1370,9 @@ class OP(object):
     def height(self):
         if self.OPType == 'syphonspoutinTOP':
             e = self._spout_entrada()
+            return e.height if e is not None else 0
+        if self.OPType == 'switchTOP':              # la de la entrada que elige Index
+            e = self._switch_entrada()
             return e.height if e is not None else 0
         if self.OPType in _CAMARAS:
             return _CAMARA_PX[self.OPType][bool(getattr(self.sim, 'camaras', False))][1]

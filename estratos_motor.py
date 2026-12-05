@@ -482,7 +482,7 @@
 # guardar el .toe y a recargar el motor.
 # =============================================================================
 
-MOTOR_VERSION = 'motor v153'
+MOTOR_VERSION = 'motor v154'
 
 import math
 import time as _time
@@ -26459,7 +26459,20 @@ def _legend():
         lines.append(_legend_baile(W, c))
     if lvl >= 42:                       # fase 42: el Godzilla azul y su lucha
         lines.append(_legend_azul(W, c))
+    if lvl >= 44:                       # fase 44: el enlace con la sala virtual (motor v154)
+        lines.append(_legend_enlace())
     return '\n'.join(lines)
+
+
+def _legend_enlace():
+    """SALA (fase 44): el enlace con la sala virtual, de su modulo (enlace_sala)."""
+    d = parent().op('enlace_sala')
+    if d is None:
+        return '  SALA  sin enlace (falta enlace_sala: relanza fase44_enlace_sala.py)'
+    try:
+        return d.module.texto()
+    except Exception as e:
+        return '  SALA  sin enlace (enlace_sala: %s)' % e
 
 
 def _legend_arqueo(W, c, k):

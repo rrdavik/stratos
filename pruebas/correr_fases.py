@@ -53,7 +53,8 @@ FASES = ['fase12_base.py', 'fase3_semilla.py', 'fase4_desborde.py', 'fase5_espec
          'fase29_fila.py', 'fase30_relampago.py', 'fase31_historico.py',
          'fase32_juego.py', 'fase33_monstruo.py', 'fase34_zanjas.py', 'fase35_rescate.py', 'fase36_luzjuego.py',
          'fase37_armas.py', 'fase38_trumpzilla.py', 'fase39_mal.py', 'fase40_godzilla.py',
-         'fase41_nefanyamuto.py', 'fase42_godzilla_azul.py', 'fase43_ronda_genozilla.py']
+         'fase41_nefanyamuto.py', 'fase42_godzilla_azul.py', 'fase43_ronda_genozilla.py',
+         'fase44_enlace_sala.py']
 SALA = 'sala_virtual.py'           # no es una fase: la maqueta de la instalacion
 # con --hasta, la sala se monta tras las fases si el corte llega a esta (sus demos juegan a
 # GENoZilla con lo de las fases 32 a 40); antes no, y sin ella no se juega la partida simulada
@@ -451,6 +452,22 @@ def duplicados():
     return out
 
 
+def enlace(sim, frames=3000):
+    """La prueba del enlace FASE1 <-> sala virtual (fase 44 y sala_virtual v46): lanza
+    pruebas/probar_enlace.py como desde el Textport y corre fotogramas hasta su tabla.
+    Devuelve [(canal, bien, que)] y lo que escribio."""
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        sim.ejecutar('pruebas/probar_enlace.py')
+        for _ in range(frames):
+            sim.fotograma()
+            d = sim.op('/project1/probar_enlace')
+            if d is not None and d.module.P.get('paso') == 'fin':
+                break
+    d = sim.op('/project1/probar_enlace')
+    return (list(d.module.P['res']) if d is not None else []), buf.getvalue()
+
+
 def main():
     # las rutas de Windows de los scripts (C:/...) no existen aqui: lo que alguno cree con
     # una ruta asi (la carpeta historico de la fase 31) cae en una carpeta temporal, no en
@@ -482,6 +499,7 @@ def main():
     # oye por su microfono y la partida y las demos parten del mundo que deja, el mismo que
     # en la bateria completa (sin ella, la partida daba otro resultado: un falso FALLO)
     con_sala = os.path.exists(os.path.join(REPO, SALA)) and (not hasta or SALA_DESDE in corridas)
+    modoluz0 = None
     if con_sala:
         bien, _ = correr(sim, SALA, verbose)
         todo = todo and bien
@@ -495,6 +513,12 @@ def main():
         # y la partida son de FASE1 sola: la sala, vacia
         if sala is not None and 'vacia' in list(getattr(sala.par.Demo, 'menuNames', ['vacia'])):
             sala.par.Demo = 'vacia'
+        # sala_virtual v46 (M1): la luz de la sala por defecto es la de la fase 23 por DMX; en la
+        # sesion, el microfono virtual oye los clics del estrobo de prueba, como siempre: con los
+        # del DMX la sesion deja otro mundo y la partida y las demos parten de otro sitio
+        if sala is not None and 'prueba' in list(getattr(getattr(sala.par, 'Modoluz', None), 'menuNames', ())):
+            modoluz0 = str(sala.par.Modoluz.eval())
+            sala.par.Modoluz = 'prueba'
     with contextlib.redirect_stdout(io.StringIO()):
         malas = sesion(sim)
     m = sim.op('/project1/FASE1/motor').module
@@ -558,6 +582,18 @@ def main():
         if not igual:
             print('         antes   %s' % (antes,))
             print('         despues %s' % (despues,))
+        W = m.world()
+    # la sala separada (M1, fase 44): canal a canal, lo que FASE1 manda a la sala llega
+    if con_sala and sim.op('/project1/FASE1/enlace_sala') is not None:
+        sala = sim.op('/project1/SALA')
+        if sala is not None and modoluz0 is not None:
+            sala.par.Modoluz = modoluz0     # la luz de la sala, la de la fase 23 otra vez (dmx)
+        res, _ = enlace(sim)
+        for canal, b, que in res:
+            print('%-6s enlace %s: %s' % ('OK' if b else 'FALLO', canal, que))
+        if not res:
+            print('FALLO  enlace: la prueba no acabo')
+        todo = todo and bool(res) and all(r[1] for r in res)
         W = m.world()
     # relanzar sobre el proyecto avanzado: el mundo no se pierde
     antes = (m.occupied(W), list(W['occ']))

@@ -24,6 +24,9 @@
 #               su distancia al microfono (1/d) y con su retardo (d / 343 m/s).
 #               Sale por el Script CHOP 'audio_mic'; Estratos lo lee con
 #               Fuentemic = chop.
+#   ENLACE      v30: el enlace con FASE1 por el contrato (contrato_sala): latido H
+#               por OSC, la imagen por Spout (spout_fase1) y la luz por Art-Net
+#               (dmx_in, dmx_patch; Modoluz = dmx). Ver EL ENLACE CON FASE1.
 #   LUZ         cada foco y el estroboscopio es una Light COMP. Con Modoluz =
 #               prueba recorren los tres estados de la fase 23 en un minuto:
 #               deposito (ambar tenue que respira), tension (sube y vira a
@@ -192,7 +195,7 @@
 #               al lado de la imagen de FASE1 (sala_virtual v45).
 # =============================================================================
 
-SALA_VERSION = 'sala v29'
+SALA_VERSION = 'sala v30'
 
 import math
 
@@ -506,8 +509,14 @@ def hz_estrobo(cfg):
     return max(0.0, min(MAX_HZ, cfg['hz_prueba']))
 
 
+LUZ_DMX = 2                 # v30: Modoluz = dmx (la luz de la fase 23, por Art-Net)
+
+
 def destellos(cfg, ta, tb):
-    """Instantes de los destellos del estrobo en [ta, tb)."""
+    """Instantes de los destellos del estrobo en [ta, tb). v30: con Modoluz = dmx, los
+    que han llegado por DMX (cfg['dmx_destellos'], en el reloj de la sala)."""
+    if cfg['modo_luz'] == LUZ_DMX:
+        return [t for t in cfg.get('dmx_destellos', ()) if ta <= t < tb]
     f = hz_estrobo(cfg)
     if cfg['modo_luz'] != 1 or f <= 0:
         return []
@@ -522,11 +531,20 @@ def destellos(cfg, ta, tb):
 
 
 def estrobo_activo(cfg, t):
+    if cfg['modo_luz'] == LUZ_DMX:          # v30: un destello por DMX en el ultimo segundo
+        return any(0.0 <= t - d <= 1.0 for d in cfg.get('dmx_destellos', ()))
     return cfg['modo_luz'] == 1 and estado_prueba(t)[0] == 'erosion' and hz_estrobo(cfg) > 0
 
 
 def luz_de(cfg, e, t):
-    """(r, g, b, dimmer) de un foco o el estrobo e en t."""
+    """(r, g, b, dimmer) de un foco o el estrobo e en t. v30: con Modoluz = dmx, la que
+    manda FASE1 (fase 23) por DMX: cfg['dmx'] = (canales, patch), y luz_dmx del contrato."""
+    if cfg['modo_luz'] == LUZ_DMX:
+        canales, patch = cfg.get('dmx') or ((), ())
+        k = contrato()
+        if k is None or not patch:
+            return (0.0, 0.0, 0.0, 0.0)
+        return tuple(k.luz_dmx(canales, patch, e['nombre']))
     if cfg['modo_luz'] != 1:
         return (0.0, 0.0, 0.0, 0.0)
     est, u = estado_prueba(t)
@@ -700,7 +718,7 @@ def bloque_audio(cfg, equipos, ta, n, rate, evs, mic=None):
 _SALA = dict(t0=None, frame=None, equipos=None, audio=None, t_audio=None, forzar=False, manuales=[],
              col_esfera=None, col_frame=None, rotulo=None, rotulo_frame=None)
 ROTULO_CADA = 15            # v5: el rotulo se rehace cada 15 fotogramas (un cuarto de segundo)
-MODOS_LUZ = ['apagado', 'prueba']
+MODOS_LUZ = ['apagado', 'prueba', 'dmx']        # v30: dmx, la de la fase 23 (por defecto)
 SOPORTES = ['pantalla', 'esfera']        # v22: donde se ve la obra (la pantalla proyectada, por defecto)
 SOPORTES_ETIQUETAS = ['Pantalla proyectada (en la pared del fondo)', 'Esfera de LEDs (1 m)']
 PANT_ALTO = 3.6             # v22: m de alto de la pantalla (el planeta, ENCUADRE de ese alto: ~3 m)
@@ -747,7 +765,7 @@ def cfg():
                 personas=max(0, int(_p('Personas', 18))),
                 ruido_publico=max(0.0, _p('Ruidopublico', 0.05)), reaccion=max(0.0, _p('Reaccion', 3.0)),
                 volumen_drone=max(0.0, _p('Volumendrone', 0.5)),
-                modo_luz=_menu('Modoluz', MODOS_LUZ, 1), hz_prueba=_p('Hzprueba', 2.5),
+                modo_luz=_menu('Modoluz', MODOS_LUZ, LUZ_DMX), hz_prueba=_p('Hzprueba', 2.5),
                 luz_casa=max(0.0, _p('Luzcasa', 0.06)), vista=_menu('Vista', VISTAS, 0),
                 bruma=max(0.0, min(1.0, _p('Bruma', 0.5))), demo=_menu('Demo', DEMOS, 0),
                 sigue_camara=bool(_p('Siguecamara', False)),     # v19: apagado por defecto
@@ -758,7 +776,16 @@ def cfg():
                               _p('Colormonigoteb', COL_MONIGOTE[2])),
                 capitulo=_menu('Capitulo', CAP_NOMBRES, 0), buclecap=bool(_p('Buclecap', True)),
                 guion=bool(_p('Guion', True)), alimentar=bool(_p('Alimentar', True)),
-                soporte=_menu('Soporte', SOPORTES, 0), alto_pantalla=_p('Altopantalla', PANT_ALTO))   # v22
+                soporte=_menu('Soporte', SOPORTES, 0), alto_pantalla=_p('Altopantalla', PANT_ALTO),   # v22
+                **_luz_dmx_cfg())                                       # v30: la luz por DMX
+
+
+def _luz_dmx_cfg():
+    """v30: lo que la luz de Modoluz = dmx necesita en cfg (una vez por fotograma)."""
+    if _ENLACE.get('dmx_frame') != absTime.frame:
+        _ENLACE['dmx_frame'] = absTime.frame
+        _ENLACE['dmx_cfg'] = dict(dmx=(dmx_canales(), dmx_patch()), dmx_destellos=tuple(_ENLACE['destellos']))
+    return _ENLACE['dmx_cfg']
 
 
 def ahora():
@@ -1438,9 +1465,208 @@ def filas(nombre):
     return []
 
 
+# =============================================================================
+# v30: EL ENLACE CON FASE1 (contrato_sala; el requerimiento «La sala virtual en su
+# propio proyecto», paso M1)
+# =============================================================================
+# La sala habla con FASE1 por los canales del contrato (el Text DAT contrato_sala):
+#   H  latido     osc_enlace_out (a Hostfase1:Puertofase1) cada LATIDO_CADA s, con lo
+#                 que la sala recibe (rx); osc_enlace_in (Puertosala) -> osc_enlace_cb
+#                 -> recibir(): los latidos de FASE1
+#   V  imagen     spout_fase1 (Syphon Spout In TOP, Spoutfase1). imagen_fase1 es un
+#                 Switch TOP: el Spout con enlace; si no, imagen_local (el Select TOP
+#                 de out_render, solo con FASE1 en este mismo proyecto, hasta el M5)
+#   L  luz        dmx_in (DMX In CHOP, Art-Net, Universodmx) y la tabla dmx_patch
+#                 (canal, funcion, aparato): con Modoluz = dmx, los focos y el estrobo
+#                 hacen lo que manda la fase 23. Cada subida del canal del estrobo es un
+#                 destello: su clic en el microfono virtual y la reaccion del publico.
+
+_ENLACE = dict(enl=None, t_tx=None, n_tx=0, destellos=[], n_destellos=0, estrobo_on=False, dmx_frame=None,
+               dmx_cfg=None, patch_frame=None, patch=(), err=None, f_fps=None, t_fps=None, fps=0.0)
+
+
+def contrato():
+    """El modulo del contrato (Text DAT contrato_sala), o None."""
+    d = parent().op('contrato_sala')
+    try:
+        return d.module if d is not None else None
+    except Exception:
+        return None
+
+
+def _enl():
+    k = contrato()
+    if _ENLACE['enl'] is None and k is not None:
+        _ENLACE['enl'] = k.enlace_nuevo()
+    return _ENLACE['enl'] or {}
+
+
+def enlace_reiniciar():
+    _ENLACE.update(enl=None, t_tx=None, n_tx=0, destellos=[], n_destellos=0, estrobo_on=False, dmx_frame=None,
+                   dmx_cfg=None, patch_frame=None, err=None, f_fps=None, t_fps=None, fps=0.0)
+
+
+def enlace_vivo():
+    k = contrato()
+    return k is not None and k.enlace_vivo(_enl(), absTime.seconds)
+
+
+def dmx_canales():
+    """Los canales que llegan por dmx_in (canales[0] es el canal 1), 0-255."""
+    o = parent().op('dmx_in')
+    if o is None:
+        return ()
+    try:
+        a = o.numpyArray()
+        if a is None or not len(a):
+            return ()
+        return tuple(float(x[-1]) for x in a)
+    except Exception:
+        return ()
+
+
+def dmx_patch():
+    """Las filas [canal, funcion, aparato] de la tabla dmx_patch (una vez por fotograma)."""
+    if _ENLACE['patch_frame'] == absTime.frame:
+        return _ENLACE['patch']
+    k = contrato()
+    t = parent().op('dmx_patch')
+    filas = []
+    if t is not None and k is not None:
+        for r in range(1, t.numRows):
+            filas.append([t[r, c].val if t[r, c] is not None else '' for c in range(min(3, t.numCols))])
+        filas = k.leer_patch(filas)
+    _ENLACE['patch'] = tuple(tuple(f) for f in filas)
+    _ENLACE['patch_frame'] = absTime.frame if t is not None else None     # sin la tabla, no se guarda
+    return _ENLACE['patch']
+
+
+def patch_defecto():
+    k = contrato()
+    return [list(k.COLS_PATCH)] + [[str(x) for x in f] for f in k.PATCH_DEFECTO] if k is not None else []
+
+
+def _top_vivo(o):
+    try:
+        return o is not None and int(o.width) > 0 and not o.errors()
+    except Exception:
+        return False
+
+
+def imagen_indice(frame=None):
+    """El Switch TOP imagen_fase1: 0 el Spout de FASE1 (con enlace y con imagen), 1 la
+    imagen local (con FASE1 en este proyecto). Sin imagen local, siempre el Spout."""
+    o = parent().op('imagen_fase1')
+    try:
+        n = len(o.inputs) if o is not None else 0
+    except Exception:
+        n = 0
+    if n < 2:
+        return 0
+    return 0 if enlace_vivo() and _top_vivo(parent().op('spout_fase1')) else 1
+
+
+def _fps(now):
+    f = absTime.frame
+    if _ENLACE['t_fps'] is not None and now > _ENLACE['t_fps']:
+        _ENLACE['fps'] = (f - _ENLACE['f_fps']) / (now - _ENLACE['t_fps'])
+    _ENLACE['f_fps'], _ENLACE['t_fps'] = f, now
+    return _ENLACE['fps']
+
+
+def rx():
+    """Lo que la sala recibe de FASE1, para su latido: la imagen (V), los 24 primeros
+    canales DMX (L), los destellos (F), el dimmer del foco1 por mil (D) y Modoluz (M)."""
+    k = contrato()
+    out = dict(H=_enl().get('n', 0), F=_ENLACE['n_destellos'])
+    sp = parent().op('spout_fase1')
+    if _top_vivo(sp):
+        out['V'] = '%dx%d' % (int(sp.width), int(sp.height))
+    canales = dmx_canales()
+    if canales and k is not None:
+        out['L'] = k.resumen_dmx(canales)
+    try:
+        c = cfg()
+        out['M'] = MODOS_LUZ[c['modo_luz']]
+        f1 = equipo('foco1')
+        if f1 is not None:
+            out['D'] = int(round(1000.0 * luz_de(c, f1, ahora())[3]))
+    except Exception:
+        pass
+    return out
+
+
+def mandar_latido(now=None):
+    k = contrato()
+    o = parent().op('osc_enlace_out')
+    if k is None or o is None:
+        return False
+    now = absTime.seconds if now is None else now
+    eco_t, espera = k.eco_de(_enl(), now)
+    o.sendOSC(k.DIR_H, k.latido('sala', now, absTime.frame, _fps(now), eco_t, espera, rx()))
+    _ENLACE['t_tx'] = now
+    _ENLACE['n_tx'] += 1
+    return True
+
+
+def recibir(direccion, args):
+    """Lo que llega por osc_enlace_in (su DAT de callbacks llama aqui)."""
+    k = contrato()
+    if k is None:
+        return
+    if direccion == k.DIR_H:
+        h = k.leer_latido(args)
+        if h is not None and h['quien'] == 'fase1':
+            if k.enlace_latido(_enl(), h, absTime.seconds):
+                print('SALA  enlazada con FASE1 (contrato v%d)' % h['version'])
+
+
+def _destellos_tick():
+    """Cada subida del canal del estrobo por DMX es un destello (en el reloj de la sala)."""
+    k = contrato()
+    if k is None:
+        return
+    on = k.estrobo_dmx(dmx_canales(), dmx_patch()) >= k.UMBRAL_DESTELLO
+    t = ahora()
+    if on and not _ENLACE['estrobo_on']:
+        _ENLACE['destellos'].append(t)
+        _ENLACE['n_destellos'] += 1
+    _ENLACE['estrobo_on'] = on
+    _ENLACE['destellos'] = [d for d in _ENLACE['destellos'] if 0.0 <= t - d <= 10.0]
+    _ENLACE['dmx_frame'] = None             # que cfg() vea los de este fotograma
+
+
+def enlace_tick():
+    """Cada fotograma (frame_tick): el latido a FASE1, los destellos del DMX y si el
+    enlace se ha perdido."""
+    k = contrato()
+    if k is None:
+        return
+    now = absTime.seconds
+    if k.enlace_mira(_enl(), now) == 'perdido':
+        print('SALA  sin enlace con FASE1: no llega su latido desde hace %g s' % k.SIN_ENLACE)
+    _destellos_tick()
+    if _ENLACE['t_tx'] is None or now - _ENLACE['t_tx'] >= k.LATIDO_CADA - 1e-6:
+        mandar_latido(now)
+
+
+def texto_enlace():
+    """ENLACE: el enlace con FASE1, para el rotulo del monitor."""
+    k = contrato()
+    if k is None:
+        return 'ENLACE  sin contrato_sala: relanza sala_virtual.py'
+    return 'ENLACE  ' + k.enlace_texto(_enl(), absTime.seconds, 'FASE1')
+
+
 def frame_tick():
-    """Cada fotograma (latido_sala): la demo GENoZilla (v13), el publico a FASE1
-    (v15), y las personas y los aparatos se redibujan."""
+    """Cada fotograma (latido_sala): v30, el enlace con FASE1; la demo GENoZilla (v13),
+    el publico a FASE1 (v15), y las personas y los aparatos se redibujan."""
+    try:
+        enlace_tick()
+    except Exception as e:
+        if _ENLACE.get('err') is None:
+            _ENLACE['err'] = repr(e)[:160]
+            print('SALA  FALLO en el enlace con FASE1: %s' % _ENLACE['err'])
     try:
         demo_tick()
     except Exception as e:
@@ -1601,9 +1827,15 @@ def _texto_monitor():
             luz = 'LUZ  %s (%d%%)   %s' % (est, int(u * 100), {
                 'deposito': 'ambar tenue que respira', 'tension': 'sube y vira a blanco frio',
                 'erosion': 'estrobo blanco %.1f Hz' % hz_estrobo(c)}[est])
+        elif c['modo_luz'] == LUZ_DMX:          # v30
+            luz = 'LUZ  dmx de FASE1 (fase 23)   %s' % luz_dmx_texto(c, t)
         else:
             luz = 'LUZ  apagada (Modoluz)'
         lineas.append('%s   bruma %d%%   vista %s' % (luz, int(c['bruma'] * 100), modo))
+    except Exception:
+        pass
+    try:
+        lineas.append(texto_enlace())           # v30
     except Exception:
         pass
     if _GZ.get('activo'):                       # v13: la demo (v18: cualquiera)
@@ -1624,6 +1856,16 @@ def _texto_monitor():
     return '\n'.join(lineas)
 
 
+def luz_dmx_texto(c, t):
+    """v30: lo que hacen los focos con el DMX que llega."""
+    canales = (c.get('dmx') or ((), ()))[0]
+    if not canales:
+        return 'no llega nada por dmx_in (FASE1 sin enlace o sin la fase 44)'
+    eq = [e for e in equipos() if e['tipo'] in ('foco', 'estrobo')]
+    partes = ['%s %d%%' % (e['nombre'], int(round(100 * luz_de(c, e, t)[3]))) for e in eq]
+    return '  '.join(partes) + '   destellos %d' % _ENLACE['n_destellos']
+
+
 def legend(frame=None):
     """Una linea para el Textport o un Text TOP."""
     try:
@@ -1631,7 +1873,7 @@ def legend(frame=None):
         t = ahora()
         eq = equipos()
         ps = personas(c, t, evitar_de(eq))
-        est = estado_prueba(t)[0] if c['modo_luz'] == 1 else 'apagada'
+        est = estado_prueba(t)[0] if c['modo_luz'] == 1 else ('dmx' if c['modo_luz'] == LUZ_DMX else 'apagada')
         return ('SALA  %gx%g m   personas %d/%d   luz %s%s   %d focos   microfono %s'
                 % (c['ancho'], c['fondo'], len(ps), n_personas(c), est,
                    ' (estrobo %.1f Hz)' % hz_estrobo(c) if est == 'erosion' else '',

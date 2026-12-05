@@ -1,0 +1,206 @@
+"""
+=============================================================================
+ESTRATOS - LA PRUEBA DEL ENLACE CON LA SALA VIRTUAL (no es una fase)
+=============================================================================
+Comprueba, canal a canal, que lo que FASE1 manda a la sala virtual llega y
+cuanto tarda. Se lanza en el proyecto de Estratos (el de FASE1, con la fase 44)
+con la sala en marcha: en este mismo proyecto o en Sala.toe.
+
+    exec(open('C:/Users/DareDave/Downloads/est/probar_enlace.py').read())
+
+No hay que tocar nada mientras tanto (unos 25 s). Solo mira lo de FASE1: lo que
+la sala recibe lo cuenta ella en su latido (rx). Al acabar deja Simbalance como
+estaba y escribe una tabla:
+
+  H  latido      llegan los de la sala y ella recibe los de FASE1; la latencia
+                 (la mitad de la ida y vuelta, sin relojes comunes)
+  V  imagen      la sala ve por Spout la imagen de FASE1, a su tamano
+  L  luz         con Simbalance 0,3 / 0,7 / 1,2 / 10, los canales DMX que la
+                 sala recibe son los de dmx_valores, y su foco1 lleva el dimmer
+                 del bano; con 10, el estrobo destella (como mucho 3 por segundo)
+
+Copia y pega la tabla del final.
+=============================================================================
+"""
+
+PROBAR_ENLACE = r'''# Modulo de probar_enlace.py: la prueba del enlace FASE1 <-> sala virtual, canal a canal.
+FASE1 = '/project1/FASE1'
+BALANCES = (0.3, 0.7, 1.2, 10.0)
+ASENTAR, MIRAR, CADA = 2.0, 3.0, 0.25
+P = dict(paso=None, t0=None, res=[], muestras=[], lat=[], b=0, sim0=None, f0=0, fl0=0, d0=0, n=0)
+
+
+def _b():
+    return op(FASE1)
+
+
+def _e():
+    return _b().op('enlace_sala').module
+
+
+def _k():
+    return _b().op('contrato_sala').module
+
+
+def _luego(nombre, seg):
+    run("op('%s').module.%s()" % (me.path, nombre), delayMilliSeconds=int(seg * 1000))
+
+
+def _rx():
+    return _e().lo_que_recibe_la_sala()
+
+
+def _apunta(canal, bien, que):
+    P['res'].append((canal, bool(bien), que))
+    print('PROBAR ENLACE  %s  %-6s %s' % (canal, 'OK' if bien else 'FALLO', que))
+
+
+def empezar():
+    b = _b()
+    if b is None or b.op('enlace_sala') is None:
+        print('PROBAR ENLACE  falta la fase 44 en %s (fase44_enlace_sala.py)' % FASE1)
+        return
+    P.update(paso='h', t0=absTime.seconds, res=[], muestras=[], lat=[], b=0, n=0,
+             sim0=float(b.par.Simbalance.eval()) if hasattr(b.par, 'Simbalance') else None)
+    print('PROBAR ENLACE  esperando el latido de la sala (5 s como mucho); no toques nada')
+    _luego('_h', CADA)
+
+
+def _h():
+    e = _e()
+    if not e.vivo():
+        if absTime.seconds - P['t0'] > 5.0:
+            _apunta('H', False, 'no llega el latido de la sala en 5 s: abre la sala (sala_virtual.py) y mira '
+                    'Hostsala, Puertofase1 y Puertosala')
+            return _final()
+        return _luego('_h', CADA)
+    P['t0'] = absTime.seconds
+    _luego('_lat', CADA)
+
+
+def _lat():
+    lat = _e().enlace().get('latencia')
+    if lat is not None:
+        P['lat'].append(lat)
+    if absTime.seconds - P['t0'] < 2.0:
+        return _luego('_lat', CADA)
+    rx = _rx()
+    n_sala = int(rx.get('H', '0') or 0)
+    if P['lat']:
+        media = 1000.0 * sum(P['lat']) / len(P['lat'])
+        _apunta('H', n_sala > 0, 'llegan los latidos de la sala y ella recibe %d de FASE1; latencia media %.1f ms '
+                '(max %.1f)' % (n_sala, media, 1000.0 * max(P['lat'])))
+    else:
+        _apunta('H', False, 'llegan latidos de la sala, pero sin eco: no se puede medir la latencia')
+    _v()
+
+
+def _v():
+    b = _b()
+    sp = b.op('spout_sala')
+    fuente = sp.inputs[0] if sp is not None and sp.inputs else None
+    quiero = '%dx%d' % (int(fuente.width), int(fuente.height)) if fuente is not None else '?'
+    tiene = _rx().get('V')
+    _apunta('V', tiene == quiero, 'la sala ve la imagen de FASE1 por Spout: %s (FASE1 manda %s)'
+            % (tiene or 'nada', quiero))
+    P['b'] = 0
+    _l_empieza()
+
+
+def _l_empieza():
+    b = _b()
+    v = BALANCES[P['b']]
+    if P['sim0'] is not None:
+        b.par.Simbalance = v
+    P['muestras'] = []
+    rx = _rx()
+    P['fl0'] = int(rx.get('F', '0') or 0)
+    P['d0'] = len(_destellos())
+    P['t0'] = absTime.seconds + ASENTAR
+    _luego('_l_mira', ASENTAR)
+
+
+def _destellos():
+    try:
+        W = _b().op('motor').module.world()
+        return list(W['sala'].get('destellos') or [])
+    except Exception:
+        return []
+
+
+def _dmx_fase1():
+    o = _b().op('dmx_valores')
+    try:
+        return [int(round(float(o[k][0]))) for k in range(o.numChans)]
+    except Exception:
+        return []
+
+
+def _l_mira():
+    k = _k()
+    rx = _rx()
+    sala = k.leer_resumen_dmx(rx.get('L', ''))
+    mio = _dmx_fase1()
+    n = min(16, len(mio), len(sala))
+    if n:
+        dif = max(abs(a - b) for a, b in zip(mio[:n], sala[:n]))
+        d = int(rx.get('D', '-1') or -1)
+        P['muestras'].append((dif, d / 1000.0, mio[0] / 255.0 if mio else 0.0))
+    if absTime.seconds - P['t0'] < MIRAR:
+        return _luego('_l_mira', CADA)
+    v = BALANCES[P['b']]
+    m = P['muestras']
+    rx = _rx()
+    fl = int(rx.get('F', '0') or 0) - P['fl0']
+    bien_dmx = bool(m) and sum(1 for x in m if x[0] <= 4) >= 0.5 * len(m)
+    bien_d = bool(m) and sum(1 for x in m if abs(x[1] - x[2]) <= 0.03) >= 0.5 * len(m)
+    que = ('Simbalance %g: %d muestras, canales 1-16 iguales (+-4) en %d; el foco1 de la sala con el dimmer del bano '
+           'en %d' % (v, len(m), sum(1 for x in m if x[0] <= 4), sum(1 for x in m if abs(x[1] - x[2]) <= 0.03)))
+    bien = bien_dmx and bien_d
+    modo = rx.get('M')
+    if modo and modo != 'dmx':
+        bien = False
+        que += ' (la sala tiene Modoluz = %s: con dmx sus focos hacen lo que manda la fase 23)' % modo
+    if v >= 10.0:
+        hz = fl / float(MIRAR + ASENTAR)
+        bien = bien and fl > 0 and hz <= 3.0 + 1e-6
+        que += '; el estrobo destella en la sala: %d (%.1f por segundo, tope 3)' % (fl, hz)
+    _apunta('L', bien, que)
+    P['b'] += 1
+    if P['b'] < len(BALANCES):
+        return _l_empieza()
+    _final()
+
+
+def _final():
+    b = _b()
+    if P['sim0'] is not None and b is not None:
+        b.par.Simbalance = P['sim0']
+    print('')
+    print('=' * 92)
+    print('PRUEBA DEL ENLACE FASE1 <-> SALA VIRTUAL   (%s)' % _k().CONTRATO)
+    print('=' * 92)
+    for canal, bien, que in P['res']:
+        print('  %s  %-6s %s' % (canal, 'OK' if bien else 'FALLO', que))
+    todo = bool(P['res']) and all(x[1] for x in P['res'])
+    print('  ENLACE %s' % ('OK' if todo else 'CON FALLOS'))
+    print('=' * 92)
+    P['paso'] = 'fin'
+'''
+
+
+def _probar_enlace():
+    raiz = op('/project1')
+    d = raiz.op('probar_enlace')
+    if d is None:
+        d = raiz.create(td.textDAT, 'probar_enlace')
+        try:
+            d.nodeX, d.nodeY = 400, -560
+        except Exception:
+            pass
+    if d.text != PROBAR_ENLACE:
+        d.text = PROBAR_ENLACE
+    d.module.empezar()
+
+
+_probar_enlace()
