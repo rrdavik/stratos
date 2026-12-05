@@ -260,9 +260,14 @@ def _l_mira():
         bien = False
         que += ' (la sala tiene Modoluz = %s: con dmx sus focos hacen lo que manda la fase 23)' % modo
     if v >= 10.0:
-        hz = fl / float(MIRAR + ASENTAR)
-        bien = bien and fl > 0 and hz <= 3.0 + 1e-6
-        que += '; el estrobo destella en la sala: %d (%.1f por segundo, tope 3)' % (fl, hz)
+        # F llega en el latido de la sala (cada LATIDO_CADA s, en su reloj): la ventana que cuenta
+        # puede ser hasta un latido mas larga que la de FASE1 (con la sala en otro proceso, M4)
+        ventana = float(MIRAR + ASENTAR)
+        tope = 3.0 * (ventana + k.LATIDO_CADA)
+        hz = fl / ventana
+        bien = bien and fl > 0 and fl <= tope + 1e-6
+        que += ('; el estrobo destella en la sala: %d en %.0f s (%.1f por segundo; tope 3 por segundo: %d contando '
+                'el latido de la sala)' % (fl, ventana, hz, int(tope)))
     _apunta('L', bien, que)
     P['b'] += 1
     if P['b'] < len(BALANCES):
