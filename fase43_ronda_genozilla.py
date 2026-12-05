@@ -42,6 +42,8 @@ QUE HACE
                bando (primero Godzilla verde y Trumpzilla, luego el azul y
                NefanyaMuto), con la cara y la animacion de su sprite del mundo.
                Si el shader no compila, marcador_seguro lo deja transparente.
+               v10: los cuatro atlas siempre enchufados (en cualquier orden;
+               el motor busca cada uno por nombre), sin que uno pise a otro.
   APAGADO      Rondagenozilla apagado: las rondas de siempre (fase 32). La
                partida libre (Partidalibre) tampoco tiene rondas. La demo
                GENoZilla de la sala la apaga mientras dura.
@@ -82,7 +84,7 @@ COMO USARLO
 CARPETA = 'C:/Users/DareDave/Downloads/est'
 exec(open(CARPETA + '/estratos_comun.py', encoding='utf-8').read())
 
-VERSION = 'fase43 v9  (el marcador: cada monstruo con su atlas por nombre; los Godzillas en verde, el mal en rojo)'
+VERSION = 'fase43 v10  (el marcador: los cuatro atlas enchufados sin pisar ninguno; el Godzilla verde vuelve)'
 banner(VERSION)
 
 base = require_base(43)
@@ -392,9 +394,69 @@ def enchufar_en_orden(dst, srcs):
             pass
         if not hecho:
             try:
-                dst.inputConnectors[-1].connect(src)     # v9: el ultimo conector, el libre (no pisa la 0)
+                meter(dst, src)                     # v10: un conector libre o la salida (no pisa ninguna)
             except Exception:
                 pass
+    return nombres_entradas(dst)
+
+
+def conector_libre(dst):
+    """v10: un conector de entrada de dst sin nada enchufado (None si no queda ninguno)."""
+    try:
+        for c in dst.inputConnectors:
+            if not c.connections:
+                return c
+    except Exception:
+        pass
+    return None
+
+
+def meter(dst, src, modo='libre'):
+    """v10: enchufa src en una entrada libre de dst. 'libre': un conector de la lista sin
+    nada (si no queda ninguno, la salida de src); 'salida': desde la salida de src
+    (TouchDesigner usa la entrada libre). Nunca inputConnectors[-1]: en el GLSL TOP, el
+    ultimo de la lista puede tener ya otra y la sustituye (v9: se perdia el Godzilla)."""
+    c = conector_libre(dst) if modo == 'libre' else None
+    if c is not None:
+        c.connect(src)
+    else:
+        src.outputConnectors[0].connect(dst)
+
+
+def enchufar_todos(dst, srcs):
+    """v10: las entradas de dst, todas las de srcs en cualquier orden (el motor v153 busca
+    cada atlas por nombre), sin que ninguna pise a otra. Si ya estan, no se toca. Si no, se
+    desenchufa todo y se mete cada una (meter); tras cada una se mira que entra y que no
+    sale ninguna de las que estaban: si un camino pisa a otra, no se usa mas y la pisada
+    vuelve a entrar por el otro. Devuelve los nombres de las entradas."""
+    quiero = sorted(x.name for x in srcs)
+    if sorted(nombres_entradas(dst)) == quiero:
+        return nombres_entradas(dst)
+    for _ in range(16):
+        if not dst.inputs:
+            break
+        try:
+            dst.inputConnectors[0].disconnect()
+        except Exception:
+            break
+    malos = set()
+    for _ in range(4):
+        for src in srcs:
+            for modo in ('libre', 'salida'):
+                antes = nombres_entradas(dst)
+                if src.name in antes:
+                    break
+                if modo in malos:
+                    continue
+                try:
+                    meter(dst, src, modo)
+                except Exception:
+                    continue
+                ahora = nombres_entradas(dst)
+                if any(n not in ahora for n in antes):
+                    malos.add(modo)             # piso a otra: por ese camino, no mas
+        if sorted(nombres_entradas(dst)) == quiero:
+            break
     return nombres_entradas(dst)
 
 
@@ -406,14 +468,9 @@ for n in m.MARCADOR_MON:
         faltan.append(n + '_atlas')
         break                               # las entradas, seguidas: sin hueco
     atlas_ops.append(at)
-ENTRADAS = enchufar_en_orden(mon_top, atlas_ops)
-for at in atlas_ops:                    # v9: el orden ya no importa (el motor busca cada atlas por nombre),
-    if at.name not in nombres_entradas(mon_top):     # pero tienen que estar los cuatro
-        try:
-            mon_top.inputConnectors[-1].connect(at)  # en el conector libre del final (no pisa ninguna)
-        except Exception:
-            pass
-ENTRADAS = nombres_entradas(mon_top)
+# v9: el orden ya no importa (el motor busca cada atlas por nombre), pero tienen que estar los
+# cuatro. v10: sin inputConnectors[-1] (en TouchDesigner pisaba al Godzilla verde con el azul)
+ENTRADAS = enchufar_todos(mon_top, atlas_ops)
 if sorted(ENTRADAS) != sorted(x.name for x in atlas_ops):
     faltan.append('las entradas de marcador_monstruos (%s)' % ', '.join(ENTRADAS or ['ninguna']))
 uniforme(mon_top, 0, 'uMar', [MAR % 'on', MAR % 'final', 'absTime.seconds', 0])
@@ -537,7 +594,8 @@ leeme(base, 43, """FASE 43 - LA RONDA GENOZILLA
   v3-v8: Marcador, en una linea arriba y sin recuadros: NATURAL EVOLUTION n y
   sus monstruos, OUTBREAKS OF EVIL n y los suyos (los que estan, segun
   aparecen, gesticulando como sus sprites) y a la derecha la ronda y su reloj.
-  Si el shader falla, el marcador queda transparente.""")
+  Si el shader falla, el marcador queda transparente. v10: los cuatro atlas
+  enchufados, sin que uno pise a otro (el Godzilla verde vuelve a salir).""")
 
 print_report()
 
