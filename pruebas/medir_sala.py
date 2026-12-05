@@ -92,7 +92,8 @@ def empezar(asentar=3.0, medir=10.0):
     lat = sala.op('latido_sala') if sala is not None else None
     ESTADO['antes'] = dict(demo=_par(sala, 'Demo'), vista=_par(sala, 'Vista'), activa=_par(sala, 'Activa'),
                            latido=_par(lat, 'active'), cocina=getattr(sala, 'allowCooking', True),
-                           fuentemic=_par(b, 'Fuentemic'), chopmic=_par(b, 'Chopmic'), fuente=_par(b, 'Fuente'))
+                           fuentemic=_par(b, 'Fuentemic'), chopmic=_par(b, 'Chopmic'), fuente=_par(b, 'Fuente'),
+                           demosala=_par(b, 'Demosala'))
     tramos = TRAMOS if sala is not None else [('sin sala en este proyecto', None, None)]
     ESTADO['tramos'] = tramos
     print('MEDIR SALA  %d tramos de %g s (+%g s para asentarse): no toques nada hasta la tabla del final'
@@ -119,8 +120,12 @@ def _tramo():
             if getattr(b.par, 'Oirsala', None) is None:     # sin la fase 44 v2: el microfono, a mano
                 _poner(b, 'Fuentemic', a['fuentemic'])
                 _poner(b, 'Chopmic', a['chopmic'])
+            # sala v32 (M3): Demo es una orden a FASE1 (K); FASE1 la juega y la sala se pone su vista
+            # de demo al verla por E (unos fotogramas despues): la Vista del tramo, despues
+            if getattr(b.par, 'Demosala', None) is not None:
+                _poner(b, 'Demosala', demo)
             _poner(sala, 'Demo', demo)
-            run("op('%s').module._vista('%s')" % (me.path, vista), delayFrames=3)    # la demo pone la suya al entrar
+            run("op('%s').module._vista('%s')" % (me.path, vista), delayFrames=15)
     print('MEDIR SALA  %d/%d %s' % (k + 1, len(ESTADO['tramos']), nombre))
     _despues('_empieza', ESTADO['asentar'])
 
@@ -200,7 +205,8 @@ def _final():
         _poner(sala.op('latido_sala'), 'active', a['latido'])
         _poner(sala, 'Activa', a['activa'])
         _poner(sala, 'Demo', a['demo'])
-        run("op('%s').module._vista('%s')" % (me.path, a['vista']), delayFrames=3)
+        run("op('%s').module._vista('%s')" % (me.path, a['vista']), delayFrames=15)
+    _poner(b, 'Demosala', a['demosala'])       # M3: la demo la juega FASE1
     _poner(b, 'Fuentemic', a['fuentemic'])
     _poner(b, 'Chopmic', a['chopmic'])
     print('')

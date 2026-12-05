@@ -334,6 +334,10 @@
 #                 Ahora quien devora una celda que aun puede comer la acaba (no_soltar):
 #                 Trumpzilla, NefanyaMuto y Godzilla. El recalculo sigue (el cerco, la
 #                 sombra de la cara oculta y la tregua mandan como antes).
+#                 Motor v155 (fase 45): LAS DEMOS DE LA SALA LAS JUEGA FASE1. demo_genozilla()
+#                 mira Demosala de FASE1 (su demo_sala, fase 45), no la Demo de /project1/SALA:
+#                 el motor ya no busca la sala por su ruta. La leyenda, con la linea DEMO de
+#                 demo_sala desde el nivel 45 (motor v154: la linea SALA del enlace, fase 44).
 #                 Motor v153 (fase 43 v9): CADA MONSTRUO CON SU ATLAS, POR NOMBRE. El shader
 #                 del marcador elegia el dibujo por el numero de entrada (0 trumpzilla, 1
 #                 nefanyamuto, 2 godzilla, 3 el azul); en TouchDesigner las entradas
@@ -482,7 +486,7 @@
 # guardar el .toe y a recargar el motor.
 # =============================================================================
 
-MOTOR_VERSION = 'motor v154'
+MOTOR_VERSION = 'motor v155'
 
 import math
 import time as _time
@@ -22015,13 +22019,14 @@ def _legend_azul(W, c):
 
 
 # --- la demo GENoZilla de la sala virtual (motor v119) ---------------------------------
-# La sala virtual (sala v13, Demo = genozilla en /project1/SALA) juega a GENoZilla
+# La sala virtual (sala v13, Demo = genozilla en /project1/SALA; motor v155: Demosala =
+# genozilla en FASE1, con el director en demo_sala, fase 45) juega a GENoZilla
 # capitulo a capitulo. El juego lo juega el motor como siempre: la sala solo mueve a la
 # gente, que FASE1 ve por su sala simulada (la misma imagen de alturas que da la camara).
 # Con su parametro Guion, la sala prepara cada capitulo con guion_demo: las mismas
 # funciones que los pulsos de prueba (Resetmundo, Sembrar, Simmal, Simmonstruo,
 # Nuevapartida, Forzarciclo) y lo que no se puede preparar con ellos (un monstruo ya
-# grande, una zanja hecha, el fin de ronda a los 3 s). Solo actua con Demo = genozilla.
+# grande, una zanja hecha, el fin de ronda a los 3 s). Solo actua con Demosala = genozilla.
 #
 # Los sitios de cada capitulo (demo_refs) se eligen en casillas de la rejilla de la sala
 # (columna, fila, en las casillas de la demo web: 11 x 9) y se pasan a celdas con el
@@ -22037,10 +22042,11 @@ _GUION = dict(cap=None, hechos=set(), t_nota=None, sueltas=[], refs={}, muertes=
 
 
 def demo_genozilla():
-    """La sala virtual esta en la demo GENoZilla (Demo = genozilla en /project1/SALA)."""
+    """La demo de la sala es GENoZilla (motor v155: Demosala = genozilla en FASE1, la fase 45;
+    hasta la v154, la Demo de /project1/SALA)."""
     try:
-        s = op('/project1/SALA')
-        return s is not None and str(s.par.Demo.eval()) == 'genozilla'
+        p = getattr(parent().par, 'Demosala', None)
+        return p is not None and str(p.eval()) == 'genozilla'
     except Exception:
         return False
 
@@ -24173,6 +24179,10 @@ def on_pulse(name):
     elif name == 'Resetmundo':
         reset_world()
         print('MUNDO  vaciado')
+    elif name == 'Siguientesala':       # fase 45: la demo de la sala, al caso siguiente (demo_sala)
+        d = parent().op('demo_sala')
+        if d is not None:
+            d.module.on_pulse(name)
     W['dirty'] = True
 
 
@@ -26461,6 +26471,8 @@ def _legend():
         lines.append(_legend_azul(W, c))
     if lvl >= 44:                       # fase 44: el enlace con la sala virtual (motor v154)
         lines.append(_legend_enlace())
+    if lvl >= 45:                       # fase 45: la demo de la sala, en FASE1 (motor v155)
+        lines.append(_legend_demo_sala())
     return '\n'.join(lines)
 
 
@@ -26473,6 +26485,17 @@ def _legend_enlace():
         return d.module.texto()
     except Exception as e:
         return '  SALA  sin enlace (enlace_sala: %s)' % e
+
+
+def _legend_demo_sala():
+    """DEMO (fase 45): la demo de la sala que juega FASE1, de su modulo (demo_sala)."""
+    d = parent().op('demo_sala')
+    if d is None:
+        return '  DEMO  sin demo_sala: relanza fase45_demo_sala.py'
+    try:
+        return d.module.texto()
+    except Exception as e:
+        return '  DEMO  fallo en demo_sala: %s' % e
 
 
 def _legend_arqueo(W, c, k):

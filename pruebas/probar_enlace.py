@@ -20,6 +20,10 @@ estaba y escribe una tabla:
                  Fuente = simulada (con Publicosala)
   A  audio       llegan a FASE1 bloques del microfono de la sala (Touch) y FASE1 los
                  oye (Fuentemic = chop, Chopmic = sala_audio, con Oirsala)
+  E  demo        (fase 45) FASE1 cuenta a la sala la demo que juega, unas 10 veces
+                 por segundo (aunque no juegue ninguna), y a la sala le llegan
+  K  ordenes     la sala manda a FASE1 su geometria (cada 2 s) y sus ordenes
+                 (Demo, Capitulo, Siguientecap): a FASE1 le llegan
   L  luz         con Simbalance 0,3 / 0,7 / 1,2 / 10, los canales DMX que la
                  sala recibe son los de dmx_valores, y su foco1 lleva el dimmer
                  del bano; con 10, el estrobo destella (como mucho 3 por segundo)
@@ -33,8 +37,9 @@ FASE1 = '/project1/FASE1'
 BALANCES = (0.3, 0.7, 1.2, 10.0)
 ASENTAR, MIRAR, CADA = 2.0, 3.0, 0.25
 P = dict(paso=None, t0=None, res=[], muestras=[], lat=[], b=0, sim0=None, f0=0, fl0=0, d0=0, n=0, np0=0, na0=0,
-         intentos=0)
+         intentos=0, ne0=0, nk0=0)
 VENTANA_PA = 2.0
+VENTANA_EK = 2.5                # s: la sala manda su geometria (K) cada 2 s
 
 
 def _b():
@@ -165,6 +170,37 @@ def _pa_mira():
     if n_a == 0:
         que_a += '; no llega nada: Usarmic en la sala, Puertoaudio en las dos'
     _apunta('A', bien_a, que_a)
+    _ek_empieza()
+
+
+def _num(x, defecto=0):
+    try:
+        return int(float(x))
+    except Exception:
+        return defecto
+
+
+def _ek_empieza():
+    """E y K (fase 45): lo que la sala dice haber recibido de E y lo que FASE1 recibe de K."""
+    P.update(ne0=_num(_rx().get('E'), -1), nk0=_e()._ENL.get('n_k', 0), t0=absTime.seconds)
+    _luego('_ek_mira', VENTANA_EK)
+
+
+def _ek_mira():
+    b = _b()
+    dt = max(1e-6, absTime.seconds - P['t0'])
+    ne = _num(_rx().get('E'), -1)
+    nk = _e()._ENL.get('n_k', 0) - P['nk0']
+    if b.op('demo_sala') is None:
+        _apunta('E', False, 'FASE1 no manda la demo a la sala: falta la fase 45 (fase45_demo_sala.py)')
+    elif ne < 0 or P['ne0'] < 0:
+        _apunta('E', False, 'la sala no dice cuantos E recibe (una sala de antes de la v48: relanza sala_virtual.py)')
+    else:
+        d = ne - P['ne0']
+        _apunta('E', d >= 5 * dt, '%d E en %.1f s (%.0f por segundo; FASE1 manda unos 10): Demosala = %s'
+                % (d, dt, d / dt, _par('Demosala', '?')))
+    _apunta('K', nk >= 1, '%d ordenes de la sala en %.1f s (su geometria va cada 2 s)%s'
+            % (nk, dt, '' if nk else ': mira que la sala sea la v48 y Puertofase1'))
     P['b'] = 0
     _l_empieza()
 

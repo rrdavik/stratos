@@ -39,7 +39,7 @@ import copy
 import math
 import re
 
-VERSION_COMUN = 'comun v106'
+VERSION_COMUN = 'comun v107'
 COMP_PATH = '/project1/FASE1'
 
 RENDER_ORDER = ['nucleo', 'estratos', 'terreno', 'pradera', 'tejido', 'rios', 'reticula', 'formas_porosas', 'formas_pulidas',
@@ -687,6 +687,9 @@ PAGINAS_TEMAS = [
                                                     'Spoutsala', 'Universosala']),
         # comun v106 (fase 44 v2): la sala hace de camara y de microfono
         ('Hsalapublico', 'Lo que FASE1 toma de la sala', ['Publicosala', 'Oirsala', 'Puertoaudio']),
+        # comun v107 (fase 45): las demos de la sala las juega FASE1 (demo_sala)
+        ('Hsalademo', 'Las demos de la sala (las juega FASE1)', ['Demosala', 'Capitulosala', 'Siguientesala',
+                                                                 'Buclesala', 'Guionsala', 'Siguecamarasala']),
     ]),
     (PAGINA_VERSIONES, [
         ('Hversiones', 'Versiones instaladas', ['Nivel', 'Version26', 'Version28', 'Version30']),

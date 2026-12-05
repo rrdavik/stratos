@@ -49,7 +49,7 @@ FASES_ORDEN = ['fase3_semilla.py', 'fase4_desborde.py', 'fase5_especies.py',
                'fase34_zanjas.py', 'fase35_rescate.py', 'fase36_luzjuego.py', 'fase37_armas.py',
                'fase38_trumpzilla.py', 'fase39_mal.py', 'fase40_godzilla.py',
                'fase41_nefanyamuto.py', 'fase42_godzilla_azul.py', 'fase43_ronda_genozilla.py',
-               'fase44_enlace_sala.py']
+               'fase44_enlace_sala.py', 'fase45_demo_sala.py']
 
 
 def _fases_nuevas():

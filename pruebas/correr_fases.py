@@ -36,6 +36,7 @@ sesion la oye por su microfono virtual) y la relanza con ellas.
 
 import contextlib
 import io
+import math
 import os
 import sys
 
@@ -54,7 +55,7 @@ FASES = ['fase12_base.py', 'fase3_semilla.py', 'fase4_desborde.py', 'fase5_espec
          'fase32_juego.py', 'fase33_monstruo.py', 'fase34_zanjas.py', 'fase35_rescate.py', 'fase36_luzjuego.py',
          'fase37_armas.py', 'fase38_trumpzilla.py', 'fase39_mal.py', 'fase40_godzilla.py',
          'fase41_nefanyamuto.py', 'fase42_godzilla_azul.py', 'fase43_ronda_genozilla.py',
-         'fase44_enlace_sala.py']
+         'fase44_enlace_sala.py', 'fase45_demo_sala.py']
 SALA = 'sala_virtual.py'           # no es una fase: la maqueta de la instalacion
 # con --hasta, la sala se monta tras las fases si el corte llega a esta (sus demos juegan a
 # GENoZilla con lo de las fases 32 a 40); antes no, y sin ella no se juega la partida simulada
@@ -348,39 +349,90 @@ class Giro(object):
                                        '' if not self.fallos else ' (FALLO: %s)' % '; '.join(sorted(set(self.fallos)))))
 
 
+class Espejo(object):
+    """M3 (fase 45): la demo la juega FASE1 y la sala la dibuja con lo que le llega por E.
+    Fotograma a fotograma, la gente que dibuja la sala es la del director de FASE1 (un
+    fotograma despues: _ESPEJO['off'] lo descuenta), en el mismo sitio (+-5 cm), y la
+    sala esta en vista de demo (Vista = juego)."""
+
+    def __init__(self, sim, demo):
+        self.sala = sim.op('/project1/SALA')
+        self.base = sim.op('/project1/FASE1')
+        self.dm = self.base.op('demo_sala').module
+        self.sm = self.sala.op('sala_motor').module if self.sala is not None else None
+        self.demo = demo
+        self.n = self.bien = self.gente = self.vista = 0
+        self.peor = (0.0, '')
+
+    def mira(self):
+        sm, dm = self.sm, self.dm
+        if sm is None or not dm._GZ.get('activo') or dm._GZ.get('demo') != self.demo or dm._GZ.get('cap') is None:
+            return
+        if not sm._GZ.get('activo') or sm._ESPEJO.get('off') is None:
+            return                      # la sala aun no lo sabe (su E llega en el fotograma siguiente)
+        self.n += 1
+        cs = sm.cfg()
+        ts = sm.ahora()
+        ve = dict((i, (x, z)) for i, x, z, _, _ in sm.personas(cs, ts))
+        cd = dict(dm.cfg(), demo=dm.DEMOS.index(self.demo))
+        quiere = dict((i, (x, z)) for i, x, z, _, _ in dm.personas(cd, ts - sm._ESPEJO['off']))
+        dif = max([0.0] + [math.hypot(ve[i][0] - quiere[i][0], ve[i][1] - quiere[i][1])
+                           for i in ve if i in quiere])
+        igual = set(ve) == set(quiere) and dif <= 0.05
+        self.bien += 1 if igual else 0
+        self.gente += len(ve)
+        self.vista += 1 if str(self.sala.par.Vista.eval()) == 'juego' else 0
+        if not igual and (dif > self.peor[0] or not self.peor[1]):
+            self.peor = (dif, 'en %.2f s: la sala dibuja %d, FASE1 tiene %d (a %.2f m)'
+                         % (ts, len(ve), len(quiere), dif))
+
+    def resultado(self):
+        bien = self.n > 0 and self.bien >= 0.98 * self.n and self.gente > 0 and self.vista == self.n
+        return bien, ('la sala dibuja a la gente de FASE1 (E): %d/%d fotogramas iguales, %d personas dibujadas, '
+                      'Vista = juego en %d%s' % (self.bien, self.n, self.gente, self.vista,
+                                                 '' if bien or not self.peor[1] else ' (peor: %s)' % self.peor[1]))
+
+
 def genozilla(sim, fps=30.0, fps_mic=60.0):
-    """La demo GENoZilla de la sala virtual de principio a fin, fotograma a fotograma
-    (el microfono a fps_mic en Estatuas y Grito, como en TouchDesigner). Devuelve
-    (resultados [(capitulo, bien, que)], parametros de FASE1 como estaban, antes, despues).
-    sala v21: sobre el mundo de FASE1 (que antes evoluciona hasta tener conchas que cavar)
-    y sin tocar su giro: al salir, el mundo no vuelve atras."""
+    """La demo GENoZilla de principio a fin, fotograma a fotograma (el microfono a fps_mic
+    en Estatuas y Grito, como en TouchDesigner). Devuelve (resultados [(capitulo, bien,
+    que)], parametros de FASE1 como estaban, antes, despues). sala v21: sobre el mundo de
+    FASE1 (que antes evoluciona hasta tener conchas que cavar) y sin tocar su giro: al
+    salir, el mundo no vuelve atras. M3 (fase 45): la juega FASE1 (Demosala) y la sala la
+    dibuja (Espejo)."""
     sala = sim.op('/project1/SALA')
     base = sim.op('/project1/FASE1')
-    sm = sala.op('sala_motor').module
+    dm = base.op('demo_sala').module
     m = base.op('motor').module
-    pars = list(sm.ARMAS) + ['Fuente', 'Modojuego', 'Tfila', 'Barsperturn', 'Pasomonstruo', 'Noche', 'Oceano']
+    pars = list(dm.ARMAS) + ['Fuente', 'Modojuego', 'Tfila', 'Barsperturn', 'Pasomonstruo', 'Noche', 'Oceano']
     evolucionar(sim, 14)                # v21: conchas para las zanjas, el canal, el grito y la fila (se suman)
-    antes = (dict((k, getattr(base.par, k).eval()) for k in pars),
-             str(sala.par.Vista.eval()), str(sala.par.Modoluz.eval()))
-    demo0 = str(sala.par.Demo.eval())
-    sala.par.Buclecap = False
-    sala.par.Guion = True
-    sala.par.Capitulo = sm.CAP_NOMBRES[0]
+
+    def sala_pars():
+        return (str(sala.par.Vista.eval()), str(sala.par.Modoluz.eval())) if sala is not None else ()
+    antes = (dict((k, getattr(base.par, k).eval()) for k in pars), sala_pars())
+    demo0, bucle0 = str(base.par.Demosala.eval()), bool(base.par.Buclesala.eval())
+    base.par.Buclesala = False
+    base.par.Guionsala = True
+    base.par.Capitulosala = dm.CAP_NOMBRES[0]
     giro = Giro(base, m)
-    sala.par.Demo = 'genozilla'
-    tope = int((sum(c['dur'] for c in sm.CAPITULOS) + len(sm.CAPITULOS) * sm.TITULO + 10.0) * fps_mic)
+    espejo = Espejo(sim, 'genozilla')
+    base.par.Demosala = 'genozilla'
+    tope = int((sum(c['dur'] for c in dm.CAPITULOS) + len(dm.CAPITULOS) * dm.TITULO + 10.0) * fps_mic)
     for _ in range(tope):
-        dt = 1.0 / (fps_mic if sm._GZ.get('cap') in sm.MIC_CAPS else fps)
+        dt = 1.0 / (fps_mic if dm._GZ.get('cap') in dm.MIC_CAPS else fps)
         sim.fotograma(dt)
         giro.mira()
-        if sm._GZ.get('acabada'):
+        espejo.mira()
+        if dm._GZ.get('acabada'):
             break
-    res = list(sm._GZ.get('resultados') or [])
-    res.append((len(res), giro.bien() and sm._guardado() is None, giro.que()))
-    sim.fotograma(1.0 / fps)            # sala_virtual v47: FASE1 recibe la gente con activo 0 y vuelve a su Fuente
-    despues = (dict((k, getattr(base.par, k).eval()) for k in pars),
-               str(sala.par.Vista.eval()), str(sala.par.Modoluz.eval()))
-    sala.par.Demo = demo0
+    res = list(dm._GZ.get('resultados') or [])
+    res.append((len(res), giro.bien() and dm._guardado() is None, giro.que()))
+    if sala is not None:
+        res.append((len(res),) + espejo.resultado())
+    sim.fotograma(1.0 / fps)            # M3: la sala ve por E que acabo y vuelve a su pagina Sala
+    despues = (dict((k, getattr(base.par, k).eval()) for k in pars), sala_pars())
+    base.par.Demosala = demo0
+    base.par.Buclesala = bucle0
     sim.fotograma(1.0 / fps)
     return res, antes == despues, antes, despues
 
@@ -390,48 +442,63 @@ def demos_sala(sim, fps=30.0):
     de principio a fin, fotograma a fotograma. Devuelve {demo: (resultados, parametros de
     FASE1 como estaban, antes, despues)}. sala v21: sobre el mundo de FASE1 tal como esta;
     el giro intacto y el mundo sin volver atras (Giro). La fila de la huella necesita 5
-    conchas: primero espera (el titulo lo dice) y, cuando el mundo evoluciona, cava."""
+    conchas: primero espera (el titulo lo dice) y, cuando el mundo evoluciona, cava. M3
+    (fase 45): la juega FASE1 (Demosala) y la sala la dibuja (Espejo), con el titulo de la
+    espera que le llega por E."""
     sala = sim.op('/project1/SALA')
     base = sim.op('/project1/FASE1')
-    sm = sala.op('sala_motor').module
+    dm = base.op('demo_sala').module
+    sm = sala.op('sala_motor').module if sala is not None else None
     m = base.op('motor').module
-    pars = sorted(set(sm.PARS_CAPITULO) | set(sm.PARS_SECCION))
+    pars = sorted(set(dm.PARS_CAPITULO) | set(dm.PARS_SECCION))
     out = {}
-    demo0 = str(sala.par.Demo.eval())
-    sala.par.Buclecap = False
+    demo0, bucle0 = str(base.par.Demosala.eval()), bool(base.par.Buclesala.eval())
+    base.par.Buclesala = False
     for demo in ('huella', 'paseo', 'probabilidad', 'llena'):     # v21: la huella primero (pocas conchas)
-        sala.par.Demo = 'vacia'
+        base.par.Demosala = 'vacia'
         sim.fotograma(1.0 / fps)
         antes = (dict((k, getattr(base.par, k).eval()) for k in pars if getattr(base.par, k, None) is not None),
-                 str(sala.par.Vista.eval()))
+                 str(sala.par.Vista.eval()) if sala is not None else None)
         giro = Giro(base, m)
+        espejo = Espejo(sim, demo)
         espera = None
-        sala.par.Demo = demo
-        tope = int((sum(c['dur'] for c in sm.casos(demo)) + len(sm.casos(demo)) * sm.TITULO + 20.0) * fps)
+        base.par.Demosala = demo
+        tope = int((sum(c['dur'] for c in dm.casos(demo)) + len(dm.casos(demo)) * dm.TITULO + 20.0) * fps)
         for _ in range(tope):
             sim.fotograma(1.0 / fps)
             giro.mira()
-            if demo == 'huella' and sm._GZ.get('espera') is not None and espera is None:
-                # la fila espera a tener conchas que cavar: el titulo lo dice, entero
-                espera = (sm.titulo_texto('nombre'), sm.titulo_texto('sub'), sm.alfa_titulo(sm.ahora()),
-                          sm.cabecera_lineas(sm.fase1()))
+            espejo.mira()
+            if demo == 'huella' and dm._GZ.get('espera') is not None and espera is None:
+                # la fila espera a tener conchas que cavar: el titulo lo dice, entero (en FASE1 y,
+                # un fotograma despues, en la sala)
+                espera = (dm.titulo_texto('nombre'), dm.titulo_texto('sub'), dm.alfa_titulo(dm.ahora()),
+                          dm.cabecera_lineas(dm.fase1()))
+                sim.fotograma(1.0 / fps)
+                en_sala = ((sm.titulo_texto('nombre'), sm.titulo_texto('sub'), sm.titulo_alfa(),
+                            sm.cabecera_texto()) if sm is not None else None)
                 evolucionar(sim, 6)     # el mundo evoluciona: en la proxima mirada, la fila cava
-            if sm._GZ.get('acabada'):
+            if dm._GZ.get('acabada'):
                 break
-        res = list(sm._GZ.get('resultados') or [])
-        res.append((len(res), giro.bien() and sm._guardado() is None, giro.que()))
+        res = list(dm._GZ.get('resultados') or [])
+        res.append((len(res), giro.bien() and dm._guardado() is None, giro.que()))
+        if sala is not None:
+            res.append((len(res),) + espejo.resultado())
         if demo == 'huella':
-            bien_e = (espera is not None and espera[0] == sm.ESPERA_TITULO and 'La fila cava' in espera[1]
-                      and 'conchas' in espera[1] and espera[2] == 1.0 and sm.ESPERA_TITULO.lower() in espera[3])
-            res.append((len(res), bien_e, 'sin conchas, La fila cava espera con el titulo %s' % (
-                ' / '.join(str(x) for x in espera[:3]) if espera else '(no espero)')))
-        sala.par.Demo = 'vacia'
+            bien_e = (espera is not None and espera[0] == dm.ESPERA_TITULO and 'La fila cava' in espera[1]
+                      and 'conchas' in espera[1] and espera[2] == 1.0 and dm.ESPERA_TITULO.lower() in espera[3]
+                      and (sm is None or (en_sala[:2] == espera[:2] and en_sala[2] == 1.0
+                                          and dm.ESPERA_TITULO.lower() in en_sala[3])))
+            res.append((len(res), bien_e, 'sin conchas, La fila cava espera con el titulo %s%s' % (
+                ' / '.join(str(x) for x in espera[:3]) if espera else '(no espero)',
+                ' (y la sala lo dice igual)' if bien_e and sm is not None else '')))
+        base.par.Demosala = 'vacia'
         sim.fotograma(1.0 / fps)
+        sim.fotograma(1.0 / fps)        # M3: la sala ve por E que acabo y vuelve a su pagina Sala
         despues = (dict((k, getattr(base.par, k).eval()) for k in pars if getattr(base.par, k, None) is not None),
-                   str(sala.par.Vista.eval()))
+                   str(sala.par.Vista.eval()) if sala is not None else None)
         out[demo] = (res, antes == despues, antes, despues)
-    sala.par.Demo = demo0
-    sala.par.Buclecap = True
+    base.par.Demosala = demo0
+    base.par.Buclesala = bucle0
     sim.fotograma(1.0 / fps)
     return out
 
@@ -562,6 +629,9 @@ def main():
         # y la partida son de FASE1 sola: la sala, vacia
         if sala is not None and 'vacia' in list(getattr(sala.par.Demo, 'menuNames', ['vacia'])):
             sala.par.Demo = 'vacia'
+        b0 = sim.op('/project1/FASE1')
+        if b0 is not None and getattr(b0.par, 'Demosala', None) is not None:     # M3: la juega FASE1
+            b0.par.Demosala = 'vacia'
         # sala_virtual v46 (M1): la luz de la sala por defecto es la de la fase 23 por DMX; en la
         # sesion, el microfono virtual oye los clics del estrobo de prueba, como siempre: con los
         # del DMX la sesion deja otro mundo y la partida y las demos parten de otro sitio
@@ -609,17 +679,23 @@ def main():
             print('         %s' % dict((k, v) for k, v in h.items() if k != 'resultados'))
         W = m.world()
     sala = sim.op('/project1/SALA')
-    # sala v21: primero las demos de seccion (la fila de la huella, aun sin conchas, espera); GENoZilla
-    # despues (la prueba deja que el mundo evolucione hasta tener conchas para sus zanjas)
-    if sala is not None and sala.op('sala_motor') is not None and hasattr(sala.op('sala_motor').module, 'SECCIONES'):
+    # M3 (fase 45): las demos las juega FASE1 (demo_sala) y la sala, si esta, las dibuja (E): con
+    # --hasta antes de la 45, ni demos. sala v21: primero las demos de seccion (la fila de la huella,
+    # aun sin conchas, espera); GENoZilla despues (la prueba deja que el mundo evolucione hasta tener
+    # conchas para sus zanjas)
+    d_demo = sim.op('/project1/FASE1/demo_sala')
+    con_demos = con_sala and d_demo is not None
+    if con_demos:
+        dm = d_demo.module
         with contextlib.redirect_stdout(io.StringIO()):
             r_demos = demos_sala(sim)
         for demo, (res, igual, antes, despues) in r_demos.items():
-            # sala v19: y el giro intacto; v21: y el mundo sin volver atras (y la huella, la espera)
-            n = len(sala.op('sala_motor').module.casos(demo)) + (2 if demo == 'huella' else 1)
+            # sala v19: y el giro intacto; v21: y el mundo sin volver atras (y la huella, la espera); M3: y
+            # la sala la dibuja igual (Espejo)
+            n = len(dm.casos(demo)) + (2 if demo == 'huella' else 1) + (1 if sala is not None else 0)
             bien = len(res) == n and all(r[1] for r in res) and igual
             todo = todo and bien
-            print('%-6s demo %s (sala virtual): %d/%d casos comprobados, parametros de FASE1 %s al salir'
+            print('%-6s demo %s (FASE1, en la sala virtual): %d/%d casos comprobados, parametros de FASE1 %s al salir'
                   % ('OK' if bien else 'FALLO', demo, sum(1 for r in res if r[1]), len(res),
                      'como estaban' if igual else 'CAMBIADOS'))
             for k, b, que in res:
@@ -628,17 +704,18 @@ def main():
                 print('         antes   %s' % (antes,))
                 print('         despues %s' % (despues,))
         W = m.world()
-    if sala is not None and sala.op('sala_motor') is not None and hasattr(sala.op('sala_motor').module, 'CAPITULOS'):
+    if con_demos:
         with contextlib.redirect_stdout(io.StringIO()):
             res, igual, antes, despues = genozilla(sim)
-        bien = len(res) == 14 and all(r[1] for r in res) and igual
+        bien = len(res) == 14 + (1 if sala is not None else 0) and all(r[1] for r in res) and igual
         todo = todo and bien
-        print('%-6s demo GENoZilla (sala virtual): %d/%d capitulos comprobados, parametros de FASE1 %s al salir'
-              % ('OK' if bien else 'FALLO', sum(1 for r in res if r[1]), len(res),
-                 'como estaban' if igual else 'CAMBIADOS'))
+        print('%-6s demo GENoZilla (FASE1, en la sala virtual): %d/%d capitulos comprobados, parametros de FASE1 %s '
+              'al salir' % ('OK' if bien else 'FALLO', sum(1 for r in res if r[1]), len(res),
+                            'como estaban' if igual else 'CAMBIADOS'))
         for k, b, que in res:
-            if not b or k == len(res) - 1:
-                print('         %s: %s%s' % ('capitulo %d' % k if k < 13 else 'el giro', '' if b else 'FALLO  ', que))
+            if not b or k >= 13:
+                print('         %s: %s%s' % ('capitulo %d' % k if k < 13 else ('el giro' if k == 13 else 'la sala'),
+                                            '' if b else 'FALLO  ', que))
         if not igual:
             print('         antes   %s' % (antes,))
             print('         despues %s' % (despues,))

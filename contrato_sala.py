@@ -44,14 +44,38 @@ LOS CANALES
                   FASE1 solo lee un bloque nuevo (sala_audio) y lo oye con
                   Fuentemic = chop mientras hay enlace. La alternativa (D4): un
                   cable de audio virtual y Fuentemic = microfono.
-  E  estado       FASE1 -> sala, OSC: el director de las demos (M3).
-  K  ordenes      sala -> FASE1, OSC: demo, caso, siguiente, salir, palmada (M3).
+  E  estado       FASE1 -> sala, OSC (M3): el director de las demos juega en FASE1
+                  y le dice a la sala lo que tiene que dibujar. Dos mensajes:
+                    ['estado', json]   unas 10 veces por segundo: si hay demo, cual
+                                       y en que caso, el titulo, el rotulo y la
+                                       cabecera ya escritos, el ruido del publico,
+                                       la demo y el capitulo elegidos en FASE1, lo
+                                       que oye su microfono y su reloj (ahora)
+                    ['gente', demo, i, json]   los tramos de la persona i cuando
+                                       cambian (y todos cada poco): [[t0, t1, x0,
+                                       z0, x1, z1, dentro, andando]], en el reloj
+                                       de FASE1 (t1 None: sin fin)
+                  La sala pasa los tiempos a su reloj (su ahora menos el de E).
+                  FASE1 escribe esa gente en su sala_personas directamente: la demo
+                  juega aunque la sala este cerrada.
+  K  ordenes      sala -> FASE1, OSC (M3): [orden, valores...]
+                    demo <nombre>      FASE1 juega esa demo (Demosala)
+                    caso <nombre>      GENoZilla: ese capitulo (Capitulosala)
+                    siguiente          al caso siguiente
+                    salir              ninguna demo (Demosala = vacia)
+                    sala <json>        la geometria de la sala (ancho, fondo, alto,
+                                       personas y las filas de su tabla equipos):
+                                       el director mueve a la gente por ella
+                  La palmada (Palmada de la sala) no es una orden: es sonido, y le
+                  llega a FASE1 por A como cualquier palmada del publico.
 =============================================================================
 """
 
-CONTRATO_VERSION = 2
-CONTRATO = ('contrato_sala v2  (H, V, L, P y A: latido, imagen por Spout, luz por Art-Net, personas por OSC y '
-            'microfono por Touch)')
+CONTRATO_VERSION = 3
+CONTRATO = ('contrato_sala v3  (H, V, L, P, A, E y K: latido, imagen por Spout, luz por Art-Net, personas por '
+            'OSC, microfono por Touch, la demo de FASE1 y las ordenes de la sala)')
+
+import json
 
 # donde escucha cada uno (todo en la misma maquina por defecto: D5)
 HOST_FASE1 = '127.0.0.1'
@@ -299,3 +323,62 @@ def leer_resumen_dmx(s):
         return [int(float(x)) for x in str(s).split(',') if x != '']
     except Exception:
         return []
+
+
+# -----------------------------------------------------------------------------
+# E: la demo de FASE1 (M3)
+# -----------------------------------------------------------------------------
+
+def json_corto(d):
+    """Un dict o una lista en texto JSON, sin espacios."""
+    return json.dumps(d, separators=(',', ':'), sort_keys=True)
+
+
+def e_estado_args(d):
+    return ['estado', json_corto(d)]
+
+
+def e_gente_args(demo, i, tramos):
+    return ['gente', str(demo or ''), int(i), json_corto(tramos)]
+
+
+def leer_e(args):
+    """('estado', dict) o ('gente', demo, i, tramos), o None si no se entiende."""
+    try:
+        a = list(args)
+        if a and a[0] == 'estado' and len(a) >= 2:
+            d = json.loads(str(a[1]))
+            return ('estado', d) if isinstance(d, dict) else None
+        if a and a[0] == 'gente' and len(a) >= 4:
+            tr = json.loads(str(a[3]))
+            return ('gente', str(a[1]), int(float(a[2])), tr) if isinstance(tr, list) else None
+    except Exception:
+        return None
+    return None
+
+
+# -----------------------------------------------------------------------------
+# K: las ordenes de la sala (M3)
+# -----------------------------------------------------------------------------
+
+ORDENES_K = ('demo', 'caso', 'siguiente', 'salir', 'sala')
+
+
+def k_args(orden, *vals):
+    return [str(orden)] + [v if isinstance(v, (int, float)) else str(v) for v in vals]
+
+
+def leer_k(args):
+    """(orden, valores) o None. sala: (sala, dict)."""
+    try:
+        a = list(args)
+        if not a or a[0] not in ORDENES_K:
+            return None
+        if a[0] == 'sala':
+            d = json.loads(str(a[1]))
+            return ('sala', d) if isinstance(d, dict) else None
+        if a[0] in ('demo', 'caso'):
+            return (a[0], str(a[1])) if len(a) >= 2 else None
+        return (a[0], None)
+    except Exception:
+        return None

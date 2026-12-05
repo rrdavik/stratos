@@ -21,16 +21,25 @@
 #                solo los bloques nuevos (el canal 'bloque'). Con Oirsala y bloques que
 #                llegan, Fuentemic = chop y Chopmic = sala_audio; si dejan de llegar, el
 #                microfono de antes.
+#   K  ordenes   (v3, M3) las ordenes de la sala (demo, caso, siguiente, salir y su
+#                geometria) van al modulo demo_sala (fase 45), si esta.
+#   la demo      (v3, M3) el director de las demos juega en FASE1 (demo_sala): escribe a
+#                su gente en sala_personas con demo_publico (Fuente = simulada; lo de
+#                antes, guardado como con P) y, mientras juega, ni los P de la sala ni
+#                perder el enlace le quitan la tabla. Al acabar (demo_suelta), FASE1
+#                vuelve a lo suyo si la sala no le manda su publico.
 #
 # El latido de FASE1 lleva en rx lo que FASE1 recibe de la sala; el de la sala, lo que
 # la sala recibe de FASE1 (la imagen y los canales DMX): la prueba del enlace los compara.
 # =============================================================================
 
-ENLACE_VERSION = 'enlace v2  (P y A: el publico y el microfono de la sala; FASE1 vuelve a lo suyo sin enlace)'
+ENLACE_VERSION = ('enlace v3  (M3: las ordenes K de la sala, a demo_sala, y la gente de la demo de FASE1 en '
+                  'sala_personas)')
 GUARDA = 'sala_guardado'        # en el storage de FASE1: {fuente, tabla, fuentemic, chopmic}
 
 _ENL = dict(enl=None, t_tx=None, n_tx=0, n_rx=0, f_fps=None, t_fps=None, fps=0.0, err=None, otros=0,
-            n_p=0, t_p=None, p=None, tabla=None, n_a=0, t_a=None, bloque=None, bloque_visto=None, dup=0)
+            n_p=0, t_p=None, p=None, tabla=None, n_a=0, t_a=None, bloque=None, bloque_visto=None, dup=0,
+            n_k=0, t_demo=None)
 
 
 def contrato():
@@ -83,7 +92,8 @@ def enlace():
 def reiniciar():
     """El enlace como recien abierto (relanzar la fase 44). Lo guardado no se toca."""
     _ENL.update(enl=None, t_tx=None, n_tx=0, n_rx=0, f_fps=None, t_fps=None, fps=0.0, err=None, otros=0,
-                n_p=0, t_p=None, p=None, tabla=None, n_a=0, t_a=None, bloque=None, bloque_visto=None, dup=0)
+                n_p=0, t_p=None, p=None, tabla=None, n_a=0, t_a=None, bloque=None, bloque_visto=None, dup=0,
+                n_k=0, t_demo=None)
 
 
 def vivo():
@@ -102,7 +112,7 @@ def _fps(now):
 def rx():
     """Lo que FASE1 recibe de la sala, para el latido (la prueba del enlace)."""
     p = _ENL['p']
-    return dict(H=enlace()['n'], P=len(p['personas']) if p else -1, Pn=_ENL['n_p'], A=_ENL['n_a'])
+    return dict(H=enlace()['n'], P=len(p['personas']) if p else -1, Pn=_ENL['n_p'], A=_ENL['n_a'], K=_ENL['n_k'])
 
 
 # --- lo guardado (lo que FASE1 tenia antes de ver y oir a la sala) -----------------
@@ -235,12 +245,46 @@ def recibir_personas(args, now=None):
     _ENL['n_p'] += 1
     _ENL['p'] = p
     _ENL['t_p'] = absTime.seconds if now is None else now
+    if demo_viva(_ENL['t_p']):          # v3: la tabla es de la demo de FASE1 mientras juega
+        return True
     if p['activo'] and cfg()['publico']:
         tomar_publico()
         personas_a_la_tabla(p['personas'])
     else:
         soltar_publico('la sala ya no manda su publico' if not p['activo'] else 'Publicosala apagado')
     return True
+
+
+# --- v3 (M3): la gente de la demo de FASE1 ---------------------------------------
+
+def demo_viva(now=None):
+    """La demo de FASE1 (demo_sala) escribe su gente en la tabla (en los ultimos SIN_ENLACE s)."""
+    now = absTime.seconds if now is None else now
+    return _ENL['t_demo'] is not None and 0.0 <= now - _ENL['t_demo'] <= contrato().SIN_ENLACE
+
+
+def demo_publico(personas, now=None):
+    """La gente de la demo (x, z, h; origen en el centro de la sala) en sala_personas, con
+    Fuente = simulada (lo de antes, guardado). personas None: sigue la misma."""
+    _ENL['t_demo'] = absTime.seconds if now is None else now
+    tomar_publico()
+    if personas is not None:
+        personas_a_la_tabla(personas)
+    return True
+
+
+def demo_suelta(now=None):
+    """La demo acaba: si la sala no manda su publico (P con activo y Publicosala), FASE1
+    vuelve ya a su Fuente y a su tabla; si lo manda, la tabla vuelve a ser suya."""
+    k = contrato()
+    now = absTime.seconds if now is None else now
+    _ENL['t_demo'] = None
+    p = _ENL['p']
+    if (p is not None and p['activo'] and cfg()['publico'] and _ENL['t_p'] is not None
+            and 0.0 <= now - _ENL['t_p'] <= k.SIN_ENLACE):
+        personas_a_la_tabla(p['personas'])
+        return False
+    return soltar_publico('acaba la demo')
 
 
 # --- A: el audio -----------------------------------------------------------------
@@ -315,11 +359,11 @@ def tick(frame=None, now=None):
         e = enlace()
         c = cfg()
         if k.enlace_mira(e, now) == 'perdido':
-            perdido()
+            perdido(now)
         _audio_tick(now)
         g = guardado()
-        if 'fuente' in g and (not c['activo'] or not c['publico'] or _ENL['t_p'] is None
-                              or now - _ENL['t_p'] > k.SIN_ENLACE):
+        if 'fuente' in g and not demo_viva(now) and (not c['activo'] or not c['publico'] or _ENL['t_p'] is None
+                                                     or now - _ENL['t_p'] > k.SIN_ENLACE):
             soltar_publico('no llegan las personas de la sala')
         audio_vivo = _ENL['t_a'] is not None and 0.0 <= now - _ENL['t_a'] <= k.SIN_ENLACE
         if c['activo'] and c['oir'] and audio_vivo and k.enlace_vivo(e, now):
@@ -365,6 +409,12 @@ def recibir(direccion, args, now=None):
     if direccion == k.DIR_P:
         recibir_personas(args, now)
         return
+    if direccion == k.DIR_K:            # v3 (M3): las ordenes de la sala, a la demo de FASE1
+        _ENL['n_k'] += 1
+        d = parent().op('demo_sala')
+        if d is not None:
+            d.module.recibir_k(args, now)
+        return
     _ENL['otros'] += 1
 
 
@@ -373,10 +423,13 @@ def vuelto():
     print('SALA  enlazada con la sala virtual (contrato v%d)' % enlace()['version'])
 
 
-def perdido():
+def perdido(now=None):
     """El enlace se acaba de perder: FASE1 sigue sola, con su Fuente y su microfono."""
     print('SALA  sin enlace: la sala virtual no da latido desde hace %g s' % contrato().SIN_ENLACE)
-    soltar_todo('sin enlace')
+    if demo_viva(now):                     # v3: la demo de FASE1 sigue con su gente; el microfono, si
+        soltar_audio('sin enlace')
+    else:
+        soltar_todo('sin enlace')
 
 
 def lo_que_recibe_la_sala():
@@ -397,8 +450,8 @@ def texto(frame=None):
         e = enlace()
         now = absTime.seconds
         if not k.enlace_vivo(e, now):
-            return '  SALA  sin enlace   (latido a %s:%d; FASE1 con su Fuente y su microfono)' % (
-                c['host'], int(c['puerto_sala']))
+            return '  SALA  sin enlace   (latido a %s:%d; FASE1 con %s y su microfono)' % (
+                c['host'], int(c['puerto_sala']), 'la gente de la demo' if demo_viva(now) else 'su Fuente')
         txt = '  SALA  ' + k.enlace_texto(e, now, 'la sala')
         r = lo_que_recibe_la_sala()
         partes = []
@@ -411,7 +464,9 @@ def texto(frame=None):
             txt += '   la sala recibe: ' + ', '.join(partes)
         g = guardado()
         de = []
-        if 'fuente' in g and _ENL['p'] is not None:
+        if 'fuente' in g and demo_viva(now):
+            de.append('la gente de la demo')
+        elif 'fuente' in g and _ENL['p'] is not None:
             de.append('%d personas' % len(_ENL['p']['personas']))
         if 'fuentemic' in g:
             de.append('su microfono')
