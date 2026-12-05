@@ -8,7 +8,9 @@ No se ejecuta solo: lo carga cada script de fase. Contiene:
     comun v104: los parametros de FASE1 van en 15 paginas por temas
     (PAGINAS_TEMAS: Planeta, MIDI, Crecimiento, Ciclo, Erosion, Naturaleza,
     Ciudad, Camara, Vista, Modular, Sala, Presencia, Juego, Monstruos y
-    Versiones), no en una por fase; paginas_al_dia() pasa a su tema lo de un
+    Versiones; comun v105: y Salavirtual, la fase 44; v106: con lo que FASE1
+    toma de la sala, Publicosala, Oirsala y Puertoaudio), no en una por fase;
+    paginas_al_dia() pasa a su tema lo de un
     proyecto de antes, con su valor
   - install_core(): instala o refresca el 'motor' y los DAT que lo usan
     (midi_callbacks, latido, reticula_callbacks, formas_callbacks, pulsos)
@@ -37,7 +39,7 @@ import copy
 import math
 import re
 
-VERSION_COMUN = 'comun v104'
+VERSION_COMUN = 'comun v108'
 COMP_PATH = '/project1/FASE1'
 
 RENDER_ORDER = ['nucleo', 'estratos', 'terreno', 'pradera', 'tejido', 'rios', 'reticula', 'formas_porosas', 'formas_pulidas',
@@ -92,6 +94,8 @@ def print_report():
     for line in report:
         print(line)
     print()
+    if op(COMP_PATH) is None:           # comun v108: en Sala.toe no hay FASE1 ni su render
+        return
     try:
         diagnostico_render(op(COMP_PATH))
     except Exception as e:
@@ -679,6 +683,16 @@ PAGINAS_TEMAS = [
                             'Tamanoemblema', 'Brilloemblema', 'Altomal', 'Demoniomal', 'Simmal']),
     ]),
     (PAGINA_MONSTRUOS, []),             # la llevan sus fases (comun v101)
+    # comun v105 (fase 44): el enlace con la sala virtual (contrato_sala)
+    ('Salavirtual', [
+        ('Henlace', 'Enlace con la sala virtual', ['Enlacesala', 'Hostsala', 'Puertofase1', 'Puertosala',
+                                                    'Spoutsala', 'Universosala']),
+        # comun v106 (fase 44 v2): la sala hace de camara y de microfono
+        ('Hsalapublico', 'Lo que FASE1 toma de la sala', ['Publicosala', 'Oirsala', 'Puertoaudio']),
+        # comun v107 (fase 45): las demos de la sala las juega FASE1 (demo_sala)
+        ('Hsalademo', 'Las demos de la sala (las juega FASE1)', ['Demosala', 'Capitulosala', 'Siguientesala',
+                                                                 'Buclesala', 'Guionsala', 'Siguecamarasala']),
+    ]),
     (PAGINA_VERSIONES, [
         ('Hversiones', 'Versiones instaladas', ['Nivel', 'Version26', 'Version28', 'Version30']),
     ]),
@@ -1017,10 +1031,12 @@ def _num(x, default=None):
 
 
 def route_bytes(b):
-    m = op('motor').module
     if not b:
         return None
     st = b[0]
+    if st >= 0xF0 and st not in (0xF0, 0xFA, 0xFC):
+        return None                                # comun v108: reloj y demas, sin tocar el motor (24 por negra)
+    m = op('motor').module
     if st == 0xF0:
         return m.midi_sysex(b)
     if st == 0xFA:

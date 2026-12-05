@@ -2,12 +2,13 @@
 =============================================================================
 ESTRATOS - SALA VIRTUAL (maqueta de la instalacion)
 =============================================================================
-No es una fase: es una maqueta de la sala en /project1/SALA, al lado de FASE1,
-para probar la pieza como si estuviera montada. Habla con Estratos por los
-mismos sitios que el hardware real, asi que la pieza no sabe si la sala es de
-verdad: el microfono virtual entra por Fuentemic = chop (fase 21 v2), la
-camara cenital da su imagen de profundidad (para la fase 22) y los focos se
-encienden por su cuenta hasta que la fase 23 los mande por DMX.
+No es una fase: es una maqueta de la sala en /project1/SALA, en su propio
+proyecto (Sala.toe, v49: paso M4), para probar la pieza como si estuviera
+montada. Habla con Estratos (Estratos.toe, con FASE1 y las fases 44 y 45)
+solo por el contrato (contrato_sala.py), los mismos canales que el hardware
+real, asi que la pieza no sabe si la sala es de verdad: su gente le llega como
+la de la camara cenital (P), su microfono como el de verdad (A) y sus focos
+hacen lo que manda la fase 23 por DMX (L). Ver docs/MONTAJE_SALA_SEPARADA.md.
 
 QUE MONTA
 ---------
@@ -255,10 +256,74 @@ LAS DEMOS (v30, sala v18, motor v140)
   la ensena. La sala ocupa el monitor entero (1280 x 720, como la entrada) y se
   quitan juego_lienzo, juego_fase1, juego_sala, juego_lado y monitor_base.
 
+  v46 (sala v30): M1 DE «LA SALA VIRTUAL EN SU PROPIO PROYECTO». La sala habla con
+  FASE1 por el contrato (contrato_sala.py, Text DAT contrato_sala; el mismo que carga
+  la fase 44): pagina Enlace (Hostfase1, Puertofase1 7400, Puertosala 7401,
+  Spoutfase1, Universodmx).
+    H  latido   osc_enlace_out manda uno cada 0,5 s a FASE1 con lo que recibe;
+                osc_enlace_in (osc_enlace_cb) recibe los suyos. El rotulo del monitor
+                dice ENLACE  enlazada con FASE1 ... (latencia) o sin enlace.
+    V  imagen   spout_fase1 (Syphon Spout In TOP, Spoutfase1). imagen_fase1 pasa a ser
+                un Switch TOP: el Spout con enlace; si no, imagen_local (el Select TOP de
+                out_render de antes, con FASE1 en este proyecto, hasta el M5).
+    L  luz      dmx_in (DMX In CHOP, Art-Net, Universodmx) y la tabla dmx_patch
+                (canal, funcion, aparato: la de la fase 23 con foco1-4 y el estrobo).
+                Modoluz = dmx (nuevo; por defecto, una vez por proyecto se pasa de
+                prueba a dmx): los focos y el estrobo hacen lo que manda la fase 23.
+                Cada destello que llega por DMX hace su clic en el microfono virtual
+                y el publico reacciona. Prueba sigue ahi, a mano.
+  La prueba de que llega: pruebas/probar_enlace.py, en el proyecto de FASE1.
+
+  v47 (sala v31): M2, LA SALA HACE DE CAMARA Y DE MICROFONO POR EL ENLACE.
+    P  personas la gente de la sala va a FASE1 por osc_enlace_out (cuando cambia y
+                cada 0,5 s; activo 0 con Alimentar apagado y sin demo). La sala ya
+                no escribe la tabla sala_personas de FASE1 ni le pone Fuente: lo hace
+                FASE1 (fase 44 v2) con lo que llega, y lo devuelve sola si la sala
+                calla (2 s) o manda activo 0.
+    A  audio    audio_enlace (Touch Out CHOP en Puertoaudio, 7402, pagina Enlace)
+                manda audio_mic (canales mic y bloque) a FASE1, que lo oye con
+                Fuentemic = chop mientras llega (Oirsala). Usarmic: manda o no.
+                La sala ya no pone Fuentemic ni Chopmic en FASE1; si un proyecto
+                de antes tenia Chopmic = audio_mic, vuelve a su microfono.
+
+  v48 (sala v32): M3, LAS DEMOS LAS JUEGA FASE1 (fase 45).
+    sala_comun  Text DAT con sala_comun.py (las personas, el microfono y el director
+                de las demos: el mismo texto que FASE1); sala_motor lo ejecuta dentro.
+    E  espejo   la sala dibuja la demo de FASE1 con lo que le llega por E (el estado
+                unas 10 veces por segundo y los tramos de cada persona cuando cambian):
+                su gente, su ruido, el titulo, el rotulo y la cabecera, ya escritos
+                por FASE1. Con una demo, la pagina Sala se pone en vista de demo
+                (Vista juego, Arcoquietud, Modoluz apagado, Luzcasa) y al acabar vuelve.
+    K  ordenes  Demo, Capitulo y Siguientecap son ordenes a FASE1 (demo, caso,
+                siguiente, salir) y siguen a lo que juega FASE1; la sala le manda su
+                geometria (Ancho, Fondo, Alto, Personas, equipos) para que su gente
+                ande por esta sala. Buclecap, Guion y Siguecamara pasan a FASE1
+                (Buclesala, Guionsala, Siguecamarasala) y se quitan de aqui.
+    Si la demo la jugaba esta sala al relanzar (sala v31 o antes), FASE1 vuelve
+    antes a como estaba (con el modulo viejo). Las autopruebas de las demos (los
+    13 capitulos de GENoZilla y los casos de las otras) estan ahora en la fase 45.
+
+  v49 (sala v33): M4 Y M5, LA SALA EN SU PROPIO PROYECTO (Sala.toe).
+    Se monta en el proyecto donde se lance y no busca FASE1: en un proyecto con
+    /project1/FASE1 (Estratos.toe) se niega y dice como hacerlo. Ya no pone al dia
+    el motor de FASE1 ni le crea nada: fuera out_render (en FASE1), imagen_local e
+    imagen_fase1 (la imagen de FASE1 llega solo por Spout: spout_fase1 va directo a
+    la esfera y a la pantalla) y las migraciones de Chopmic y de pub_guardado (las
+    hace FASE1, la fase 44 v3, con lo que una sala de antes dejo en Estratos.toe).
+    La autoprueba es solo de la sala (sin el motor de FASE1): lo que FASE1 oye de su
+    microfono lo prueba la fase 45 (con el mismo sala_comun) y la ida y vuelta,
+    pruebas/probar_enlace.py con los dos proyectos abiertos.
+    Una sala de antes copiada de Estratos.toe llega parada (la fase 44 v3 la para
+    y guarda como estaba en parada_fase44): aqui se pone en marcha como estaba
+    (Allow Cooking, Activa y cada operador, con su valor o su expresion).
+
 COMO USARLO
 -----------
+  En un proyecto nuevo de TouchDesigner, guardado como Sala.toe en la misma
+  carpeta que Estratos.toe, desde su Textport:
     exec(open('C:/Users/DareDave/Downloads/est/sala_virtual.py').read())
-  Mira salida_sala (o monitor_sala): todo en una imagen. En la pagina Sala:
+  Estratos.toe abierto a la vez (con las fases 44 y 45): el rotulo dice
+  ENLACE  enlazada con FASE1. Mira salida_sala (o monitor_sala): todo en una imagen. En la pagina Sala:
   Vista, Bruma, Modoluz, Palmada (una palmada junto al micro), Personas,
   Ruidopublico. El rotulo cuenta los onsets del publico virtual.
 =============================================================================
@@ -269,14 +334,18 @@ import math
 CARPETA = 'C:/Users/DareDave/Downloads/est'
 exec(open(CARPETA + '/estratos_comun.py', encoding='utf-8').read())
 
-VERSION = 'sala_virtual v45  (sala v29: la demo, sin la imagen de FASE1 a la derecha)'
+VERSION = 'sala_virtual v49  (sala v33: M4 y M5, la sala en su propio proyecto, Sala.toe; solo el contrato)'
 banner(VERSION)
 SALA_PATH = '/project1/SALA'
 
-fase1 = op(COMP_PATH)
-nivel = current_level(fase1) if fase1 is not None else 0
-if fase1 is None:
-    raise RuntimeError('No encuentro %s. Monta antes Estratos (fase12_base.py y las fases).' % COMP_PATH)
+# v49 (M4): la sala va en su propio proyecto (Sala.toe) y no busca FASE1. En el de Estratos
+# (con /project1/FASE1) no se monta: la pieza corre sin la sala dentro
+if op(COMP_PATH) is not None:
+    raise RuntimeError('Este es el proyecto de Estratos (tiene %s): la sala virtual va en su propio proyecto. '
+                       'Abre un proyecto nuevo de TouchDesigner, guardalo como Sala.toe y lanza alli este '
+                       'script. Si aqui hay una sala de antes, la fase 44 la deja parada: copiala (Ctrl+C) y '
+                       'pegala en /project1 de Sala.toe antes de lanzarlo, para conservar su tabla de equipos. '
+                       'Ver docs/MONTAJE_SALA_SEPARADA.md' % COMP_PATH)
 
 def salas_montadas(raiz):
     """v29: los COMP de raiz con un sala_motor dentro: salas montadas con este script (o
@@ -305,9 +374,45 @@ if sala is None:
         ok('SALA: ya existia como %s; se usa esa, renombrada a SALA (no se crea otra)' % viejo)
     else:
         sala = mk(op('/project1'), 'baseCOMP', 'SALA', 400, 0)
-        ok('SALA: componente nuevo en /project1, al lado de FASE1')
+        ok('SALA: componente nuevo en /project1 (el proyecto de la sala, sin FASE1)')
 else:
     ok('SALA: ya existia; se conserva la tabla de equipos')
+
+
+def en_marcha_otra_vez(s_):
+    """v49 (M4): una sala que la fase 44 v3 dejo parada en Estratos.toe y se copio aqui (Ctrl+C,
+    Ctrl+V): Allow Cooking, Activa y cada operador que paro, como estaban (su valor o su
+    expresion, guardados en parada_fase44). Devuelve cuantos operadores devolvio (None si no
+    venia parada)."""
+    rec = s_.fetch('parada_fase44', None, search=False)
+    if rec is None:
+        return None
+    rec = rec if isinstance(rec, dict) else {}
+    try:
+        s_.allowCooking = True
+    except Exception:
+        pass
+    n = 0
+    for rel, v in sorted((rec.get('ops') or {}).items()):
+        x = s_.op(rel)
+        p_ = getattr(x.par, 'active', None) if x is not None else None
+        if p_ is None:
+            continue
+        if v.get('expr'):
+            p_.expr = v['expr']
+        else:
+            p_.val = bool(v.get('val', True))
+        n += 1
+    if has_par(s_, 'Activa'):
+        s_.par.Activa = True if rec.get('activa') is None else bool(rec['activa'])
+    s_.unstore('parada_fase44')
+    return n
+
+
+n_ = en_marcha_otra_vez(sala)
+if n_ is not None:
+    ok('SALA: venia parada de Estratos.toe (la fase 44): en marcha otra vez (Allow Cooking, Activa y %d '
+       'operadores como estaban)' % n_)
 
 # v17: otras salas (copias de SALA con otro nombre, como 'salap'). Este script solo usa
 # /project1/SALA; una copia sigue moviendo su publico y dibujando su render cada
@@ -329,37 +434,41 @@ if copias:
          'parados; si no tiene nada tuyo, borrala' % ', '.join(copias))
 
 sm_dat = get_or_make(sala, 'textDAT', 'sala_motor', -660, -340)
-src = read_text(CARPETA, 'sala_motor.py')
+
+# v49 (M4): una sala de antes con su demo en marcha (sala v31 o antes) solo podia estar junto a
+# FASE1, en Estratos.toe: alli la para la fase 44 v3 (y FASE1 vuelve a como estaba)
+
+# v48: lo comun con FASE1 (sala_comun.py, el mismo texto que carga la fase 45); su huella va
+# al final de sala_motor: si cambia lo comun, el modulo se vuelve a compilar
+import hashlib
+sc_dat = get_or_make(sala, 'textDAT', 'sala_comun', -660, -580)
+comun_src = read_text(CARPETA, 'sala_comun.py')
+if sc_dat.text != comun_src:
+    sc_dat.text = comun_src
+src = read_text(CARPETA, 'sala_motor.py') + '\n# sala_comun %s\n' % hashlib.sha1(comun_src.encode('utf-8')).hexdigest()[:12]
 if sm_dat.text != src:
     sm_dat.text = src
 try:
     sm = sm_dat.module
-    ok('sala_motor cargado (%s)' % sm.SALA_VERSION)
+    ok('sala_motor cargado (%s, con %s)' % (sm.SALA_VERSION, sm.COMUN_VERSION))
 except Exception as e:
-    raise RuntimeError('sala_motor no compila: %s' % e)
+    raise RuntimeError('sala_motor (o sala_comun) no compila: %s' % e)
 
-# v24: si la demo GENoZilla estaba en marcha, FASE1 vuelve antes a como estaba (su escena y su
-# mundo): la autoprueba guarda el mundo de ahora y la demo, al volver a entrar, guardaria el suyo.
+# v46: el contrato con FASE1 (contrato_sala.py, el mismo que carga la fase 44)
+k_dat = get_or_make(sala, 'textDAT', 'contrato_sala', -660, -460)
+src = read_text(CARPETA, 'contrato_sala.py')
+if k_dat.text != src:
+    k_dat.text = src
 try:
-    if sm._guardado() is not None:
-        sm.salir(sm.fase1())
-        ok('demo GENoZilla: estaba en marcha; FASE1 vuelve a como estaba (con Demo = genozilla, empieza '
-           'otra vez al acabar el script)')
+    K = k_dat.module
+    sm.enlace_reiniciar()
+    sm.espejo_reiniciar()               # v48: la demo de FASE1 llega otra vez por E
+    ok('contrato_sala: %s' % K.CONTRATO)
 except Exception as e:
-    info('demo GENoZilla: no pude devolver FASE1 a como estaba (%s)' % e)
+    raise RuntimeError('contrato_sala.py no compila: %s' % e)
 
-# v24: el guion de la demo GENoZilla vive en el motor de FASE1 (motor v119). Si el motor de
-# FASE1 es de antes, se pone al dia aqui, como hace cada fase (el mundo se conserva).
-motor1 = fase1.op('motor')
-if motor1 is not None:
-    src1 = read_text(CARPETA, 'estratos_motor.py')
-    if motor1.text != src1:
-        motor1.text = src1
-        try:
-            ok('motor de FASE1 al dia (%s): trae el guion de la demo GENoZilla; el mundo se conserva'
-               % motor1.module.MOTOR_VERSION)
-        except Exception as e:
-            raise RuntimeError('el motor de FASE1 no compila: %s' % e)
+# v49 (M4): el motor de FASE1 lo ponen al dia sus fases, en Estratos.toe (hasta la v48 se ponia
+# al dia aqui, para el guion de la demo GENoZilla)
 
 # -----------------------------------------------------------------------------
 # PARAMETROS (pagina Sala)
@@ -385,10 +494,8 @@ try:
     sala.par.Personas.label = 'Sala llena: personas'
 except Exception:
     pass
-add_par(sala, page, 'menu', 'Demo', 'Demo de la sala', 'vacia', menu=sm.DEMOS,
+add_par(sala, page, 'menu', 'Demo', 'Demo (la juega FASE1: Demosala)', 'vacia', menu=sm.DEMOS,
         menu_labels=sm.DEMOS_ETIQUETAS)      # v31: vacia por defecto (las demos toman FASE1)
-add_par(sala, page, 'toggle', 'Siguecamara', 'Demos: la camara de FASE1 sigue a las celdas donde pasan las cosas',
-        False)    # v30; v31 apagado por defecto
 add_par(sala, page, 'toggle', 'Alimentar', 'FASE1 ve a este publico (Fuente = simulada) y lo marca', True)    # v27
 
 
@@ -413,32 +520,36 @@ if menu_al_dia('Demo', sm.DEMOS, sm.DEMOS_ETIQUETAS):
 try:                    # v31: una vez por proyecto, FASE1 vuelve a girar y a cerrar sus ciclos sola
     if not sala.fetch('demos_v31', False, search=False):
         sala.store('demos_v31', True)
-        for nm_, dflt_ in (('Demo', 'vacia'), ('Siguecamara', False)):
-            try:
-                getattr(sala.par, nm_).default = dflt_
-            except Exception:
-                pass
+        try:
+            sala.par.Demo.default = 'vacia'
+        except Exception:
+            pass
         if str(sala.par.Demo.eval()) == 'paseo':
             sala.par.Demo = 'vacia'
             ok('Demo paseo -> vacia: las demos toman FASE1 (su giro, su mundo y sus conchas); eligelas a mano')
-        if bool(sala.par.Siguecamara.eval()):
-            sala.par.Siguecamara = False
-            ok('Siguecamara -> apagado: la camara de FASE1 en su sitio, el planeta gira siempre hacia el mismo lado')
 except Exception as e:
-    info('Demo / Siguecamara: no pude ponerlos en vacia y apagado (%s); ponlos a mano' % e)
-# v24: la demo GENoZilla
-add_par(sala, page, 'menu', 'Capitulo', 'GENoZilla: capitulo inicial', sm.CAP_NOMBRES[0], menu=sm.CAP_NOMBRES,
-        menu_labels=sm.CAP_ETIQUETAS)
+    info('Demo: no pude ponerla en vacia (%s); ponla a mano' % e)
+# v24: la demo GENoZilla; v48: Capitulo y Siguientecap son ordenes a FASE1 (K)
+add_par(sala, page, 'menu', 'Capitulo', 'GENoZilla: capitulo (lo juega FASE1: Capitulosala)', sm.CAP_NOMBRES[0],
+        menu=sm.CAP_NOMBRES, menu_labels=sm.CAP_ETIQUETAS)
 menu_al_dia('Capitulo', sm.CAP_NOMBRES, sm.CAP_ETIQUETAS)
-add_par(sala, page, 'pulse', 'Siguientecap', 'Demo: saltar al caso siguiente')
-add_par(sala, page, 'toggle', 'Buclecap', 'Demo: al acabar el ultimo caso, volver al primero', True)
-for nm_, lb_ in (('Siguientecap', 'Demo: saltar al caso siguiente'),
-                 ('Buclecap', 'Demo: al acabar el ultimo caso, volver al primero')):
+add_par(sala, page, 'pulse', 'Siguientecap', 'Demo: saltar al caso siguiente (en FASE1)')
+for nm_, lb_ in (('Siguientecap', 'Demo: saltar al caso siguiente (en FASE1)'),
+                 ('Capitulo', 'GENoZilla: capitulo (lo juega FASE1: Capitulosala)'),
+                 ('Demo', 'Demo (la juega FASE1: Demosala)')):
     try:
         getattr(sala.par, nm_).label = lb_
     except Exception:
         pass
-add_par(sala, page, 'toggle', 'Guion', 'GENoZilla: el guion prepara FASE1 en cada capitulo', True)
+# v48 (M3): Buclecap, Guion y Siguecamara son de FASE1 (Buclesala, Guionsala, Siguecamarasala)
+for viejo, nuevo in (('Buclecap', 'Buclesala'), ('Guion', 'Guionsala'), ('Siguecamara', 'Siguecamarasala')):
+    try:
+        p_ = getattr(sala.par, viejo, None)
+        if p_ is not None:
+            p_.destroy()
+            ok('%s: quitado; ahora es %s, en FASE1 (pagina Salavirtual): las demos las juega FASE1' % (viejo, nuevo))
+    except Exception as e:
+        info('%s: no pude quitarlo (%s); ya no se usa (es %s, en FASE1)' % (viejo, e, nuevo))
 # v24: monigotes
 add_par(sala, page, 'toggle', 'Monigotes', 'Publico de monigotes (apagado: troncos)', True)
 add_par(sala, page, 'rgb', 'Colormonigote', 'Color de los monigotes', sm.COL_MONIGOTE)
@@ -456,9 +567,23 @@ add_par(sala, page, 'float', 'Reaccion', 'Con el estrobo, el publico hace x vece
 add_par(sala, page, 'float', 'Volumendrone', 'Volumen del drone (altavoces y sub)', 0.5, 0.0, 2.0, clamp=True)
 add_par(sala, page, 'pulse', 'Palmada', 'Probar: una palmada (la persona mas cerca del micro)')
 add_par(sala, page, 'pulse', 'Reiniciarsala', 'Abrir la sala de nuevo (las personas vuelven a entrar)')
-add_par(sala, page, 'toggle', 'Usarmic', 'FASE1 oye el microfono virtual (Fuentemic = chop)', True)
-add_par(sala, page, 'menu', 'Modoluz', 'Luz de la sala', 'prueba', menu=sm.MODOS_LUZ,
-        menu_labels=['Apagada', 'Prueba: los tres estados en un minuto'])
+add_par(sala, page, 'toggle', 'Usarmic', 'Manda el microfono virtual a FASE1 (Touch Out audio_enlace)', True)
+try:
+    sala.par.Usarmic.label = 'Manda el microfono virtual a FASE1 (Touch Out audio_enlace)'     # v47
+except Exception:
+    pass
+LUZ_ETIQUETAS = ['Apagada', 'Prueba: los tres estados en un minuto', 'DMX: la luz de FASE1 (fase 23)']
+add_par(sala, page, 'menu', 'Modoluz', 'Luz de la sala', 'dmx', menu=sm.MODOS_LUZ, menu_labels=LUZ_ETIQUETAS)
+menu_al_dia('Modoluz', sm.MODOS_LUZ, LUZ_ETIQUETAS)
+try:                    # v46: una vez por proyecto, la luz de la fase 23 por DMX (antes, la de prueba)
+    if not sala.fetch('luz_dmx_v46', False, search=False):
+        sala.store('luz_dmx_v46', True)
+        sala.par.Modoluz.default = 'dmx'
+        if str(sala.par.Modoluz.eval()) == 'prueba':
+            sala.par.Modoluz = 'dmx'
+            ok('Modoluz prueba -> dmx: los focos virtuales hacen lo que manda la fase 23 por Art-Net')
+except Exception as e:
+    info('Modoluz: no pude ponerla en dmx (%s); ponla a mano' % e)
 add_par(sala, page, 'float', 'Hzprueba', 'Prueba: destellos por segundo del estrobo (tope 3)', 2.5, 0.0, 3.0, clamp=True)
 add_par(sala, page, 'float', 'Luzcasa', 'Luz de casa (para ver la sala a oscuras)', 0.06, 0.0, 1.0, clamp=True)
 renew_default(sala, 'Luzcasa', 0.25, 0.06)          # v2: la sala, a oscuras como la de verdad
@@ -539,10 +664,23 @@ except Exception as e:
 add_par(sala, page, 'float', 'Orbita', 'Vista libre: giro (grados)', 30.0, -180.0, 180.0)
 add_par(sala, page, 'float', 'Distancia', 'Vista libre: distancia (m)', 11.0, 3.0, 40.0)
 add_par(sala, page, 'float', 'Alturavista', 'Vista libre: altura (m)', 5.0, 0.5, 20.0)
+# v46: el enlace con FASE1 (los puertos y nombres del contrato)
+penl = get_page(sala, 'Enlace')
+add_par(sala, penl, 'str', 'Hostfase1', 'FASE1: maquina (127.0.0.1, la misma)', K.HOST_FASE1)
+add_par(sala, penl, 'int', 'Puertofase1', 'FASE1: su puerto OSC (lo que le manda la sala)', K.PUERTO_FASE1, 1, 65535,
+        clamp=True)
+add_par(sala, penl, 'int', 'Puertosala', 'Sala: su puerto OSC (lo que le manda FASE1)', K.PUERTO_SALA, 1, 65535,
+        clamp=True)
+add_par(sala, penl, 'str', 'Spoutfase1', 'FASE1: nombre del Spout de su imagen', K.SPOUT)
+add_par(sala, penl, 'int', 'Universodmx', 'Universo Art-Net de la luz de FASE1', K.UNIVERSO, 0, 255, clamp=True)
+add_par(sala, penl, 'int', 'Puertoaudio', 'Sala: su puerto Touch del microfono (lo lee FASE1)', K.PUERTO_AUDIO, 1,
+        65535, clamp=True)
+ok('pagina Enlace: Hostfase1 %s, Puertofase1 %d, Puertosala %d, Spoutfase1 «%s», Universodmx %d, Puertoaudio %d'
+   % (K.HOST_FASE1, K.PUERTO_FASE1, K.PUERTO_SALA, K.SPOUT, K.UNIVERSO, K.PUERTO_AUDIO))
 ok('pagina Sala: Activa, Ancho 8, Fondo 6, Alto 4, Recolocar, Personas 6, '
    'Llegada 8, Ruidopublico 0,05, Reaccion 3, Volumendrone 0,5, Palmada, Reiniciarsala, Usarmic, '
    'Modoluz (prueba), Hzprueba 2,5, Luzcasa 0,06, Bruma 0,5, Vista (visitante), Orbita, Distancia, '
-   'Alturavista (las tres, solo con Vista = orbita); v24: Capitulo, Siguientecap, Buclecap, Guion, '
+   'Alturavista (las tres, solo con Vista = orbita); v24: Capitulo, Siguientecap (v48: ordenes a FASE1), '
    'Monigotes, Colormonigote, Arcoquietud')
 
 # -----------------------------------------------------------------------------
@@ -878,29 +1016,40 @@ else:
 for ax in ('tx', 'ty', 'tz'):
     setexpr(esfera, ax, "%s.valor('esfera', '%s', absTime.frame)" % (SM, ax))
 setexpr(esfera, 'ry', "%s.giro_esfera(absTime.frame)" % SM)     # v9: el planeta mira a la sala
-# v3: el render de FASE1 sale por un Out TOP ('out_render', sin el rotulo) y
-# SALA lo recoge con un Select TOP ('imagen_fase1'). Antes se cableaba
-# FASE1/render directo a esfera_mini, pero TouchDesigner no deja cablear entre
-# redes distintas: el cable no se hacia y esfera_mini, esfera_media, con_esfera,
-# con_rotulo y monitor_sala se quedaban en error por falta de entrada.
-out_render = get_or_make(fase1, 'outTOP', 'out_render', 960, -300)
-# v44: con la fase 43, el render con el titulo de la ronda GENoZilla en el centro del mundo
-connect(out_render, fase1.op('con_titulo_juego') or fase1.op('render'), 0)
+# v3: el render de FASE1 salia por un Out TOP ('out_render') y SALA lo cogia con un Select
+# TOP; v46: imagen_fase1 era un Switch TOP entre el Spout y esa imagen local. v49 (M5): la
+# imagen de FASE1 llega solo por Spout (V): spout_fase1 va directo a la esfera y a la
+# pantalla. Fuera imagen_fase1 e imagen_local (out_render, en FASE1, lo quita la fase 44 v3)
+quitados = []
+for nm_ in ('imagen_fase1', 'imagen_local'):
+    o_ = sala.op(nm_)
+    if o_ is not None:
+        try:
+            o_.destroy()
+            quitados.append(nm_)
+        except Exception as e:
+            info('%s: no pude quitarlo (%s); ya no se usa' % (nm_, e))
+if quitados:
+    ok('%s: quitados; la imagen de FASE1 llega solo por Spout (spout_fase1)' % ', '.join(quitados))
 try:
-    out_render.color = (0.1, 0.8, 0.9)
-except Exception:
-    pass
-sel_fase1 = get_or_make(sala, 'selectTOP', 'imagen_fase1', 660, -120)
-sale_render = setp_any(sel_fase1, ['top'], out_render.path)
-if sale_render and out_render.inputs:
-    ok('out_render: el render de FASE1 sale por un Out TOP; SALA lo coge con imagen_fase1 (Select TOP)')
-else:
-    info('out_render / imagen_fase1: revisa que %s este cableado a %s/render y que imagen_fase1 '
-         'apunte a el' % (out_render.path, fase1.path))
+    img_fase1 = get_or_make(sala, 'syphonspoutinTOP', 'spout_fase1', 660, -120)
+except Exception as e:
+    img_fase1 = None
+    info('spout_fase1: no pude crear el Syphon Spout In TOP (%s); la esfera y la pantalla no tendran la '
+         'imagen de FASE1' % e)
+if img_fase1 is not None:
+    try:
+        img_fase1.nodeX, img_fase1.nodeY = 660, -120
+    except Exception:
+        pass
+    if setexpr(img_fase1, 'sendername', 'parent().par.Spoutfase1'):
+        ok('spout_fase1: la imagen de FASE1 por Spout («%s», Spoutfase1), a la esfera y a la pantalla' % K.SPOUT)
+    else:
+        info('spout_fase1: pon a mano Sender Name = %s (Spoutfase1)' % K.SPOUT)
 # v7: sobre la esfera, solo el centro del render (el planeta, un cuadrado): el
 # render entero, casi todo fondo oscuro, la dejaba gris
 recorte = get_or_make(sala, 'cropTOP', 'esfera_imagen', 880, -120)
-connect(recorte, sel_fase1, 0)
+connect(recorte, img_fase1, 0)
 lado = 0.5 * (1.0 - 720.0 / 1280.0)
 recortada = all([setp_any(recorte, ['cropleft'], lado), setp_any(recorte, ['cropright'], 1.0 - lado)])
 if not recortada:
@@ -926,7 +1075,7 @@ else:
 # Geometry COMP escala y coloca (sala_motor.pantalla). v40: en el centro de la pared del
 # fondo, y su material es un GLSL MAT (mat_pantalla) que saca la coordenada de la imagen de
 # la posicion de cada punto (P.xy + 0,5): la geometria no lleva uv (en TouchDesigner, las uv
-# escritas desde Python no quedaban). Lleva el render entero de FASE1 (imagen_fase1, 16:9):
+# escritas desde Python no quedaban). Lleva el render entero de FASE1 (v49: spout_fase1, 16:9):
 # lo mismo que recibiria el proyector.
 PANTALLA_CB = r"""# Script SOP 'lienzo' de la pantalla (sala_virtual v40): un rectangulo de 1 x 1
 # en el plano XY, mirando a +Z. Sin uv: el material (mat_pantalla) las saca de la posicion.
@@ -1017,7 +1166,7 @@ try:
 except Exception:
     pass
 con_imagen = bool(setp(mat_pantalla, 'sampler0name', 'sImagen'))
-con_imagen = bool(setp_any(mat_pantalla, ['sampler0top'], 'imagen_fase1')) and con_imagen
+con_imagen = bool(setp_any(mat_pantalla, ['sampler0top'], 'spout_fase1')) and con_imagen
 setmenu(mat_pantalla, ['cullface'], ['neither'])
 setp(pantalla, 'material', 'mat_pantalla')
 try:
@@ -1031,10 +1180,10 @@ if con_shader and con_imagen and lienzo_bien:
        'GLSL); el planeta, unos %s m' % tuple(('%.1f' % v).replace('.', ',') for v in (r_['w'], r_['h'], 0.85 * r_['h'])))
 else:
     info('pantalla: revisa mat_pantalla (GLSL MAT: Vertex Shader pantalla_vertex, Pixel Shader pantalla_pixel, '
-         'Samplers: sImagen -> imagen_fase1) y el rectangulo (Script SOP lienzo, 4 puntos)')
+         'Samplers: sImagen -> spout_fase1) y el rectangulo (Script SOP lienzo, 4 puntos)')
 # v2: la imagen de la esfera, pequena, para el monitor y para medir su color medio
 mini = get_or_make(sala, 'resolutionTOP', 'esfera_mini', 880, -40)
-connect(mini, sel_fase1, 0)
+connect(mini, img_fase1, 0)
 setmenu(mini, ['outputresolution', 'resolution'], ['custom'], None)
 setp_any(mini, ['resolutionw'], 320)
 setp_any(mini, ['resolutionh'], 180)
@@ -1354,18 +1503,23 @@ cb = get_or_make(sala, 'textDAT', 'audio_callbacks', -880, -200)
 cb.text = AUDIO_CB
 audio = get_or_make(sala, 'scriptCHOP', 'audio_mic', -660, -200)
 setp_any(audio, ['callbacks', 'callbackdat', 'dat'], 'audio_callbacks')
-conectado = False
-if sala.par.Usarmic.eval():
-    if nivel >= 21 and has_par(fase1, 'Chopmic'):
-        fase1.par.Fuentemic = 'chop'
-        fase1.par.Chopmic = audio.path
-        conectado = True
-        ok('microfono virtual: FASE1 lo oye (Fuentemic = chop, Chopmic = %s)' % audio.path)
+# v47 (M2): el microfono va a FASE1 por el Touch Out audio_enlace (A); FASE1 lo toma solo
+# (fase 44 v2, Oirsala). La sala ya no le pone Fuentemic ni Chopmic.
+try:
+    t_out = get_or_make(sala, 'touchoutCHOP', 'audio_enlace', -440, -200)
+except Exception as e:
+    t_out = None
+    info('audio_enlace: no pude crear el Touch Out CHOP (%s); FASE1 no oira el microfono virtual' % e)
+if t_out is not None:
+    connect(t_out, audio, 0)
+    bien_t = [setexpr(t_out, 'port', 'parent().par.Puertoaudio'), setexpr(t_out, 'active', 'bool(parent().par.Usarmic)')]
+    if all(bien_t) and t_out.inputs:
+        ok('audio_enlace: Touch Out de audio_mic en Puertoaudio (%d): FASE1 lo oye con Fuentemic = chop (Oirsala)'
+           % K.PUERTO_AUDIO)
     else:
-        info('microfono virtual: FASE1 esta en la fase %d; con la fase 21 v2 lo oira por '
-             'Fuentemic = chop' % nivel)
-else:
-    info('microfono virtual: Usarmic apagado; FASE1 sigue con su Fuentemic')
+        info('audio_enlace: revisa a mano Network Port = Puertoaudio, Active = Usarmic y su entrada (audio_mic)')
+# v49 (M5): lo que una sala de antes dejaba en FASE1 (Chopmic = audio_mic, pub_guardado) lo
+# devuelve la fase 44 v3, en Estratos.toe: la sala ya no toca FASE1
 
 # latido y botones
 latido = get_or_make(sala, 'executeDAT', 'latido_sala', -880, 320)
@@ -1383,6 +1537,56 @@ setp_any(pulsos, ['builtin'], False)
 setp_any(pulsos, ['onpulse'], True)
 setp_any(pulsos, ['valuechange'], False)      # v25: solo los botones (onPulse)
 ok('latido_sala y pulsos_sala: la sala avanza cada fotograma; Palmada y Reiniciarsala')
+
+# v46: el enlace con FASE1 (contrato_sala): el latido por OSC y la luz por Art-Net (la imagen,
+# arriba: spout_fase1)
+OSC_ENLACE_CB = r'''# osc_enlace_cb (sala_virtual v46): lo que llega de FASE1 por OSC, a sala_motor.
+def onReceiveOSC(dat, rowIndex, message, byteData, timeStamp, address, args, peer):
+    parent().op('sala_motor').module.recibir(address, args)
+    return
+'''
+ecb = get_or_make(sala, 'textDAT', 'osc_enlace_cb', -1100, 320)
+ecb.text = OSC_ENLACE_CB
+e_in = get_or_make(sala, 'oscinDAT', 'osc_enlace_in', -1100, 440)
+bien_in = [setexpr(e_in, 'port', 'parent().par.Puertosala'),
+           bool(setp_any(e_in, ['callbacks', 'callbackdat'], 'osc_enlace_cb')), setp(e_in, 'active', True)]
+setmenu(e_in, ['protocol'], ['udp'], None)
+setp_any(e_in, ['maxlines'], 20)
+setp_any(e_in, ['clamp'], True)
+e_out = get_or_make(sala, 'oscoutDAT', 'osc_enlace_out', -1100, 560)
+bien_out = [setexpr(e_out, 'netaddress', 'parent().par.Hostfase1'), setexpr(e_out, 'port', 'parent().par.Puertofase1'),
+            setp(e_out, 'active', True)]
+setmenu(e_out, ['protocol'], ['udp'], None)
+if all(bien_in) and all(bien_out):
+    ok('osc_enlace_in (Puertosala %d) y osc_enlace_out (Hostfase1:Puertofase1, %s:%d): el latido con FASE1 cada %g s'
+       % (K.PUERTO_SALA, K.HOST_FASE1, K.PUERTO_FASE1, K.LATIDO_CADA))
+else:
+    info('osc_enlace_in / osc_enlace_out: revisa a mano sus puertos (Puertosala, Puertofase1), Hostfase1 y '
+         'Callbacks DAT = osc_enlace_cb')
+try:
+    dmx_in = get_or_make(sala, 'dmxinCHOP', 'dmx_in', -1100, 680)
+except Exception as e:
+    dmx_in = None
+    info('dmx_in: no pude crear el DMX In CHOP (%s); con Modoluz = dmx los focos quedan apagados' % e)
+if dmx_in is not None:
+    bien_dmx = [setmenu(dmx_in, ['interface'], ['artnet'], None), setexpr(dmx_in, 'universe', 'parent().par.Universodmx'),
+                setp(dmx_in, 'active', True)]
+    setp_any(dmx_in, ['net'], 0)
+    setp_any(dmx_in, ['subnet'], 0)
+    if all(bien_dmx):
+        ok('dmx_in: la luz de FASE1 por Art-Net, universo Universodmx (%d)' % K.UNIVERSO)
+    else:
+        info('dmx_in: revisa a mano Interface = Art-Net y Universe = Universodmx')
+patch = sala.op('dmx_patch')
+if patch is None:
+    patch = mk(sala, 'tableDAT', 'dmx_patch', -880, 680)
+    for fila in sm.patch_defecto():
+        patch.appendRow(fila)
+    ok('dmx_patch: la tabla de la fase 23 con los aparatos de la sala (bano1-4 -> foco1-4, el 17 al estrobo). '
+       'Si cambias dmx_canales en FASE1, cambia esta igual')
+else:
+    ok('dmx_patch: se conserva (%d canales)' % max(0, patch.numRows - 1))
+sm._ENLACE.update(patch_frame=None, dmx_frame=None)       # que la luz lea la tabla de ahora
 
 print_report()
 
@@ -1411,14 +1615,15 @@ def diagnostico_esfera():
         except Exception:
             return '?'
     try:
-        r = fase1.op('render')
-        linea(r is not None, 'FASE1/render', tam(r) if r is not None else 'no existe')
-        o = fase1.op('out_render')
-        linea(o is not None and bool(o.inputs), 'FASE1/out_render', (tam(o) + '  ' + errores(o)) if o else 'no existe')
-        for nm in ('imagen_fase1', 'esfera_imagen', 'esfera_espejo', 'esfera_mini'):
+        # v49: la imagen de FASE1 llega por Spout (sin enlace, spout_fase1 no tiene nada que dar)
+        print('         spout_fase1: Sender Name «%s»; %s' % (sala.par.Spoutfase1.eval(), sm.texto_enlace()))
+        vivo = sm.enlace_vivo()
+        for nm in ('spout_fase1', 'esfera_imagen', 'esfera_espejo', 'esfera_mini'):
             x = sala.op(nm)
-            linea(x is not None and not errores(x) and getattr(x, 'width', 0) > 1, nm,
-                  (tam(x) + '  ' + errores(x)) if x is not None else 'no existe')
+            # sin FASE1 abierto, que la imagen este vacia no es un fallo (no hay quien la mande)
+            linea(x is not None and not errores(x) and (getattr(x, 'width', 0) > 1 or not vivo), nm,
+                  (tam(x) + '  ' + errores(x) + ('' if vivo else '  (sin enlace: vacia hasta que abras FASE1)'))
+                  if x is not None else 'no existe')
         x = sala.op('esfera_imagen')
         if x is not None:
             print('         esfera_imagen: crop left %s right %s (unidades %s)'
@@ -1482,27 +1687,54 @@ diagnostico_esfera()
 # AUTOPRUEBA
 # -----------------------------------------------------------------------------
 
+class PruebaSala(object):
+    """v49 (M4): la autoprueba de la sala, sola (sin el motor de FASE1, que esta en otro
+    proyecto): las comprobaciones y el mismo bloque AUTOPRUEBA que las fases."""
+
+    def __init__(self):
+        self.checks = []
+
+    def check(self, label, cond, detail=''):
+        self.checks.append((bool(cond), label, detail))
+
+    def finish(self):
+        print('AUTOPRUEBA')
+        print('-' * 66)
+        good = True
+        for passed, label, detail in self.checks:
+            good = good and passed
+            print('  %-6s %s%s' % ('OK' if passed else 'FALLO', label, ('   (' + detail + ')') if detail else ''))
+        print('-' * 66)
+        print('  AUTOPRUEBA %s' % ('OK' if good else 'FALLIDA: pegame este bloque'))
+        print('-' * 66)
+        return good
+
+
+def run_test_sala(fn):
+    t = PruebaSala()
+    try:
+        fn(t)
+    except Exception as e:
+        import traceback
+        t.check('la prueba se ejecuto entera', False, '%s' % e)
+        traceback.print_exc()
+    return t.finish()
+
+
 def prueba(t):
     guarda = {}
     for o, nm in ((sala, 'Personas'), (sala, 'Ruidopublico'), (sala, 'Volumendrone'), (sala, 'Modoluz'),
                   (sala, 'Hzprueba'), (sala, 'Activa'), (sala, 'Vista'), (sala, 'Bruma'), (sala, 'Demo'),
-                  (sala, 'Monigotes'), (sala, 'Arcoquietud'), (sala, 'Capitulo'), (sala, 'Guion'),
-                  (sala, 'Alimentar'), (fase1, 'Fuentemic'), (fase1, 'Chopmic')):
+                  (sala, 'Monigotes'), (sala, 'Arcoquietud'), (sala, 'Capitulo'), (sala, 'Luzcasa'),
+                  (sala, 'Alimentar')):
         try:
             guarda[(o, nm)] = getattr(o.par, nm).eval()
         except Exception:
             pass
     t0 = sm._SALA['t0']
-    import copy
-    # v27: el estado de sala del motor de FASE1 (personas, densidad y los contadores del sorteo
-    # de la presencia), como estaba: la prueba mueve gente y juega la demo, y el sorteo de lo
-    # que venga despues no debe depender de ella
-    sala1 = copy.deepcopy(dict(t.m._SALA))
     try:
-        _prueba(t, t.m)
+        _prueba(t)
     finally:
-        t.m._SALA.clear()
-        t.m._SALA.update(sala1)
         for (o, nm), v in guarda.items():
             try:
                 getattr(o.par, nm).val = v
@@ -1510,10 +1742,9 @@ def prueba(t):
                 pass
         sm._SALA.update(t0=t0, forzar=False, audio=None)
         sm._PLANES.clear()
-        t.m.mic_reset()
 
 
-def _prueba(t, m):
+def _prueba(t):
     sala.par.Activa = True
     sala.par.Demo = 'paseo'
     c = sm.cfg()
@@ -1574,33 +1805,27 @@ def _prueba(t, m):
             r1['p3'] is None and r1['entradas'] and all(s_[2] == (0.0, hz) for s_ in r1['entradas']),
             '%d entradas' % len(r1['entradas']))
 
-    # 3. lo que oye el microfono
+    # 3. lo que oye el microfono (v49: el sonido en la sala; si FASE1 cuenta un onset con el, sin
+    # onsets con el drone, lo prueba la fase 45 con este mismo sala_comun y su motor)
     import numpy as np
     sala.par.Volumendrone = 0.5
     c = sm.cfg()
     R, n = sm.RATE, 735
 
-    def flujos(evs, bloques=60, desde=0.0):
-        m.mic_reset()
-        W = m.new_world()
-        cm = m.cfg()
-        fl, ons = [], 0
+    def picos(evs, bloques=60, desde=0.0):
+        out = []
         for k in range(bloques):
             ta = desde + k * n / float(R)
             x = sm.bloque_audio(c, eq, ta, n, R, [e for e in evs if ta - 0.5 <= e[0] < ta + n / float(R)])
-            r = m.mic_bloque(W, cm, x, R, 1000.0 + ta)
-            fl.append(r['flujo'])
-            ons += 1 if r['onset'] else 0
-        return fl, ons
-    _, solo_drone = flujos([], bloques=300)
+            out.append(float(np.max(np.abs(x))) if len(x) else 0.0)
+        return out
     cerca = (mic[0] + 0.5, sm.BOCA, mic[2])
     lejos_p = (-hx + 0.8, sm.BOCA, -hz + 1.8)          # al otro lado, junto a la esfera
-    fc, oc = flujos([(0.5, 'palmada', cerca, 1)])
-    fl_, ol = flujos([(0.5, 'palmada', lejos_p, 1)])
-    t.check('el drone de los altavoces y el sub (5 s) no da onsets', solo_drone == 0)
-    t.check('una palmada junto al micro da un onset y llega con mas flujo que una al otro lado de la sala',
-            oc == 1 and max(fc) > max(fl_), '%.2f cerca, %.2f lejos (%.1f m)'
-            % (max(fc), max(fl_), sm.distancia(lejos_p, mic)))
+    p0, pc, pl = picos([]), picos([(0.5, 'palmada', cerca, 1)]), picos([(0.5, 'palmada', lejos_p, 1)])
+    t.check('v49: una palmada junto al micro llega mas fuerte que una al otro lado de la sala, y las dos por '
+            'encima del drone solo', max(pc) > max(pl) > max(p0) > 0.0,
+            'pico %.3f cerca, %.3f lejos (%.1f m), %.3f el drone' % (max(pc), max(pl), sm.distancia(lejos_p, mic),
+                                                                   max(p0)))
     d = sm.distancia(cerca, mic)
     x = sm.bloque_audio(dict(c, volumen_drone=0.0), eq, 0.0, 4410, R, [(0.0, 'palmada', cerca, 1)])
     llega = int(np.argmax(np.abs(x) > 1e-4))
@@ -1629,10 +1854,14 @@ def _prueba(t, m):
     t.check('render_cenital (320 x 288) y profundidad, para la fase 22',
             sala.op('render_cenital') is not None and sala.op('profundidad') is not None)
     t.check('la esfera lleva la imagen de FASE1', bool(imagen))
-    t.check('v3: el render de FASE1 sale por out_render y SALA lo coge con imagen_fase1, sin cables entre redes',
-            fase1.op('out_render') is not None and bool(fase1.op('out_render').inputs)
-            and sala.op('imagen_fase1') is not None and bool(sala.op('esfera_mini').inputs)
-            and sala.op('esfera_mini').inputs[0] == sala.op('imagen_fase1'))
+    sp_ = sala.op('spout_fase1')
+    t.check('v49 (M5): la imagen de FASE1 llega solo por Spout: spout_fase1 a la esfera (esfera_imagen), a la '
+            'miniatura (esfera_mini) y a la pantalla (mat_pantalla); sin imagen_fase1 ni imagen_local',
+            sp_ is not None and all(sala.op(n_) is not None and sala.op(n_).inputs and sala.op(n_).inputs[0] == sp_
+                                    for n_ in ('esfera_imagen', 'esfera_mini'))
+            and sala.op('imagen_fase1') is None and sala.op('imagen_local') is None
+            and str(getattr(getattr(sala.op('mat_pantalla'), 'par', None), 'sampler0top', None) and
+                    sala.op('mat_pantalla').par.sampler0top.val) == 'spout_fase1')
 
     # 5b. v2: estar en la sala
     faltan = [nm for nm in ('salida_sala', 'monitor_sala', 'con_plano', 'render_plano', 'esfera_mini',
@@ -1835,133 +2064,53 @@ def _prueba(t, m):
     t.check('el rotulo del monitor: la sala, la luz y la vista',
             'SALA' in sm.texto_monitor() and 'LUZ' in sm.texto_monitor() and 'visitante' in sm.texto_monitor())
 
-    # 6. FASE1 oye el microfono virtual
-    if conectado:
-        W = m.world()
-        m.mic_reset()
-        sala.par.Personas = 0
-        fase1.par.Fuentemic = 'chop'
-        fase1.par.Chopmic = audio.path
-        # v14: el reloj de la prueba va 500 s por delante. La hora del ultimo onset
-        # se guarda y se pone muy atras (un onset 'futuro' de otra prueba, o de antes
-        # de reabrir el proyecto, bloqueaba la palmada por el refractario) y al acabar
-        # se devuelve (si no, FASE1 se quedaba sorda hasta que el reloj real llegaba).
-        t_onset = W['mic'].get('t', 0.0)
-        W['mic']['t'] = -1e9
-        # v23: palmadas que seguian en la cola (Palmada pulsado, o de otra prueba) entraban
-        # todas en el primer bloque de calentamiento: el bloque de antes ya llevaba golpes
-        # (pico 1,33) y la palmada de la prueba casi no subia el flujo (0,10). Cola vacia.
-        cola = len(sm._SALA['manuales'])
-        sm._SALA['manuales'] = []
-        try:
-            sm._SALA['forzar'] = True
-            for _ in range(3):
-                sm._SALA['forzar'] = True
-                m.mic_tick(W, m.cfg(), absTime.seconds + 500.0)
-            antes = W['mic']['n']
-            pico_antes = float(np.max(np.abs(sm._SALA['audio']))) if sm._SALA['audio'] is not None else -1.0
-            sm.palmada((mic[0] + 0.5, sm.BOCA, mic[2]))
-            m.mic_tick(W, m.cfg(), absTime.seconds + 500.5)
-            # v22: si falla, de donde se pierde la palmada: el bloque de la sala (sm._SALA['audio']),
-            # lo que saca el CHOP audio_mic y lo que FASE1 lee de el (Fuentemic, Chopmic)
-            xa = sm._SALA['audio']
-            try:
-                xc = audio.numpyArray()
-                chop_txt = '%d canal(es) x %d muestras, pico %.3f, time slice %s' % (
-                    xc.shape[0], xc.shape[-1], float(np.max(np.abs(xc))) if xc.size else 0.0,
-                    getattr(audio, 'isTimeSlice', '?'))
-            except Exception as e:
-                chop_txt = 'no pude leerlo (%s)' % e
-            cm = m.cfg()
-            t.check('Palmada: FASE1 la oye por audio_mic y cuenta un onset', W['mic']['n'] == antes + 1,
-                    'onsets %d -> %d, flujo %.2f (umbral %.2f) | bloque de la sala: %s muestras, pico %.3f '
-                    '(antes %.3f), palmadas pendientes %d, en la cola al empezar %d | audio_mic: %s | FASE1: Fuentemic %s, Chopmic %s, '
-                    'Canalmic %s'
-                    % (antes, W['mic']['n'], W['mic'].get('flujo', 0.0), cm['umbral_onset'],
-                       len(xa) if xa is not None else 0, float(np.max(np.abs(xa))) if xa is not None else -1.0,
-                       pico_antes, sum(1 for q in sm._SALA['manuales'] if q[0] is None), cola, chop_txt,
-                       cm.get('fuente_mic'), cm.get('chop_mic'), cm.get('canal_mic')))
-        finally:
-            W['mic']['t'] = t_onset
-    t.check('leyenda SALA', sm.legend().startswith('SALA') and 'personas' in sm.legend())
-    prueba_monigotes(t, m, eq)
-    prueba_alimentar(t, m)
-    prueba_genozilla(t, m)
-    prueba_demos(t, m)
-
-
-def prueba_alimentar(t, m):
-    """v27: el publico de cualquier demo, en FASE1 y marcado en el globo; al apagar
-    Alimentar, FASE1 como estaba."""
-    F = sm.Fase1(fase1)
-    tb = fase1.op('sala_personas')
-    if tb is None or F.par('Fuente') is None:
-        info('v27: sin la sala simulada de FASE1 (fase 22): no pruebo Alimentar')
-        return
-    sm.alimentar_sale(F)
-    pars = ('Fuente', 'Modojuego', 'Marcapublico', 'Marcajugador')
-    antes = dict((nm, F.par(nm)) for nm in pars if F.par(nm) is not None)
-    fuente0, tabla0 = F.par('Fuente'), sm._tabla_de(tb)
+    # 6. v49: la Palmada sale por audio_mic, el bloque siguiente (audio_enlace la manda a FASE1; que
+    # FASE1 la oye lo prueban la fase 44 y pruebas/probar_enlace.py)
+    sala.par.Personas = 0
+    sala.par.Modoluz = sala.par.Modoluz.menuNames[0]        # sin clics del estrobo
+    cola = len(sm._SALA['manuales'])
+    sm._SALA['manuales'] = []
     try:
-        F.poner('Fuente', 'camara')
-        fuente0 = F.par('Fuente')
-        for nm in ('Modojuego',):
-            F.poner(nm, False)
-        for nm in ('Marcapublico', 'Marcajugador'):
-            F.poner(nm, True)
-        sala.par.Demo = 'llena'
-        sala.par.Personas = 10
-        sala.par.Activa = True
-        sala.par.Alimentar = True
-        c = sm.cfg()
-        ev = sm.evitar_de(sm.equipos())
-
-        def alimenta(cc):               # v30: la gente de la sala llena (sm.ensayo), sin el director
-            sm._GZ['activo'] = False
-            d_ = sm.personas(cc, 40.0, ev)
-            return d_, sm.alimentar_tick(cc, F, 40.0)
-        dentro, si = sm.ensayo(c, 'llena', 40.0, alimenta)
-        filas = sm._tabla_de(tb)[1:]
-        t.check('v27: Alimentar: en la demo llena, FASE1 pasa a Fuente = simulada y la tabla sala_personas '
-                'lleva a cada persona de la sala',
-                si and F.par('Fuente') == 'simulada' and len(filas) == len(dentro) > 0,
-                'Fuente %s, %d filas, %d personas' % (F.par('Fuente'), len(filas), len(dentro)))
-        import copy
-        W = copy.deepcopy(m.world())        # una copia: la prueba no toca el mundo de FASE1
-        c1 = m.cfg()
-        now = absTime.seconds + 900.0
-        for k in range(int(m.CAM_FPS * 3)):
-            m.personas_tick(W, c1, now + k / float(m.CAM_FPS), m.sala_sim_imagen(c1, m.sala_personas()))
-        gente = [p for p in m.personas_en_sala() if p.get('casilla') is not None]
-        celdas = set(m.celda_de_casilla(W, c1, p['casilla']) for p in gente)
-        marcas = m.build_instances(W, c1, now + 3.0).get('marcas', [])
-        t.check('v27: sin Modojuego, FASE1 marca en el globo la celda de cada persona (un anillo por celda)',
-                bool(gente) and len(marcas) == m.MARCA_SEGMENTOS * len(celdas),
-                '%d personas en %d celdas, %d piezas de marca' % (len(gente), len(celdas), len(marcas)))
-        sala.par.Alimentar = False
-        no = sm.alimentar_tick(sm.cfg(), F, 41.0)
-        t.check('v27: Alimentar apagado: FASE1 vuelve a su Fuente y a su tabla de antes',
-                not no and F.par('Fuente') == fuente0 and sm._tabla_de(tb) == tabla0 and sm._pub_guardado() is None,
-                'Fuente %s' % F.par('Fuente'))
+        for _ in range(3):
+            sm._SALA['forzar'] = True
+            audio.cook(force=True)
+        xa0 = sm._SALA['audio']
+        pico_antes = float(np.max(np.abs(xa0))) if xa0 is not None and len(xa0) else -1.0
+        n0 = sm._SALA.get('n_bloque', 0)
+        sm.palmada((mic[0] + 0.5, sm.BOCA, mic[2]))
+        audio.cook(force=True)
+        xa = sm._SALA['audio']
+        pico = float(np.max(np.abs(xa))) if xa is not None and len(xa) else -1.0
+        try:
+            nombres = [ch.name for ch in audio.chans()]
+        except Exception:
+            nombres = []
+        k_ = sm.contrato()
+        to_ = sala.op('audio_enlace')
+        t.check('v49: Palmada: el bloque siguiente de audio_mic la lleva (canales %s y %s) y audio_enlace (Touch '
+                'Out) lo manda a FASE1' % (k_.CANAL_AUDIO, k_.CANAL_BLOQUE),
+                pico > 2.0 * max(pico_antes, 1e-6) and sm._SALA.get('n_bloque', 0) == n0 + 1
+                and nombres[:2] == [k_.CANAL_AUDIO, k_.CANAL_BLOQUE]
+                and to_ is not None and bool(to_.inputs) and to_.inputs[0] == audio,
+                'pico %.3f (antes %.3f), bloque %d -> %d, canales %s, en la cola al empezar %d'
+                % (pico, pico_antes, n0, sm._SALA.get('n_bloque', 0), nombres, cola))
     finally:
-        sm.alimentar_sale(F)
-        for nm, v in antes.items():
-            F.poner(nm, v)
-        tb.clear()
-        for f in tabla0:
-            tb.appendRow(f)
-        m.sala_reset(cuentas=False)
+        sm._SALA['manuales'] = []
+    t.check('leyenda SALA', sm.legend().startswith('SALA') and 'personas' in sm.legend())
+    prueba_monigotes(t, eq)
+    prueba_enlace(t)                            # v46
+    prueba_espejo(t)                            # v48 (M3): las demos de FASE1, dibujadas aqui
 
 
-def prueba_monigotes(t, m, eq):
+def prueba_monigotes(t, eq):
     """v24: los monigotes, vistos por la camara cenital como los troncos (v30: con la gente
     del paseo, sm.ensayo)."""
     sala.par.Demo = 'paseo'
     sala.par.Monigotes = True
-    sm.ensayo(sm.cfg(), 'paseo', 82.0, lambda cc: _prueba_monigotes(t, m, eq, cc))
+    sm.ensayo(sm.cfg(), 'paseo', 82.0, lambda cc: _prueba_monigotes(t, eq, cc))
 
 
-def _prueba_monigotes(t, m, eq, c):
+def _prueba_monigotes(t, eq, c):
     import numpy as np
     ev = sm.evitar_de(eq)
     quietos, peor_h, fuera, sexo = 0, 0.0, 0, True
@@ -1986,40 +2135,9 @@ def _prueba_monigotes(t, m, eq, c):
             '(0,42 x 0,26 m, girado como ella); hombre las personas pares, mujer (vestido) las impares',
             quietos > 0 and peor_h <= 0.03 and fuera == 0 and sexo,
             '%d personas quietas, %.1f cm de diferencia como mucho, %d pixeles fuera' % (quietos, 100 * peor_h, fuera))
-    c1 = m.cfg()
-    x0, z0 = sm.de_suelo(c1, 0.0, 0.0)
-    bien, cuentas = True, []
-    for k in range(20):
-        tt = 6.0 + 3.6 * k
-        dentro, lejos = [], 0
-        for i, x, z, h, _ in sm.personas(c, tt, ev):
-            xf, yf = sm.a_suelo(c1, x, z)
-            if 0.0 <= xf <= c1['ancho_sala'] and 0.0 <= yf <= c1['fondo_sala']:
-                dentro.append((xf, yf))
-            elif -0.15 <= xf <= c1['ancho_sala'] + 0.15 and -0.15 <= yf <= c1['fondo_sala'] + 0.15:
-                lejos += 1              # en el borde: se le ve la cabeza o no
-        # dos cabezas a menos de Separacioncabezas cuentan como una (fase 24)
-        grupos = []
-        for q in dentro:
-            cerca = [g for g in grupos if any(math.hypot(q[0] - p_[0], q[1] - p_[1]) < c1['sep_cabezas'] for p_ in g)]
-            for g in cerca:
-                grupos.remove(g)
-            grupos.append(sum(cerca, []) + [q])
-        dentro = len(dentro)
-        juntos = dentro - len(grupos)
-        cuenta = []
-        for mon in (True, False):
-            sm._PIEZAS['clave'] = None
-            pz = sm.piezas_personas(dict(c, monigotes=mon), eq, tt, t_arco=0)
-            img = sm.alturas_planta(np, pz, x0, z0, c1['ancho_sala'], c1['fondo_sala'], px=0.02)
-            cuenta.append(len(m.detectar_cabezas(img, c1)))
-        bien = bien and dentro - juntos <= cuenta[0] <= dentro + lejos
-        cuentas.append((dentro, cuenta[0], cuenta[1]))
-    sm._PIEZAS['clave'] = None
-    t.check('v24: la fase 24 cuenta cada monigote una vez en la imagen de la camara cenital (paseo, 8 personas; '
-            'el tronco plano, de 0,42 m, salia dos veces)', bien,
-            'personas en el suelo cubierto / monigotes contados / troncos contados: %s'
-            % ' '.join('%d/%d/%d' % q for q in cuentas[:8]))
+    # v49 (M4): FASE1 ya no mira la camara cenital de la sala: la gente le llega por P (x, z y altura)
+    # y su fase 24 la cuenta en su propia imagen. Sin el motor de FASE1 aqui, fuera la prueba de
+    # que la fase 24 cuenta cada monigote una vez en la imagen de render_cenital
     andando, parados = [], []
     for k in range(200):
         tt = 3.0 + 0.35 * k
@@ -2054,36 +2172,6 @@ def _prueba_monigotes(t, m, eq, c):
             '%d piezas de arco a los 50 s del paseo' % len(con['arcos']))
 
 
-def prueba_genozilla(t, m):
-    """v24: la demo GENoZilla en tiempo simulado, capitulo a capitulo; al acabar, FASE1
-    como estaba."""
-    import copy
-    caps = sm.CAPITULOS
-    t.check('v24: GENoZilla: 13 capitulos (unos 3 min 50 s); en los de las armas, solo la suya',
-            len(caps) == 13 and 220.0 <= sum(cp['dur'] for cp in caps) <= 240.0
-            and all([a for a in sm.ARMAS if caps[k]['pars'].get(a)] == [sm.ARMAS[k - 7]] for k in range(7, 12))
-            and not any(caps[k]['pars'].get(a) for k in list(range(7)) + [12] for a in sm.ARMAS),
-            '%.0f s' % sum(cp['dur'] for cp in caps))
-    sala.par.Demo = 'genozilla'
-    sala.par.Guion = True
-    motor_ = fase1.op('motor')
-    # v27: la demo juega sobre el mundo de FASE1; si esta casi vacio (un proyecto recien
-    # montado), uno compuesto para la prueba. v33: la demo ya no entierra conchas para sus
-    # zanjas (espera a que el mundo las tenga): la prueba deja que el mundo evolucione hasta
-    # tenerlas (evolucionar). Al acabar, FASE1 vuelve a su mundo.
-    Worig = copy.deepcopy(motor_.fetch('W', None))
-    cambiado = False
-    try:
-        cambiado = componer_mundo(m)
-        cambiado = evolucionar(m, 14) > 0 or cambiado
-        _prueba_genozilla(t, m, copy, caps, motor_)
-    finally:
-        if cambiado:
-            motor_.store('W', Worig)
-            for k_ in ('inst', 'tiles', 'frame'):
-                m._CACHE[k_] = None
-
-
 def prueba_pantalla(t, c, eq, hx, hz):
     """v34: la pantalla proyectada (v40: en el centro de la pared del fondo), entera en la vista entrada."""
     r = sm.pantalla_rect(c)
@@ -2099,7 +2187,7 @@ def prueba_pantalla(t, c, eq, hx, hz):
     mat = sala.op('mat_pantalla')
     tops = [str(getattr(mat.par, 'sampler0top', '')).split('/')[-1]] if mat is not None else []
     t.check('v40: la pantalla lleva el render entero de FASE1 (mat_pantalla, un GLSL MAT que saca la coordenada '
-            'de la imagen de la posicion del punto: sImagen -> imagen_fase1; el lienzo, 4 puntos sin uv) y se '
+            'de la imagen de la posicion del punto: sImagen -> spout_fase1; el lienzo, 4 puntos sin uv) y se '
             'coloca y escala sola (sala_motor.pantalla)',
             pan is not None and mat is not None and mat.OPType == 'glslMAT'
             and str(mat.par.sampler0name.eval()) == 'sImagen' and 'P.xy + 0.5' in sala.op('pantalla_vertex').text
@@ -2136,260 +2224,271 @@ def prueba_pantalla(t, c, eq, hx, hz):
             not peana(c) and len(peana(dict(c, soporte=1))) == 1 and sm.obra(dict(c, soporte=1), eq) == e_['pos'])
 
 
-def evolucionar(m, conchas):
-    """v33: el mundo de FASE1 como si hubiera evolucionado hasta tener al menos 'conchas'
-    losetas debajo de cada celda (lo que harian sus ciclos con el tiempo), con la misma
-    superficie (_demo_conchas del motor). Solo para la autoprueba (que luego devuelve el
-    mundo). Devuelve las conchas enterradas."""
-    W = m.world()
-    n = m._demo_conchas(W, dict(m.cfg(), presencia_activa=False), W.get('t') or 0.0, conchas, range(m.N))
-    if n:
-        for k_ in ('inst', 'tiles', 'frame'):
-            m._CACHE[k_] = None
-    return n
+class _Salida(object):
+    """v48: hace de osc_enlace_out en la autoprueba: guarda las ordenes K (no van a FASE1)."""
+
+    def __init__(self):
+        self.msgs = []
+
+    def sendOSC(self, direccion, args):
+        self.msgs.append((direccion, list(args)))
 
 
-def evoluciona(F, demo, k, que):
-    """v33: para simular_demo, que juega sin el giro del planeta ni sus ciclos: un caso que
-    espera ve evolucionar la copia del mundo de la autoprueba como la veria en la sala
-    (conchas nuevas debajo; celdas vacias que el giro trae bajo la sala)."""
-    m = F.m
-    if 'conchas' in que:
-        evolucionar(m, len(m.world()['shells']) + 6)
-        return
-    W, c1 = F.W(), F.cfg()
-    cols, filas = m.rejilla_sala(c1)
-    centro = m.celda_de_casilla(W, c1, m.demo_casilla(c1, 6.0, 4.0))
-    lejos = m.celda_de_casilla(W, c1, m.demo_casilla(c1, 1.0, 7.0))
-    celdas = [x for x in [centro, lejos] + list(m.NEIGH[centro] if centro is not None else ()) if x is not None]
-    m._demo_despejar(W, dict(c1, presencia_activa=False), celdas)
-    for k_ in ('inst', 'tiles', 'frame'):
-        m._CACHE[k_] = None
+def prueba_espejo(t):
+    """v48 (M3): la demo la juega FASE1. Con un estado y la gente de E de mentira (por
+    sm.recibir, el camino de osc_enlace_cb), la sala dibuja a cada persona donde la tiene
+    el director, con su titulo, su rotulo y su cabecera; se pone en vista de demo y al
+    acabar vuelve; sin E en SIN_ENLACE s, la gente se va. Y las ordenes K (con una salida
+    de mentira: no van a FASE1)."""
+    k = sm.contrato()
+    c0 = sm.cfg()
+    ev = sm.evitar_de(sm.equipos_o_defecto(c0))
+    hasta = 20.0
 
-
-def componer_mundo(m, minimo=12):
-    """v27: si el mundo de FASE1 tiene menos de 'minimo' celdas ocupadas, siembra una de
-    cada tres (ocupacion 1 a 6, las dos especies). Devuelve si lo hizo."""
-    W = m.world()
-    if m.occupied(W) >= minimo:
-        return False
-    c = dict(m.cfg(), presencia_activa=False)
-    now = W.get('t') or 0.0
-    for i in range(0, m.N, 3):
-        for _ in range(1 + (i // 3) % 6):
-            m.subir_escalon(W, c, m.GEO if i % 2 else m.ARQ, i, 100, now)
-    W['dirty'] = True
-    return True
-
-
-def _prueba_genozilla(t, m, copy, caps, motor_):
-    W0 = copy.deepcopy(motor_.fetch('W', None))
-    antes = dict((nm, getattr(fase1.par, nm).eval()) for nm in sm.ARMAS + ('Fuente', 'Modojuego', 'Tfila',
-                                                                          'Barsperturn'))
-    vista0 = str(sala.par.Vista.eval())
-    F = sm.Fase1(fase1)
-    res = sm.simular_demo(sm.cfg(), F, evoluciona=evoluciona)
-    for k, bien, que in res:
-        t.check('v24: GENoZilla %d %s: %s' % (k, caps[k]['nombre'], COMPRUEBA[k]), bien, que)
-    t.check('v24: GENoZilla: se juegan los 13 capitulos', len(res) == 13, '%d' % len(res))
-    cons = list(sm._GZ.get('conservas') or [])
-    t.check('v27: cada capitulo empieza en el mundo de FASE1: sus celdas ocupadas (menos las que despeja) '
-            'siguen con su ocupacion o mas',
-            len(cons) == 13 and all(n > 0 and si >= 0.8 * n for _, si, n in cons),
-            ' '.join('%d:%d/%d' % x for x in cons))
-    W1 = motor_.fetch('W', None)
-    despues = dict((nm, getattr(fase1.par, nm).eval()) for nm in antes)
-    tb = fase1.op('escenas')
-    hueco = [r for r in range(tb.numRows) if tb[r, 0].val == sm.GZ_HUECO] if tb is not None else []
-    t.check('v24: al salir de la demo FASE1 queda como estaba: el mismo mundo (Guardarescena / Cargarescena en '
-            'antes_demo), las armas, Fuente, Modojuego, Tfila y el giro; y la Vista de la sala',
-            W1 == W0 and despues == antes and not hueco and str(sala.par.Vista.eval()) == vista0
-            and sm._guardado() is None,
-            '' if despues == antes else 'antes %s, despues %s' % (antes, despues))
-    g = dict(sm._GZ)
+    def director(cc):                   # el director de FASE1, aqui (sala_comun), sin FASE1
+        d = sm.estado_e(cc, hasta, None)
+        d.update(elegida='paseo', capitulo=sm.CAP_NOMBRES[0], mic=dict(n=7, flujo=0.2))
+        gente = dict((i, sm.tramos_a_e(sm._GZ['tramos'].get(i))) for i in range(sm.n_personas(cc)))
+        return d, gente, sm.personas(cc, hasta, ev)
+    d, gente, quiero = sm.ensayo(c0, 'paseo', hasta, director)
+    pagina = ('Vista', 'Arcoquietud', 'Modoluz', 'Luzcasa')
+    antes = dict((nm, getattr(sala.par, nm).eval()) for nm in pagina)
+    sala.par.Luzcasa = 0.06
+    sala.par.Vista = 'visitante'
+    antes2 = dict((nm, getattr(sala.par, nm).eval()) for nm in pagina)
+    sm.espejo_reiniciar()
     try:
-        sm._GZ.update(activo=True, cap=5, demo='genozilla', t_titulo=100.0, t0=100.0 + sm.TITULO)
-        alfas = [sm.alfa_titulo(100.0 + u) for u in (0.1, 1.0, 2.6, 3.0)]
-        rot = sm.rotulo_texto(100.0 + sm.TITULO + 3.5, F)
-        ante = sm.titulo_texto('ante')
+        sm.recibir(k.DIR_E, k.e_estado_args(d))
+        for i, lista in sorted(gente.items()):
+            sm.recibir(k.DIR_E, k.e_gente_args('paseo', i, lista))
+        cs = sm.cfg()
+        veo = sm.personas(cs, sm.ahora(), ev)
+        cerca = len(quiero) == len(veo) > 0 and all(
+            a[0] == b[0] and abs(a[1] - b[1]) < 1e-3 and abs(a[2] - b[2]) < 1e-3 for a, b in zip(quiero, veo))
+        textos = (sm.titulo_texto('ante'), sm.titulo_texto('nombre'), sm.rotulo_demo(), sm.cabecera_texto(),
+                  sm.legend_demo())
+        t.check('v48: con E (estado y gente), la sala dibuja a cada persona donde la tiene el director de FASE1 '
+                '(en su reloj) y la demo es la de FASE1',
+                cerca and demo_de(cs) == 'paseo' and sm._GZ.get('activo') and sm._ESPEJO['n_e'] == 1 + len(gente),
+                '%d personas; director %s, sala %s' % (len(quiero), quiero[:2], veo[:2]))
+        t.check('v48: el titulo, el rotulo, la cabecera y la leyenda son los que escribe FASE1 (E); la linea MICRO '
+                'del monitor, la de FASE1',
+                textos == (d.get('ante') or '', d.get('nombre') or '', d.get('rotulo') or '', d.get('cabecera') or '',
+                           d.get('legend') or 'DEMO  -')
+                and abs(sm.titulo_alfa() - sm.alfa_titulo(sm.ahora())) < 1e-9 and 'paseo' in str(sala.par.Demo.eval())
+                and (sm._ESPEJO['estado'] or {}).get('mic', {}).get('n') == 7,
+                ' | '.join(str(x) for x in textos).replace(chr(10), ' / '))
+        vista_demo = dict((nm, getattr(sala.par, nm).eval()) for nm in pagina)
+        t.check('v48: con una demo de FASE1, la pagina Sala en vista de demo (Vista juego, Arcoquietud, Modoluz '
+                'apagado, Luzcasa 0,35 o mas)',
+                vista_demo['Vista'] == 'juego' and bool(vista_demo['Arcoquietud']) and vista_demo['Modoluz'] == 'apagado'
+                and float(vista_demo['Luzcasa']) >= 0.35, '%s' % vista_demo)
+        sala.par.Vista = 'juego'
+        t.check('v45: Vista = juego: la sala desde la entrada, sola (sin la imagen de FASE1 a la derecha), con el '
+                'titulo y el rotulo encima del monitor',
+                sm.vista('fov') == 80.0 and sm.ojos(sm.cfg())[0][2] > 0.0
+                and all(sala.op(n_) is not None for n_ in ('titulo_demo', 'rotulo_demo', 'con_titulo', 'con_rotulo_demo'))
+                and all(sala.op(n_) is None for n_ in ('juego_lado', 'monitor_base', 'juego_fase1'))
+                and sala.op('monitor_sala').inputs and sala.op('monitor_sala').inputs[0] == sala.op('con_titulo'))
+        # v31: las entradas de con_titulo y de con_cabecera, por nombre (lo que haya en cada una)
+        cadena = [entrada(sala.op('con_titulo'), 0), entrada(sala.op('con_titulo'), 1),
+                  entrada(sala.op('con_cabecera'), 0), entrada(sala.op('con_cabecera'), 1)]
+        t.check('v30: el titulo de cada caso y la cabecera arriba a la derecha (cabecera_demo), encadenados',
+                sala.op('cabecera_demo') is not None
+                and cadena == ['titulo_fundido', 'con_cabecera', 'cabecera_fundido', 'con_rotulo_demo'],
+                'con_titulo <- %s' % ' / '.join(cadena))
+        sm.recibir(k.DIR_E, k.e_estado_args(dict(ahora=hasta + 1.0, activo=False, demo=None, personas=18, tfila=4.0,
+                                                 elegida='vacia', capitulo=sm.CAP_NOMBRES[0], mic={})))
+        despues = dict((nm, getattr(sala.par, nm).eval()) for nm in pagina)
+        t.check('v48: sin demo en FASE1 (E), la pagina Sala vuelve a como estaba, nadie en la sala y la Demo de la '
+                'sala dice vacia',
+                despues == antes2 and not sm._GZ.get('activo') and not sm.personas(sm.cfg(), sm.ahora(), ev)
+                and str(sala.par.Demo.eval()) == 'vacia', '%s' % despues)
+        sm.recibir(k.DIR_E, k.e_estado_args(d))
+        sm._ESPEJO['t_e'] = absTime.seconds - k.SIN_ENLACE - 0.5
+        sm.demo_tick()
+        t.check('v48: sin E de FASE1 en %g s, la gente de la demo se va y la pagina Sala vuelve' % k.SIN_ENLACE,
+                not sm._GZ.get('activo') and dict((nm, getattr(sala.par, nm).eval()) for nm in pagina) == antes2)
+        prueba_ordenes(t, k)
     finally:
-        sm._GZ.clear()
-        sm._GZ.update(g)
-    t.check('v24: el titulo de cada capitulo: 2,8 s con fundido de entrada y de salida, y su antetitulo',
-            0.0 < alfas[0] < 0.5 and alfas[1] == 1.0 and 0.0 < alfas[2] < 1.0 and alfas[3] == 0.0
-            and ante == 'FORMA DE JUGAR 5 / 11', '%s  %s' % (['%.2f' % a for a in alfas], ante))
-    t.check('v24: el rotulo explica lo que pasa, con los tiempos de FASE1 (Tfila)',
-            ('%g segundos' % fase1.par.Tfila.eval()) in rot, rot)
-    sala.par.Vista = 'juego'
-    t.check('v45: Vista = juego: la sala desde la entrada, sola (sin la imagen de FASE1 a la derecha), con el '
-            'titulo y el rotulo encima del monitor',
-            sm.vista('fov') == 80.0 and sm.ojos(sm.cfg())[0][2] > 0.0
-            and all(sala.op(n_) is not None for n_ in ('titulo_demo', 'rotulo_demo', 'con_titulo', 'con_rotulo_demo'))
-            and all(sala.op(n_) is None for n_ in ('juego_lado', 'monitor_base', 'juego_fase1'))
-            and sala.op('monitor_sala').inputs and sala.op('monitor_sala').inputs[0] == sala.op('con_titulo'))
+        sm._ESPEJO['salida'] = None
+        sm.espejo_reiniciar()
+        sm.sala_demo_tick()
+        for nm, v in antes.items():
+            getattr(sala.par, nm).val = v
 
 
-def prueba_demos(t, m):
-    """v30: las demos de secciones y casos en tiempo simulado, con FASE1 de verdad: cada
-    caso hace lo que cuenta su rotulo; al salir, FASE1 como estaba. Y la camara que sigue
-    a las celdas sin cambiar de altura."""
-    import copy
-    motor_ = fase1.op('motor')
-    Worig = copy.deepcopy(motor_.fetch('W', None))
-    cambiado = False
+def demo_de(c):
+    return sm.DEMOS[c['demo'] % len(sm.DEMOS)]
+
+
+def prueba_ordenes(t, k):
+    """v48: K: Demo, Capitulo y Siguientecap, ordenes a FASE1; y la geometria de la sala."""
+    sal = _Salida()
+    sm._ESPEJO['salida'] = sal
+    sm.espejo_reiniciar()
+    sala.par.Demo = 'vacia'
+    sala.par.Capitulo = sm.CAP_NOMBRES[0]
+    now = absTime.seconds
+    primero = sm.ordenes_tick(now)                  # al cargar: solo la geometria
+    sala.par.Demo = 'huella'
+    a = sm.ordenes_tick(now + 0.1)
+    sala.par.Capitulo = 'pisoton'
+    b = sm.ordenes_tick(now + 0.2)
+    sm.on_pulse('Siguientecap')
+    sala.par.Demo = 'vacia'
+    c_ = sm.ordenes_tick(now + 0.3)
+    nada = sm.ordenes_tick(now + 0.4)
+    otra = sm.ordenes_tick(now + 0.4 + sm.K_SALA_CADA)
+    leidas = [k.leer_k(x[1]) for x in sal.msgs]
+    geo = leidas[0][1] if leidas and leidas[0] and leidas[0][0] == 'sala' else {}
+    tb = sala.op('equipos')
+    t.check('v48: K: Demo, Capitulo y Siguientecap van a FASE1 como ordenes (demo, caso, siguiente, salir); la '
+            'geometria al cargar y cada %g s (Ancho, Fondo, Alto, Personas y la tabla equipos)' % sm.K_SALA_CADA,
+            [x[0] for x in leidas] == ['sala', 'demo', 'caso', 'siguiente', 'salir', 'sala']
+            and leidas[1][1] == 'huella' and leidas[2][1] == 'pisoton' and not nada and len(primero) == 1
+            and len(a) == 1 and len(b) == 1 and len(c_) == 1 and len(otra) == 1
+            and geo.get('ancho') == float(sala.par.Ancho.eval()) and geo.get('personas') == int(sala.par.Personas.eval())
+            and tb is not None and len(geo.get('equipos') or []) == tb.numRows - 1
+            and all(x[0] == k.DIR_K for x in sal.msgs),
+            '%s' % [(x[0], x[1] if x[0] != 'sala' else '...') for x in leidas if x])
+
+
+def prueba_enlace(t):
+    """v46 (M1): el enlace con FASE1 sin esperar a la red: el contrato, los operadores, un
+    latido de FASE1 de mentira por el mismo DAT de callbacks, la luz con canales DMX de
+    mentira (Modoluz = dmx) y los destellos del estrobo (su clic en el microfono)."""
+    k = sala.op('contrato_sala').module
+    ei, eo, sp = sala.op('osc_enlace_in'), sala.op('osc_enlace_out'), sala.op('spout_fase1')
+    di, pt = sala.op('dmx_in'), sala.op('dmx_patch')
+
+    def ev(o, n):
+        try:
+            return getattr(o.par, n).eval()
+        except Exception:
+            return None
+    t.check('v46: el enlace: osc_enlace_in en Puertosala con osc_enlace_cb, osc_enlace_out a Hostfase1:Puertofase1, '
+            'spout_fase1 (Spoutfase1; v49: directo a la esfera y a la pantalla), dmx_in (Art-Net, Universodmx) y '
+            'dmx_patch (la de la fase 23 con los aparatos de la sala)',
+            ei is not None and int(float(ev(ei, 'port'))) == int(sala.par.Puertosala.eval())
+            and nombre_op(ev(ei, 'callbacks')) == 'osc_enlace_cb'
+            and eo is not None and str(ev(eo, 'netaddress')) == str(sala.par.Hostfase1.eval())
+            and int(float(ev(eo, 'port'))) == int(sala.par.Puertofase1.eval())
+            and sp is not None and str(ev(sp, 'sendername')) == str(sala.par.Spoutfase1.eval())
+            and di is not None and str(ev(di, 'interface')) == 'artnet'
+            and int(float(ev(di, 'universe'))) == int(sala.par.Universodmx.eval())
+            and pt is not None and len(sm.dmx_patch()) == len(k.PATCH_DEFECTO),
+            'in %s out %s spout %s dmx %s patch %s' % (ei, eo, sp, di, pt))
+    # un latido de FASE1 de mentira, por osc_enlace_cb: la sala se da por enlazada
+    sm.enlace_reiniciar()
+    sin = sm.texto_enlace()
+    sala.op('osc_enlace_cb').module.onReceiveOSC(ei, 0, '', b'', absTime.seconds, k.DIR_H,
+                                                 k.latido('fase1', 3.0, 180, 60.0), None)
+    con = sm.texto_enlace()
+    vivo = sm.enlace_vivo()
+    sm.enlace_reiniciar()
+    t.check('v46: sin latido de FASE1, ENLACE sin enlace; con uno (por osc_enlace_cb), enlazada',
+            'sin enlace' in sin and vivo and 'enlazada con FASE1' in con, '%s | %s' % (sin, con))
+    # la luz por DMX: canales de mentira en cfg (los de la fase 23 de fabrica)
+    c = dict(sm.cfg(), modo_luz=sm.LUZ_DMX)
+    canales = [0] * 512
+    canales[0:4] = [128, 255, 158, 56]          # bano1: dimmer al 50 %, ambar
+    canales[16] = 255                           # el estrobo
+    c['dmx'] = (canales, tuple(tuple(f) for f in k.leer_patch(k.PATCH_DEFECTO)))
+    eq = sm.equipos()
+    f1 = next((e for e in eq if e['nombre'] == 'foco1'), None)
+    f2 = next((e for e in eq if e['nombre'] == 'foco2'), None)
+    est = next((e for e in eq if e['tipo'] == 'estrobo'), None)
+    l1 = sm.luz_de(c, f1, 5.0) if f1 else None
+    l2 = sm.luz_de(c, f2, 5.0) if f2 else None
+    le = sm.luz_de(c, est, 5.0) if est else None
+    t.check('v46: Modoluz = dmx: el foco1 con el color y el dimmer de sus canales (1-4), el foco2 apagado (sus '
+            'canales a 0) y el estrobo blanco con el 17',
+            l1 is not None and abs(l1[3] - 128 / 255.0) < 1e-6 and abs(l1[1] - 158 / 255.0) < 1e-6
+            and l2 is not None and l2[3] == 0.0 and le == (1.0, 1.0, 1.0, 1.0)
+            and sala.par.Modoluz.default == 'dmx', '%s %s %s' % (l1, l2, le))
+    c['dmx_destellos'] = (5.0, 5.4)
+    t.check('v46: los destellos que llegan por DMX hacen clic en el microfono y el publico reacciona (como mucho 1 s)',
+            sm.destellos(c, 4.9, 5.2) == [5.0] and sm.estrobo_activo(c, 6.0) and not sm.estrobo_activo(c, 6.5),
+            '%s' % (sm.destellos(c, 4.9, 5.2),))
+    prueba_p_a(t, k)
+
+
+def prueba_p_a(t, k):
+    """v47 (M2): lo que la sala manda a FASE1 sin esperar a la red: P (mandar_publico, lo
+    que saldria por osc_enlace_out) con la gente de la sala, cuando cambia y cada
+    LATIDO_CADA s, y activo 0; A (audio_mic con su numero de bloque, por audio_enlace)."""
+    mandados = []
+    p0 = dict((k_, sm._ENLACE[k_]) for k_ in ('p_clave', 't_p', 'n_p', 'p_n', 'eco_p'))
     try:
-        cambiado = componer_mundo(m)
-        _prueba_espera(t, m, motor_)            # v33: antes de evolucionar (con las conchas que haya)
-        cambiado = evolucionar(m, 6) > 0 or cambiado
-        _prueba_demos(t, m, copy, motor_)
+        sm._ENLACE.update(p_clave=None, t_p=None, eco_p=lambda d, a: mandados.append((d, list(a))))
+        sala.par.Demo = 'llena'
+        sala.par.Personas = 10
+        ev = sm.evitar_de(sm.equipos())
+
+        def manda(cc):
+            gente = sm.personas(cc, 40.0, ev)
+            now = absTime.seconds
+            a1 = sm.mandar_publico(cc, 40.0, ev, True, now)
+            a2 = sm.mandar_publico(cc, 40.0, ev, True, now + 0.1)                   # igual y pronto: no
+            a3 = sm.mandar_publico(cc, 40.0, ev, True, now + k.LATIDO_CADA + 0.01)  # igual, pero toca
+            a4 = sm.mandar_publico(cc, 40.0, ev, False, now + k.LATIDO_CADA + 0.02)
+            return gente, (a1, a2, a3, a4)
+        gente, (a1, a2, a3, a4) = sm.ensayo(sm.cfg(), 'llena', 40.0, manda)
+        p1 = k.leer_personas(a1) if a1 else None
+        p4 = k.leer_personas(a4) if a4 else None
+        bien = (p1 is not None and p1['activo'] and len(p1['personas']) == len(gente) > 0
+                and all(abs(q[0] - g[1]) < 1e-3 and abs(q[1] - g[2]) < 1e-3 for q, g in zip(p1['personas'], gente))
+                and a2 is None and a3 is not None and p4 is not None and not p4['activo'] and not p4['personas']
+                and len(mandados) == 3 and all(d == k.DIR_P for d, _ in mandados) and sm._ENLACE['p_n'] == -1)
+        t.check('v47: P: la gente de la sala (x, z, altura) a FASE1, cuando cambia y cada %g s; con activo 0, nadie'
+                % k.LATIDO_CADA, bien, '%d personas, mandados %d, %s' % (len(gente), len(mandados),
+                                                                         [len(a or ()) for a in (a1, a2, a3, a4)]))
     finally:
-        if cambiado:
-            motor_.store('W', Worig)
-            for k_ in ('inst', 'tiles', 'frame'):
-                m._CACHE[k_] = None
-        m.foco_camara(None)
-        m._CACHE.pop('foco_dir', None)
-
-
-def _prueba_espera(t, m, motor_):
-    """v33: ninguna demo toca el giro; y un caso al que le falta algo del mundo espera,
-    con el titulo que lo dice."""
-    con_giro = [cp['nombre'] for sec in sm.SECCIONES.values() for cp in sec['casos'] if 'Barsperturn' in cp['pars']]
-    t.check('v33: ninguna demo cambia Barsperturn (el planeta gira con los parametros de FASE1) ni guarda el '
-            'mundo para devolverlo',
-            not con_giro and 'Barsperturn' not in sm.PARS_CAPITULO and not hasattr(sm, 'GIRO_DEMO')
-            and not any('Barsperturn' in sec['pars'] for sec in sm.SECCIONES.values())
-            and 'W' not in (sm._guardado() or {}),
-            ', '.join(con_giro))
-    F = sm.Fase1(fase1)
-    W, c1 = F.W(), dict(F.cfg(fresca=True), conchas_persona=1)
-    lib = sm.casillas_libres(sm.cfg(), c1, m, sm.evitar_de(sm.equipos_o_defecto(sm.cfg())))
-    refs = sm.refs_caso('huella', 1, c1, F, W, lib)
-    hay = m.losetas_bajo(W, refs['fila_celdas'])
-    falta = sm.falta_caso('huella', 1, F, c1, W, refs)
-    t.check('v33: La fila cava pide 5 conchas debajo de la fila; sin ellas, espera (y no las entierra)',
-            (falta is None) == (hay >= 5) and (falta is None or 'conchas' in falta)
-            and m.losetas_bajo(F.W(), refs['fila_celdas']) == hay,
-            'hay %d: %s' % (hay, falta or 'puede cavar'))
-    g = dict(sm._GZ)
+        sm._ENLACE.update(p0)
+    to, au = sala.op('audio_enlace'), sala.op('audio_mic')
+    b1 = b2 = None
+    nombres = []
     try:
-        sm._GZ.update(activo=True, cap=1, demo='huella', t_titulo=100.0, t0=100.0 + sm.TITULO, cabecera=None,
-                      espera=dict(cap=1, que='hacen falta 5 conchas debajo para que la fila cave (hay 2)',
-                                  desde=100.0, revisa=102.0))
-        txt = (sm.titulo_texto('nombre'), sm.titulo_texto('sub'), sm.alfa_titulo(130.0), sm.rotulo_texto(130.0),
-               sm.cabecera_lineas(F))
-    finally:
-        sm._GZ.clear()
-        sm._GZ.update(g)
-    t.check('v33: mientras espera, el titulo lo dice entero (Esperando que el mundo evolucione) para probar el '
-            'caso y que le falta',
-            txt[0] == 'Esperando que el mundo evolucione' and txt[1].startswith('para probar La fila cava: hacen falta')
-            and txt[2] == 1.0 and txt[3] == '' and 'esperando que el mundo evolucione' in txt[4],
-            ' | '.join(str(x) for x in txt).replace(chr(10), ' / '))
+        sm._SALA['forzar'] = True
+        au.cook(force=True)
+        b1 = float(au[k.CANAL_BLOQUE][0])
+        sm._SALA['forzar'] = True
+        au.cook(force=True)
+        b2 = float(au[k.CANAL_BLOQUE][0])
+        nombres = [ch.name for ch in au.chans()]
+    except Exception as e:
+        nombres = ['%s' % e]
 
-
-def _prueba_demos(t, m, copy, motor_):
-    F = sm.Fase1(fase1)
-    t.check('v31: Demo vacia y Siguecamara apagado por defecto (las demos toman FASE1: se eligen a mano)',
-            sala.par.Demo.default == 'vacia' and not sala.par.Siguecamara.default,
-            'Demo %s, Siguecamara %s' % (sala.par.Demo.default, sala.par.Siguecamara.default))
-    nombres = sorted(set(sm.PARS_CAPITULO) | set(sm.PARS_SECCION))
-    sala.par.Personas = 14
-    for demo in ('paseo', 'probabilidad', 'huella', 'llena'):
-        W0 = copy.deepcopy(motor_.fetch('W', None))
-        antes = dict((nm, F.par(nm)) for nm in nombres if F.par(nm) is not None)
-        vista0 = str(sala.par.Vista.eval())
-        sala.par.Demo = demo
-        res = sm.simular_demo(sm.cfg(), F, demo=demo, evoluciona=evoluciona)
-        cs = sm.casos(demo)
-        for k, bien, que in res:
-            t.check('v30: demo %s, caso %d %s' % (demo, k + 1, cs[k]['nombre']), bien, que)
-        W1 = motor_.fetch('W', None)
-        despues = dict((nm, F.par(nm)) for nm in antes)
-        t.check('v30: demo %s: se juegan sus %d casos y al salir FASE1 queda como estaba (la autoprueba devuelve el mundo; los parametros '
-                'y la Vista de la sala)' % (demo, len(cs)),
-                len(res) == len(cs) and W1 == W0 and despues == antes and str(sala.par.Vista.eval()) == vista0
-                and sm._guardado() is None,
-                '' if despues == antes else 'antes %s, despues %s' % (
-                    dict((k_, v) for k_, v in antes.items() if despues.get(k_) != v),
-                    dict((k_, v) for k_, v in despues.items() if antes.get(k_) != v)))
-    # el titulo y la cabecera de cada seccion y caso
-    g = dict(sm._GZ)
-    try:
-        sm._GZ.update(activo=True, cap=1, demo='probabilidad', t_titulo=100.0, t0=100.0 + sm.TITULO,
-                      reg=dict(p_ahora=0.43, p_control=0.2, llueve=dict(testigo=[10, 4], control=[10, 2])),
-                      cabecera=None)
-        ante = sm.titulo_texto('ante')
-        nom = sm.titulo_texto('nombre')
-        cab = sm.cabecera_lineas(F)
-        sm._GZ.update(cap=0, demo='paseo')
-        ante1 = sm.titulo_texto('ante')
-    finally:
-        sm._GZ.clear()
-        sm._GZ.update(g)
-    # v31: las entradas de con_titulo y de con_cabecera, por nombre (lo que haya en cada una)
-    cadena = [entrada(sala.op('con_titulo'), 0), entrada(sala.op('con_titulo'), 1),
-              entrada(sala.op('con_cabecera'), 0), entrada(sala.op('con_cabecera'), 1)]
-    t.check('v30: cada caso con su titulo (la seccion y el caso) y la cabecera arriba a la derecha con la seccion, '
-            'el caso y la probabilidad medida',
-            # v31: el punto medio, escapado (\u00b7): exec(open(...).read()) lee este archivo en
-            # cp1252 en Windows y un '·' literal llegaba como 'Â·' (sala_motor se lee en utf-8)
-            ante == u'STRATOS \u00b7 2 \u00b7 ESTRATO HUMANO \u00b7 CASO 2 / 3' and nom == 'Una persona quieta'
-            and ante1 == u'STRATOS \u00b7 1 \u00b7 PASEO' and cab.startswith(u'2 \u00b7 ESTRATO HUMANO')
-            and 'P 0,43' in cab
-            and 'prenden 4/10' in cab and sala.op('cabecera_demo') is not None
-            and cadena == ['titulo_fundido', 'con_cabecera', 'cabecera_fundido', 'con_rotulo_demo'],
-            '%s | %s | %s | con_titulo <- %s' % (ante, ante1, cab.replace(chr(10), ' / '), ' / '.join(cadena)))
-    # v30 (motor v140): la camara sigue a las celdas, a la misma distancia (con un reloj a mano)
-    m._CACHE.pop('foco_dir', None)
-    giro_p = m._giro_planeta()
-    dots = [(m._dot(m._norm(m.world_dir(m.NORMALS[i], *giro_p)), m.CAM_DIR), i) for i in range(m.N)]
-    lejos = min((d_, i) for d_, i in dots if d_ > 0.35)[1]      # a unos 65 grados del frente
-    now, dt = 5000.0, 1.0 / 30.0
-    for k in range(240):
-        m.foco_camara([lejos], t=now)
-        now += dt
-        cur = m._dir_foco(dt, now)
-    obj = m.foco_objetivo(now)
-    ang = math.degrees(math.acos(max(-1.0, min(1.0, m._dot(cur, obj)))))
-    giro = math.degrees(math.acos(max(-1.0, min(1.0, m._dot(cur, m.CAM_DIR)))))
-    m._CACHE.pop('cam_frame', None)
-    st = m.camera_state()
-    dist = math.sqrt(sum(v * v for v in st['pos']))
-    t.check('v30 (motor v140): con foco, la camara de globo gira hacia la celda (a menos de 3 grados en 8 s; como '
-            'mucho %g grados del frente) a la misma distancia del planeta' % m.FOCO_MAX,
-            ang < 3.0 and 5.0 < giro <= m.FOCO_MAX + 0.5
-            and (st['w'] > 0.0 or st['wr'] > 0.0 or abs(dist - st['d']) < 1e-6),
-            'a %.1f grados del objetivo, %.1f del frente, distancia %.3f (d %.3f)' % (ang, giro, dist, st['d']))
-    m.foco_camara(None)
-    for k in range(400):
-        now += dt
-        cur = m._dir_foco(dt, now)
-    giro = math.degrees(math.acos(max(-1.0, min(1.0, m._dot(cur, m.CAM_DIR)))))
-    t.check('v30 (motor v140): sin foco, la camara vuelve a su sitio', giro < 1.0, '%.2f grados' % giro)
-    m._CACHE.pop('foco_dir', None)
-    m._CACHE.pop('cam_frame', None)
-
-
-COMPRUEBA = ['marca de jugador en la celda de cada persona', 'ocupacion en las celdas con gente y una corona',
-             'un brote del mal y el monstruo en forma grande', 'el brote crece y desborda a sus vecinas',
-             'rescatado: geologia o arquitectura con su ocupacion', 'cae (acum 0) y la zanja queda fijada',
-             'muere ahogado y aparece otro', 'acorralado pierde acum; si alguien se va, se escapa',
-             'el pisoton le baja acum de 8', 'petrificado', 'el grito abre un pozo en su celda y cae',
-             'aturdido y un relampago', 'un resultado de ronda y la noche']
+    def ev_(o, n):
+        try:
+            return getattr(o.par, n).eval()
+        except Exception:
+            return None
+    t.check('v47: A: audio_mic saca %s y %s (un numero nuevo por bloque) y audio_enlace (Touch Out en Puertoaudio, '
+            'activo con Usarmic) lo manda a FASE1' % (k.CANAL_AUDIO, k.CANAL_BLOQUE),
+            nombres[:2] == [k.CANAL_AUDIO, k.CANAL_BLOQUE] and b1 is not None and b2 == b1 + 1
+            and to is not None and bool(to.inputs) and to.inputs[0] == au
+            and int(float(ev_(to, 'port'))) == int(sala.par.Puertoaudio.eval())
+            and bool(ev_(to, 'active')) == bool(sala.par.Usarmic.eval()),
+            'canales %s, bloques %s -> %s, audio_enlace %s' % (nombres, b1, b2, to))
+    t.check('v47: el rotulo dice que manda la sala a FASE1 (PUBLICO)', sm.texto_publico().startswith('PUBLICO'),
+            sm.texto_publico())
 
 
 def distancia_xz(a, b):
     return math.hypot(a['x'] - b['x'], a['z'] - b['z'])
 
 
-run_test(fase1, prueba)
-print('  Ahora: mira salida_sala (todo en una imagen; Vista = entrada, visitante, orbita,')
-print('  cenital o juego). Modoluz = prueba recorre la luz en un minuto; Bruma, los haces en el aire.')
-print('  Demo: 1 paseo, 2 probabilidad (estrato humano), 3 huella, 4 llena, 5 genozilla: cada una con')
-print('  sus casos y su titulo (Vista = juego); con Siguecamara la camara de FASE1 sigue a las celdas.')
-print('  Demo = vacia (por defecto). Ninguna demo reinicia el mundo ni toca el giro: lo toman donde esta;')
-print('  si le falta algo a un caso, su titulo dice: Esperando que el mundo evolucione.')
-print('  Palmada: la oye FASE1. Personas y Ruidopublico para mas o menos publico.')
+run_test_sala(prueba)
+print('  Ahora: con Estratos.toe abierto (fases 44 y 45), el rotulo dice ENLACE  enlazada con FASE1.')
+print('  Mira salida_sala (todo en una imagen; Vista = entrada, visitante, orbita,')
+print('  cenital o juego). Modoluz = dmx: la luz de la fase 23 (prueba, la de un minuto); Bruma, los haces.')
+print('  Demo: 1 paseo, 2 probabilidad (estrato humano), 3 huella, 4 llena, 5 genozilla. La juega FASE1')
+print('  (fase 45, Demosala): la sala la pide (K) y la dibuja con lo que le llega (E), con su titulo y')
+print('  en Vista = juego. Buclesala, Guionsala y Siguecamarasala, en FASE1. Demo = vacia (por defecto).')
+print('  Ninguna demo reinicia el mundo ni toca el giro; si a un caso le falta algo, su titulo dice:')
+print('  Esperando que el mundo evolucione.')
+print('  Palmada: la oye FASE1 (por audio_enlace). Personas y Ruidopublico para mas o menos publico.')
 print('  ' + sm.legend())
 print('=' * 66)
