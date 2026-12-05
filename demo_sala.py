@@ -23,9 +23,10 @@
 # enlace_sala a recibir_k. motor.demo_genozilla() mira Demosala (antes, la Demo de la sala).
 # =============================================================================
 
-DEMO_SALA_VERSION = 'demo_sala v1  (M3: el director de las demos de la sala, en FASE1)'
+DEMO_SALA_VERSION = 'demo_sala v2  (lo que tarda el director cada fotograma, para diagnostico_fps.py; v1: M3)'
 
 import math
+import time as _time
 
 
 def _texto_comun():
@@ -44,6 +45,39 @@ GEO_DEFECTO = dict(ancho=8.0, fondo=6.0, alto=4.0, personas=18, equipos=[])
 
 _DS = dict(geo=None, eq=None, n_k=0, otros_k=0, ordenes=[], t_e=None, n_e=0, n_gente=0, firmas={}, t_todo=None,
            activo_visto=False, err=None, p_clave=None, t_p=None, clave_e=None)
+DIAG_PARTES = ('director', 'E', 'total')
+_DIAG = {}                  # v2: ms de Python de demo_tick (media y maximo), para diagnostico_fps.py
+
+
+def diag_reset():
+    _DIAG.clear()
+    _DIAG.update(n=0, demos={})
+    for q in DIAG_PARTES:
+        _DIAG[q] = [0.0, 0.0]
+
+
+def _diag_suma(partes, demo):
+    if 'n' not in _DIAG:
+        diag_reset()
+    _DIAG['n'] += 1
+    _DIAG['demos'][demo] = _DIAG['demos'].get(demo, 0) + 1
+    for q, v in partes.items():
+        a = _DIAG[q]
+        a[0] += v
+        a[1] = max(a[1], v)
+
+
+def diag_texto():
+    """Las lineas del director para diagnostico_fps.py: ms de Python por fotograma."""
+    n = _DIAG.get('n', 0)
+    if not n:
+        return ['  (el director no ha contado fotogramas: lanza el diagnostico dos veces)']
+    nombres = dict(director='el director (gz_tick: coreografia, guion, observar, P)',
+                   E='E a la sala (estado y tramos)', total='TOTAL de demo_tick')
+    out = ['  %d fotogramas; demo: %s' % (n, ', '.join('%s %d' % kv for kv in sorted(_DIAG['demos'].items())))]
+    for q in DIAG_PARTES:
+        out.append('    %-52s media %7.2f ms   maximo %8.2f ms' % (nombres[q], _DIAG[q][0] / n, _DIAG[q][1]))
+    return out
 
 
 def reiniciar():
@@ -172,6 +206,8 @@ def mandar_publico(c, t, ev=(), activo=True, now=None):
 def demo_tick(frame=None, now=None):
     """El director en el reloj de FASE1, la gente a la tabla y lo que la sala dibuja (E)."""
     now = absTime.seconds if now is None else now
+    t0 = _time.perf_counter()
+    demo = '?'
     try:
         c = cfg()
         demo = DEMOS[c['demo'] % len(DEMOS)]
@@ -179,6 +215,7 @@ def demo_tick(frame=None, now=None):
             _GZ['acabada'] = False      # sin demo, la que acabo ya puede volver a empezar
         else:
             gz_tick(c, now, fase1(), now)
+        t1 = _time.perf_counter()
         activo = bool(_GZ.get('activo'))
         if _DS['activo_visto'] and not activo:
             E = enlace()
@@ -187,6 +224,8 @@ def demo_tick(frame=None, now=None):
             _DS['p_clave'] = None
         _DS['activo_visto'] = activo
         mandar_e(c, now)                # con otra demo u otro caso, el estado ya
+        t2 = _time.perf_counter()
+        _diag_suma(dict(director=(t1 - t0) * 1000.0, E=(t2 - t1) * 1000.0, total=(t2 - t0) * 1000.0), demo)
     except Exception as e:
         if _DS['err'] is None:
             _DS['err'] = repr(e)[:160]
