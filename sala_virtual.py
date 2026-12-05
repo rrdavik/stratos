@@ -2367,18 +2367,37 @@ def prueba_enlace(t):
             return getattr(o.par, n).eval()
         except Exception:
             return None
+    def num(v):
+        try:
+            return int(float(v))
+        except Exception:
+            return None
+    # v49: cada parte por separado; el detalle dice las que fallan y con que valor
+    partes = [
+        ('osc_enlace_in', ei is not None, ei),
+        ('osc_enlace_in port = Puertosala', num(ev(ei, 'port')) == int(sala.par.Puertosala.eval()), ev(ei, 'port')),
+        ('osc_enlace_in callbacks = osc_enlace_cb', nombre_op(ev(ei, 'callbacks')) == 'osc_enlace_cb',
+         ev(ei, 'callbacks')),
+        ('osc_enlace_out', eo is not None, eo),
+        ('osc_enlace_out netaddress = Hostfase1', str(ev(eo, 'netaddress')) == str(sala.par.Hostfase1.eval()),
+         ev(eo, 'netaddress')),
+        ('osc_enlace_out port = Puertofase1', num(ev(eo, 'port')) == int(sala.par.Puertofase1.eval()), ev(eo, 'port')),
+        ('spout_fase1', sp is not None, sp),
+        ('spout_fase1 sendername = Spoutfase1', str(ev(sp, 'sendername')) == str(sala.par.Spoutfase1.eval()),
+         ev(sp, 'sendername')),
+        ('dmx_in', di is not None, di),
+        ('dmx_in interface = artnet', str(ev(di, 'interface')) == 'artnet', ev(di, 'interface')),
+        ('dmx_in universe = Universodmx', num(ev(di, 'universe')) == int(sala.par.Universodmx.eval()),
+         ev(di, 'universe')),
+        # la tabla se conserva al relanzar (la tuya, si la cambiaste): basta con que tenga canales
+        ('dmx_patch con canales', pt is not None and len(sm.dmx_patch()) > 0, len(sm.dmx_patch())),
+    ]
+    mal = ['%s (es %r)' % (n_, v_) for n_, b_, v_ in partes if not b_]
     t.check('v46: el enlace: osc_enlace_in en Puertosala con osc_enlace_cb, osc_enlace_out a Hostfase1:Puertofase1, '
             'spout_fase1 (Spoutfase1; v49: directo a la esfera y a la pantalla), dmx_in (Art-Net, Universodmx) y '
             'dmx_patch (la de la fase 23 con los aparatos de la sala)',
-            ei is not None and int(float(ev(ei, 'port'))) == int(sala.par.Puertosala.eval())
-            and nombre_op(ev(ei, 'callbacks')) == 'osc_enlace_cb'
-            and eo is not None and str(ev(eo, 'netaddress')) == str(sala.par.Hostfase1.eval())
-            and int(float(ev(eo, 'port'))) == int(sala.par.Puertofase1.eval())
-            and sp is not None and str(ev(sp, 'sendername')) == str(sala.par.Spoutfase1.eval())
-            and di is not None and str(ev(di, 'interface')) == 'artnet'
-            and int(float(ev(di, 'universe'))) == int(sala.par.Universodmx.eval())
-            and pt is not None and len(sm.dmx_patch()) == len(k.PATCH_DEFECTO),
-            'in %s out %s spout %s dmx %s patch %s' % (ei, eo, sp, di, pt))
+            not mal, ('falla: ' + '; '.join(mal)) if mal else
+            'in %s out %s spout %s dmx %s patch %d canales' % (ei, eo, sp, di, len(sm.dmx_patch())))
     # un latido de FASE1 de mentira, por osc_enlace_cb: la sala se da por enlazada
     sm.enlace_reiniciar()
     sin = sm.texto_enlace()
