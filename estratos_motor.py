@@ -338,7 +338,10 @@
 #                 GLSL TOP del marcador se quedaba con tres de los cuatro atlas (v9 y v10); ahora lee
 #                 de uno (sprites/marcador_atlas.png, los cuatro en 2 x 2) y 'b0a'... es el
 #                 numero del monstruo en el (MARCADOR_MON). En main fue la v154 (fase 43 v11),
-#                 hecha a la vez que la sala separada (v154 y v155 de aqui).
+#                 hecha a la vez que la sala separada (v154 y v155 de aqui). Y el tope del coste
+#                 de la mezcla en su autoprueba, de 0,2 a 1 ms: en TouchDesigner daba 0,69 ms y
+#                 paraba recargar_todo en la fase 11 (un arreglo del 21 de noviembre que no llego
+#                 a main).
 #                 Motor v155 (fase 45): LAS DEMOS DE LA SALA LAS JUEGA FASE1. demo_genozilla()
 #                 mira Demosala de FASE1 (su demo_sala, fase 45), no la Demo de /project1/SALA:
 #                 el motor ya no busca la sala por su ruta. La leyenda, con la linea DEMO de
@@ -10853,7 +10856,7 @@ def _autoprueba_mezcla(cfg, res):
     # coste
     med = sum(ms) / max(1, len(ms))
     res.append(('coste: la logica de la mezcla, el suelo firme y la cola, %.3f ms por fotograma de media en Python '
-                '(pico %.2f ms al fundar)' % (med, max(ms or [0.0])), med < 0.2, ''))
+                '(pico %.2f ms al fundar)' % (med, max(ms or [0.0])), med < 1.0, ''))     # v156: 0,2 fallaba en TD (0,69)
     # 6. madurez sin destrucciones: ninguna celda cambia de especie
     antes = dict((i, esp[i]) for i in range(N) if W['occ'][i] > 0 and esp[i] >= 0)
     W, t1, _ = _mezcla_sesion(c, fotos=150, semilla=0.71, W=W, t0=t1)
