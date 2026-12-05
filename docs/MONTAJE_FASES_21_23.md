@@ -15,7 +15,7 @@ exec(open('C:/Users/DareDave/Downloads/est/recargar_todo.py').read())
 
 - Proyecto nuevo (no existe `/project1/FASE1`): empieza por `fase12_base.py`. Si ya existe, no la lanza.
 - Lanza fase 3 … 31 (las que haya), para en la primera que falle y termina con un resumen OK/FALLO por fase.
-- Relanza `sala_virtual.py` solo si `/project1/SALA` ya existe (`SALA = True` en el script para montarla también si no).
+- No monta la sala virtual: desde la sala v33 (M4) va en su propio proyecto, `Sala.toe` (ver `MONTAJE_SALA_SEPARADA.md`). En `Sala.toe`, `recargar_todo.py` solo relanza `sala_virtual.py` (`SALA = True` en el script para montarla en un proyecto vacío). Si una sala de antes sigue en `Estratos.toe`, la fase 44 la deja parada y el resumen te lo recuerda.
 - No lanza `ajuste_vista.py` (pisa lo ajustado a mano).
 - Una fase suelta sigue valiendo para probar solo lo último.
 
@@ -99,7 +99,7 @@ MICRO onset flujo 3.10 celda 41 ESCALADA incendio + corte por ruido de 3 conchas
 
 Con la sala virtual (desde la fase 21 v4, la única simulación):
 
-1. `exec(open('C:/Users/DareDave/Downloads/est/sala_virtual.py').read())`. Con `Usarmic` (página Sala de `/project1/SALA`, encendido) pone `Fuentemic` = chop y `Chopmic` en su micrófono virtual.
+1. Abre `Sala.toe` (la sala virtual en su propio proyecto, ver `MONTAJE_SALA_SEPARADA.md`) con `Estratos.toe` abierto. Con `Usarmic` (página Sala de la sala, encendido) su micrófono virtual va a FASE1 por el enlace (A); FASE1 lo oye con `Oirsala` (página Salavirtual): `Fuentemic` = chop y `Chopmic` = `sala_audio`. Lo pone la fase 44; con la sala cerrada, en 2 s FASE1 vuelve a su micrófono.
 2. `Palmada`: una palmada junto al micrófono, un onset; la celda del objetivo baja un escalón y se enciende en gris cálido. La línea `MICRO` cuenta el onset.
 3. `Volumendrone`: el drone de los altavoces no da ningún onset (el flujo, en la leyenda, se queda bajo).
 4. `Palmada` unas cuantas veces seguidas: el ruido de sala pasa de 20 y se abre un corte.
@@ -389,7 +389,9 @@ SALA     balance 1.50 (30 s, forzado)   erosion dominante   estrobo 3.0 Hz   des
 
 ## Sala virtual (maqueta de la instalación)
 
-*No es una fase: no cambia `Nivel` ni el mundo. Es una maqueta de la sala en `/project1/SALA`, al lado de FASE1, para probar la pieza como si estuviera montada.*
+*No es una fase: no cambia `Nivel` ni el mundo. Es una maqueta de la sala en `/project1/SALA` para probar la pieza como si estuviera montada.*
+
+> **Desde la sala v33 (sala_virtual v49, pasos M4 y M5) la sala va en su propio proyecto, `Sala.toe`, abierto a la vez que `Estratos.toe`, y solo habla con FASE1 por el contrato (`contrato_sala.py`: latido, imagen por Spout, luz por Art-Net, personas, micrófono, demos y órdenes). Cómo montarla y llevarte la de antes: `MONTAJE_SALA_SEPARADA.md`. Lo que sigue cuenta la sala por versiones; donde hable de `out_render`, `imagen_fase1`, `Chopmic` = `/project1/SALA/audio_mic`, de que la sala pone al día el motor de FASE1 o de que mira su render, es de antes de la v49.**
 
 ```python
 exec(open('C:/Users/DareDave/Downloads/est/sala_virtual.py').read())
@@ -399,10 +401,10 @@ Habla con Estratos **por los mismos sitios que el hardware real**, así que la p
 
 | Aparato real | En la maqueta | Entra o sale de FASE1 por |
 |---|---|---|
-| Micrófono | `audio_mic`: pasos, palmadas y toses de cada persona, el drone de los cuatro altavoces y el sub y el clic del estrobo, cada uno por 1/d y con su retardo (d / 343 m/s) | `Fuentemic` = chop, `Chopmic` = `/project1/SALA/audio_mic` (lo pone el script con `Usarmic`) |
+| Micrófono | `audio_mic`: pasos, palmadas y toses de cada persona, el drone de los cuatro altavoces y el sub y el clic del estrobo, cada uno por 1/d y con su retardo (d / 343 m/s) | `audio_enlace` (Touch Out, con `Usarmic`) → `sala_audio` de FASE1; `Fuentemic` = chop, `Chopmic` = `sala_audio` (lo pone la fase 44 con `Oirsala`). Hasta la v48, `Chopmic` = `/project1/SALA/audio_mic` |
 | Cámara cenital | `vista_cenital` a 3,5 m (75° de campo, como la Femto Bolt en NFOV), `render_cenital` (320 × 288) y `profundidad` | La fase 22, cuando exista |
 | Focos y estrobo | Una Light COMP por fila de la tabla (`luz_<nombre>`), con sombra; con `Modoluz` = prueba recorren en un minuto depósito, tensión y erosión dominante; con `Bruma`, su haz se ve en el aire | La fase 23 (DMX), cuando exista |
-| Esfera de LEDs | Una esfera de 1 m con la imagen de `FASE1/render` (sale por el Out TOP `FASE1/out_render` y SALA la coge con el Select TOP `imagen_fase1`), que además ilumina la sala (`luz_esfera`, con el color medio de esa imagen) | — |
+| Esfera de LEDs | Una esfera de 1 m con la imagen de `FASE1/render` (llega por Spout: `spout_sala` de FASE1 → `spout_fase1` de la sala; hasta la v48, por el Out TOP `FASE1/out_render` y el Select TOP `imagen_fase1`), que además ilumina la sala (`luz_esfera`, con el color medio de esa imagen) | — |
 
 ### La sala
 
@@ -471,7 +473,7 @@ Abre **`salida_sala`** (o el Null `monitor_sala`): una sola imagen de 1280 × 72
 - la luz de prueba: el estrobo solo en blanco y como mucho 3 destellos en cualquier ventana de 1 s; depósito en ámbar tenue y tensión hacia blanco frío;
 - `render_cenital` y `profundidad`; la esfera con la imagen de FASE1;
 - (v2) el monitor (`salida_sala` ← `monitor_sala`, con el plano, la esfera y el rótulo); el visitante pasea dentro de la sala, lejos de la esfera y del estrobo, sin correr, con los ojos a 1,65 m mirando la esfera; la órbita, como la vista libre de antes; una cabeza por persona; un haz por aparato encendido, del color de su luz y hasta el suelo, y ninguno sin bruma o con la luz apagada; `luz_esfera` en su sitio y con un color válido; el rótulo con la sala, la luz y la vista;
-- `Palmada`: FASE1 la oye por `audio_mic` y cuenta un onset.
+- `Palmada`: FASE1 la oye por `audio_mic` y cuenta un onset. Desde la v49 la sala prueba que su palmada sale por `audio_mic` (el pico, junto al micro y lejos) y que va a `audio_enlace`; que FASE1 la oye y cuenta un onset lo prueba la fase 45 v2 (con el mismo `sala_comun`), y con los dos proyectos abiertos `probar_enlace.py` (A).
 
 ### Monigotes y arco de quietud (v24, sala v13)
 
@@ -570,17 +572,27 @@ El director de las demos (paseo, probabilidad, huella, llena y GENoZilla) se mud
 - **La gente de la demo** va directa a `sala_personas` de FASE1, con `Fuente` = simulada (lo de antes vuelve al acabar): la demo juega aunque la sala esté cerrada.
 - **Autopruebas.** Las de las demos (los 13 capítulos de GENoZilla y los casos de las otras) son ahora de la fase 45 y corren sin la sala; antes de cada demo simulada, el sorteo de la presencia empieza de cero para que den siempre lo mismo. La sala prueba su espejo con un E y unas órdenes de mentira. `pruebas/correr_fases.py` juega las demos en FASE1 fotograma a fotograma y comprueba que la sala dibuja a la misma gente en el mismo sitio (un fotograma después). `pruebas/probar_enlace.py` añade E y K.
 
+### La sala, en su propio proyecto (v49, sala v33, fase 44 v3, fase 45 v2: pasos M4 y M5)
+
+La sala sale de `Estratos.toe` y va a `Sala.toe`, otro proyecto de TouchDesigner abierto a la vez: se hablan solo por el contrato, como con la sala de verdad. Todo el montaje, en `MONTAJE_SALA_SEPARADA.md`.
+
+- **`sala_virtual.py`** monta la sala en el proyecto donde se lanza y se niega en el de Estratos (si existe `/project1/FASE1`). Ya no pone al día el motor de FASE1, ni le toca `Fuentemic`, `Chopmic`, `Fuente` o `sala_personas`. Fuera `imagen_fase1` e `imagen_local`: `spout_fase1` va directo a la esfera, a su miniatura y a la pantalla. Su autoprueba es solo de la sala (sin el motor de FASE1).
+- **La fase 44 v3** limpia lo que una sala de antes dejó en FASE1 (`out_render`, `Chopmic` hacia la sala, `pub_guardado`, su demo vieja) y, si la sala de antes sigue en `Estratos.toe`, la para (`Activa` apagada, sus operadores de red y su latido inactivos, sin cocinar) y avisa: cópiala a `Sala.toe` y bórrala.
+- **La fase 43 v10** ya no enchufa `out_render`: el título de la ronda llega a la sala por Spout.
+- **La fase 45 v2** prueba lo que FASE1 oye del micrófono de la sala (el drone sin onsets; una palmada junto al micro, con su onset y más flujo que una lejos).
+- **`recargar_todo.py`**: en `Estratos.toe`, las fases sin la sala; en `Sala.toe`, solo la sala.
+
 ### La obra, proyectada en una pantalla (v34, sala v22)
 
 La instalación pasa de la esfera de LEDs a **una proyección**. `Soporte` (página Sala): *pantalla* (por defecto; al relanzar, una vez por proyecto, se pasa a ella) o *esfera* (la de antes, que sigue como opción).
 
 - **La pantalla** cuelga en el centro de la pared del fondo, pegada al techo (a 12 cm; sala_virtual v40: antes iba en la esquina de arriba a la izquierda). Lleva **el render entero de FASE1**, 16:9 y sin recortes, que es lo que recibiría el proyector. Mide `Altopantalla` de alto (3,6 m por defecto, como mucho el alto de la sala menos los márgenes) y 16/9 de eso de ancho: 6,4 × 3,6 m en la sala de 8 × 6 × 4. El planeta ocupa el 85 % del alto del render (`Encuadre`): **unos 3 m de diámetro, tres veces la esfera de 1 m**. Con 4,4 m de alto llegaría a cuatro, pero no cabe en una sala de 4 m.
 - Detrás, un marco oscuro; delante, el proyector colgado del techo a 4,2 m de la pantalla (solo se dibuja).
-- Operadores: el Geometry COMP `pantalla` (un rectángulo de 1 × 1 hecho por el Script SOP `lienzo`, con uv de 0 a 1; `sala_motor.pantalla` lo coloca y lo escala) y su material `mat_pantalla` (Constant MAT, *Color Map* = `imagen_fase1`). `render_sala` y `render_plano` llevan la pantalla y la esfera; la que no es el `Soporte` va a escala casi 0. Con la pantalla, la peana de la esfera no se dibuja; la fila `esfera` de la tabla `equipos` sigue ahí: es el sitio que la gente deja libre junto al estrobo.
+- Operadores: el Geometry COMP `pantalla` (un rectángulo de 1 × 1 hecho por el Script SOP `lienzo`, con uv de 0 a 1; `sala_motor.pantalla` lo coloca y lo escala) y su material `mat_pantalla` (Constant MAT, *Color Map* = `imagen_fase1`; desde la v49, `spout_fase1`). `render_sala` y `render_plano` llevan la pantalla y la esfera; la que no es el `Soporte` va a escala casi 0. Con la pantalla, la peana de la esfera no se dibuja; la fila `esfera` de la tabla `equipos` sigue ahí: es el sitio que la gente deja libre junto al estrobo.
 - Las vistas *entrada* y *juego* se inclinan para que la pantalla quepa entera hasta su borde de arriba; *visitante* la mira. `luz_esfera` (con `Luzesfera` > 0) sale medio metro delante de su centro.
-- La imagen la pone `mat_pantalla`, un GLSL MAT (`pantalla_vertex`, `pantalla_pixel`, sampler `sImagen` → `imagen_fase1`) que saca la coordenada de la imagen de la posición de cada punto del rectángulo: la geometría no lleva uv (en TouchDesigner, las uv escritas desde Python no quedaban).
+- La imagen la pone `mat_pantalla`, un GLSL MAT (`pantalla_vertex`, `pantalla_pixel`, sampler `sImagen` → `imagen_fase1`; desde la v49, `spout_fase1`) que saca la coordenada de la imagen de la posición de cada punto del rectángulo: la geometría no lleva uv (en TouchDesigner, las uv escritas desde Python no quedaban).
 
-**Lo que cuesta la maqueta.** La pantalla (y la esfera) no añaden un render de FASE1: `imagen_fase1` es un Select TOP que apunta a la misma textura que sale por `out_render`, y la pantalla solo la pega en un rectángulo. Lo que sí cuesta es toda la sala virtual: `render_sala` (1280 × 720, antialias 4×, luces con sombra), `render_plano` y `render_cenital` con su `profundidad`, los TOP de la imagen de la esfera (`esfera_imagen`, `esfera_espejo`, `esfera_mini`, `esfera_media` y el TOP to CHOP `esfera_color`, en diferido), el rótulo, el título y la cabecera, y el Python de la sala en cada fotograma (la gente, sus instancias, el audio virtual y las demos). En la instalación no hay nada de eso: solo FASE1 y su render al proyector. Los TOP de la sala solo se cuecen si alguien los mira (un visor abierto en `salida_sala` o `monitor_sala`), pero el Python de cada fotograma y el micrófono virtual (con `Usarmic`, FASE1 tira de él) sí corren siempre. Para medir FASE1 sola: *Allow Cooking* apagado en `/project1/SALA` (o borrarla), sin visores de la sala abiertos.
+**Lo que cuesta la maqueta.** La pantalla (y la esfera) no añaden un render de FASE1: `imagen_fase1` es un Select TOP que apunta a la misma textura que sale por `out_render`, y la pantalla solo la pega en un rectángulo. Lo que sí cuesta es toda la sala virtual: `render_sala` (1280 × 720, antialias 4×, luces con sombra), `render_plano` y `render_cenital` con su `profundidad`, los TOP de la imagen de la esfera (`esfera_imagen`, `esfera_espejo`, `esfera_mini`, `esfera_media` y el TOP to CHOP `esfera_color`, en diferido), el rótulo, el título y la cabecera, y el Python de la sala en cada fotograma (la gente, sus instancias, el audio virtual y las demos). En la instalación no hay nada de eso: solo FASE1 y su render al proyector. Los TOP de la sala solo se cuecen si alguien los mira (un visor abierto en `salida_sala` o `monitor_sala`), pero el Python de cada fotograma y el micrófono virtual (con `Usarmic`, FASE1 tira de él) sí corren siempre. Para medir FASE1 sola: *Allow Cooking* apagado en `/project1/SALA` (o borrarla), sin visores de la sala abiertos. Desde la v49 la sala va en `Sala.toe`, su propio proceso: FASE1 ya no paga nada de esto; `pruebas/medir_sala.py` en `Estratos.toe`, con `Sala.toe` abierto y cerrado, mide lo que queda (el enlace).
 
 ### Lo que la maqueta no es
 

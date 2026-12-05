@@ -5,9 +5,9 @@ ESTRATOS - FASE 44: EL ENLACE CON LA SALA VIRTUAL
 Requiere la fase 43. Es el lado de FASE1 del requerimiento «La sala virtual en
 su propio proyecto»: FASE1 deja de buscar /project1/SALA y habla con la sala
 virtual SOLO por los canales del contrato (contrato_sala.py), los mismos que
-el hardware de verdad. La sala puede estar en este proyecto (hasta el paso M4),
-en Sala.toe o en otra maquina; con la sala cerrada, FASE1 sigue como siempre y
-su leyenda dice SALA  sin enlace.
+el hardware de verdad. Desde el paso M4 la sala esta en su propio proyecto
+(Sala.toe, sala_virtual.py) o en otra maquina; con la sala cerrada, FASE1
+sigue como siempre y su leyenda dice SALA  sin enlace.
 
 QUE MONTA (M1)
 --------------
@@ -18,7 +18,7 @@ QUE MONTA (M1)
   osc_sala_out   OSC Out DAT a Hostsala:Puertosala (127.0.0.1:7401): el latido
   latido_enlace  Execute DAT: un latido cada 0,5 s (H) y vigila el enlace
   spout_sala     Syphon Spout Out TOP (Spoutsala, «Estratos FASE1»): la imagen
-                 de FASE1, la misma que out_render (V)
+                 de FASE1, con el titulo de la ronda (con_titulo_juego) (V)
   dmx_sala       DMX Out CHOP, Art-Net a Hostsala, universo Universosala: lo
                  mismo que dmx_out (la fase 23), para los focos virtuales (L).
                  Asi la sala recibe la luz aunque dmx_out vaya por USB Pro.
@@ -35,6 +35,17 @@ QUE MONTA (M2: la sala hace de camara y de microfono)
   Oirsala o cuando la sala deja de mandar. Relanzar la fase 44 tambien lo
   devuelve (y la sala lo vuelve a tomar en cuanto manda).
 
+QUE LIMPIA (v3: M4 y M5, la sala en su propio proyecto)
+--------------------------------------------------------
+  Lo que una sala montada en este proyecto (sala_virtual v48 o antes) dejo en
+  FASE1: out_render (el Out TOP de su imagen), Chopmic apuntando a su
+  audio_mic (FASE1 vuelve a su microfono), lo que guardaba al alimentar
+  (pub_guardado: Fuente y sala_personas) y su demo si la jugaba ella (sala v31
+  o antes). Y esa sala se queda PARADA: Activa apagada, su latido, sus botones
+  y sus operadores de red inactivos y sin cocinar. No se borra (lleva tu tabla
+  de equipos): copiala (Ctrl+C), pegala en /project1 de Sala.toe, lanza alli
+  sala_virtual.py y despues borrala de aqui. Ver docs/MONTAJE_SALA_SEPARADA.md.
+
 PAGINA Salavirtual
 ------------------
   Enlacesala (encendido), Hostsala, Puertofase1, Puertosala, Spoutsala,
@@ -46,20 +57,20 @@ LA PRUEBA DEL ENLACE
 --------------------
   La autoprueba de aqui prueba lo de este lado sin esperar a la red (el
   contrato, los operadores y un latido de la sala de mentira). Con la sala en
-  marcha (aqui o en Sala.toe), pruebas/probar_enlace.py comprueba canal a canal
-  que llega y cuanto tarda.
+  marcha (en Sala.toe), pruebas/probar_enlace.py comprueba canal a canal que
+  llega y cuanto tarda.
 
 COMO USARLO
 -----------
     exec(open('C:/Users/DareDave/Downloads/est/fase44_enlace_sala.py').read())
-  y despues la sala: sala_virtual.py (en este proyecto o en Sala.toe).
+  y despues la sala: sala_virtual.py en su propio proyecto, Sala.toe.
 =============================================================================
 """
 
 CARPETA = 'C:/Users/DareDave/Downloads/est'
 exec(open(CARPETA + '/estratos_comun.py', encoding='utf-8').read())
 
-VERSION = 'fase44 v2  (M2: la sala hace de camara y de microfono: sus personas por OSC y su audio por Touch)'
+VERSION = 'fase44 v3  (M4 y M5: la sala en Sala.toe; FASE1 limpia lo que una sala de antes le dejo y la para)'
 banner(VERSION)
 
 base = require_base(44)
@@ -233,13 +244,146 @@ try:
 except Exception as e:
     info('no pude devolver lo de antes de la sala (%s)' % e)
 
+# -----------------------------------------------------------------------------
+# v3 (M4 y M5): LO QUE UNA SALA DE ANTES DEJO EN ESTE PROYECTO
+# -----------------------------------------------------------------------------
+# La sala va en su propio proyecto (Sala.toe). Una montada aqui con sala_virtual v48 o antes
+# se queda parada (no se borra: lleva su tabla de equipos; se copia a Sala.toe) y FASE1
+# recupera lo que esa sala le cambiaba. Despues de soltar_todo: lo que se devuelve ahi puede
+# ser el Chopmic de una sala de antes.
+
+TIPOS_PARAR = ('executeDAT', 'parameterexecuteDAT', 'chopexecuteDAT', 'datexecuteDAT', 'oscinDAT', 'oscoutDAT',
+               'touchinCHOP', 'touchoutCHOP', 'dmxinCHOP', 'dmxoutCHOP', 'syphonspoutinTOP', 'syphonspoutoutTOP')
+
+
+def salas_en(raiz):
+    """Las salas montadas en raiz: un COMP con sala_motor dentro (SALA o una copia)."""
+    out = []
+    for o_ in raiz.children:
+        try:
+            if o_.isCOMP and o_.op('sala_motor') is not None:
+                out.append(o_)
+        except Exception:
+            pass
+    return out
+
+
+def _de_una_sala(ruta):
+    """Chopmic apunta a algo de una sala (su audio_mic), no de FASE1."""
+    ruta = str(ruta or '').strip()
+    if not ruta:
+        return False
+    try:
+        o_ = base.op(ruta) or op(ruta)
+    except Exception:
+        o_ = None
+    if o_ is None:
+        return ruta.endswith('audio_mic')
+    try:
+        return o_.parent() is not None and o_.parent().op('sala_motor') is not None
+    except Exception:
+        return False
+
+
+def parar_sala(s_):
+    """La sala s_ se queda parada: Activa apagada, sus latidos, botones y operadores de red
+    inactivos y sin cocinar. Guarda en su storage (parada_fase44) como estaba cada uno (su
+    valor o su expresion), una sola vez: al copiarla a Sala.toe, sala_virtual.py lo devuelve.
+    Devuelve cuantos operadores paro."""
+    rec = s_.fetch('parada_fase44', None, search=False)
+    if not isinstance(rec, dict):       # la primera vez (si no, ya estaba parada: lo de antes, intacto)
+        rec = dict(activa=bool(s_.par.Activa.eval()) if has_par(s_, 'Activa') else None, ops={})
+    if has_par(s_, 'Activa'):
+        setp(s_, 'Activa', False)
+    n = 0
+    for x in s_.findChildren(depth=None):
+        try:
+            p_ = getattr(x.par, 'active', None) if x.OPType in TIPOS_PARAR else None
+            if p_ is None:
+                continue
+            rel = x.path[len(s_.path) + 1:]
+            if rel not in rec['ops']:
+                modo = str(getattr(p_, 'mode', '')).upper()
+                rec['ops'][rel] = dict(expr=str(p_.expr or '') if 'EXPR' in modo else '', val=bool(p_.eval()))
+            if setp(x, 'active', False):
+                n += 1
+        except Exception:
+            pass
+    try:
+        s_.allowCooking = False
+    except Exception:
+        pass
+    s_.store('parada_fase44', rec)
+    return n
+
+
+def limpiar_sala_vieja(raiz=None):
+    """Lo que una sala en este proyecto dejo en FASE1, devuelto, y esa sala, parada.
+    Devuelve (lo que hizo, las salas paradas)."""
+    raiz = op('/project1') if raiz is None else raiz
+    hecho = []
+    o_ = base.op('out_render')          # sala_virtual v3 a v48: la imagen de FASE1 para una sala aqui
+    if o_ is not None:
+        o_.destroy()
+        hecho.append('out_render quitado de FASE1 (la sala ve la imagen por Spout: spout_sala)')
+    if has_par(base, 'Chopmic') and _de_una_sala(base.par.Chopmic.eval()):
+        base.par.Chopmic = ''
+        if has_par(base, 'Fuentemic'):
+            base.par.Fuentemic = base.par.Fuentemic.default
+        hecho.append('Chopmic apuntaba a una sala: FASE1 vuelve a su microfono (Fuentemic %s); el de la sala '
+                     'le llega por el enlace (A)' % (base.par.Fuentemic.eval() if has_par(base, 'Fuentemic') else '?'))
+    paradas = []
+    for s_ in salas_en(raiz):
+        try:                            # sala v31 o antes: su director, con la demo en marcha
+            vm = s_.op('sala_motor').module
+            if hasattr(vm, 'salir') and not hasattr(vm, 'recibir_e') and vm._guardado() is not None:
+                vm.salir(vm.fase1())
+                hecho.append('%s jugaba una demo: FASE1 vuelve a como estaba (ahora la juega FASE1: Demosala)'
+                             % s_.path)
+        except Exception as e:
+            info('%s: no pude devolver FASE1 de su demo vieja (%s)' % (s_.path, e))
+        try:                            # sala v30: lo que guardaba al alimentar a FASE1
+            g = s_.fetch('pub_guardado', None, search=False)
+            if g:
+                if g.get('fuente') is not None and has_par(base, 'Fuente'):
+                    base.par.Fuente = g['fuente']
+                tb_ = base.op('sala_personas')
+                if tb_ is not None and g.get('tabla') is not None:
+                    tb_.clear()
+                    for f_ in g['tabla']:
+                        tb_.appendRow(f_)
+                hecho.append('la Fuente (%s) y la tabla sala_personas de antes de %s, devueltas'
+                             % (g.get('fuente'), s_.path))
+            s_.unstore('pub_guardado')
+        except Exception as e:
+            info('%s: pub_guardado (%s)' % (s_.path, e))
+        n = parar_sala(s_)
+        paradas.append(s_.path)
+        hecho.append('%s parada (Activa apagada, %d operadores inactivos, sin cocinar)' % (s_.path, n))
+    return hecho, paradas
+
+
+try:
+    hecho_, paradas_ = limpiar_sala_vieja()
+    for h_ in hecho_:
+        ok(h_)
+    for p_ in paradas_:
+        info('SALA DE ANTES: %s esta en el proyecto de Estratos y se queda parada (no se borra: lleva tu tabla de '
+             'equipos). La sala va en su propio proyecto: copiala (Ctrl+C), pegala en /project1 de Sala.toe, lanza '
+             'alli sala_virtual.py y despues borrala de aqui. Ver docs/MONTAJE_SALA_SEPARADA.md' % p_)
+    if not hecho_:
+        ok('ningun resto de una sala en FASE1 (la sala va en Sala.toe)')
+except Exception as e:
+    info('no pude limpiar lo de una sala de antes (%s)' % e)
+
 leeme(base, 44, """FASE 44 - EL ENLACE CON LA SALA VIRTUAL
   FASE1 habla con la sala virtual solo por el contrato (contrato_sala):
   H latido (osc_sala_in / osc_sala_out, latido_enlace), V imagen (spout_sala),
   L luz (dmx_sala, Art-Net), P personas (por OSC: Fuente = simulada con
   Publicosala), A microfono (audio_sala_in -> sala_audio: Fuentemic = chop con
   Oirsala). Pagina Salavirtual. Sin la sala, en 2 s: SALA  sin enlace y FASE1
-  con su Fuente y su microfono.""")
+  con su Fuente y su microfono. v3: la sala va en Sala.toe; una de antes en
+  este proyecto se queda parada (copiala a Sala.toe) y FASE1 recupera lo suyo.""")
 
 print_report()
 
@@ -354,6 +498,71 @@ def prueba(t):
             'sala en este proyecto: %s' % ('no' if nada else 'si'))
     prueba_personas(t, m, k, e, oi)
     prueba_audio(t, m, k, e, oi)
+    prueba_limpieza(t, m)
+
+
+def prueba_limpieza(t, m):
+    """v3 (M5): una sala de antes de mentira (en un COMP de prueba dentro de FASE1, que se
+    borra): con su out_render en FASE1, Chopmic a su audio_mic, su pub_guardado, su latido y
+    sus botones. limpiar_sala_vieja() le devuelve a FASE1 lo suyo y la deja parada."""
+    if not has_par(base, 'Chopmic') or not has_par(base, 'Fuente') or base.op('sala_personas') is None:
+        info('sin el microfono (fase 21) o sin la sala simulada (fase 22): no pruebo la limpieza')
+        return
+    tb = base.op('sala_personas')
+    guarda = _guarda_pars(('Fuente', 'Fuentemic', 'Chopmic'))
+    tabla0 = _tabla(tb)
+    raiz = None
+    try:
+        vieja_ = base.op('prueba_sala_vieja')
+        if vieja_ is not None:
+            vieja_.destroy()
+        raiz = mk(base, 'baseCOMP', 'prueba_sala_vieja', X0, Y0 - 500)
+        s_ = mk(raiz, 'baseCOMP', 'SALA', 0, 0)
+        add_par(s_, get_page(s_, 'Sala'), 'toggle', 'Activa', 'Sala activa', True)
+        mk(s_, 'textDAT', 'sala_motor', 0, 0).text = "SALA_VERSION = 'sala v30'\n"
+        lat = mk(s_, 'executeDAT', 'latido_sala', 0, -100)
+        pul = mk(s_, 'parameterexecuteDAT', 'pulsos_sala', 0, -200)
+        mic = mk(s_, 'constantCHOP', 'audio_mic', 0, -300)
+        for x in (lat, pul):
+            setp(x, 'active', True)
+        s_.store('pub_guardado', dict(fuente='camara', tabla=[['x', 'y', 'altura'], ['1.0', '2.0', '1.70']]))
+        mk(base, 'outTOP', 'out_render', X0, Y0 - 600)
+        base.par.Fuentemic = 'chop'
+        base.par.Chopmic = mic.path
+        base.par.Fuente = 'simulada'
+        hecho, paradas = limpiar_sala_vieja(raiz)
+        tabla = _tabla(tb)
+        t.check('v3 (M5): lo que una sala de antes dejo en FASE1, devuelto: sin out_render, Chopmic vacio y '
+                'Fuentemic de fabrica, la Fuente y la tabla de su pub_guardado',
+                base.op('out_render') is None and str(base.par.Chopmic.eval()) == ''
+                and str(base.par.Fuentemic.eval()) == str(base.par.Fuentemic.default)
+                and str(base.par.Fuente.eval()) == 'camara' and tabla == [['x', 'y', 'altura'], ['1.0', '2.0', '1.70']]
+                and s_.fetch('pub_guardado', None, search=False) is None,
+                '; '.join(hecho))
+        t.check('v3 (M4): y esa sala, parada (no se borra): Activa apagada, su latido y sus botones inactivos',
+                paradas == [s_.path] and not bool(s_.par.Activa.eval()) and not bool(lat.par.active.eval())
+                and not bool(pul.par.active.eval()) and raiz.op('SALA') is not None
+                and (s_.fetch('parada_fase44', None, search=False) or {}).get('ops', {}).get('latido_sala')
+                == dict(expr='', val=True),
+                'paradas %s' % paradas)
+        limpiar_sala_vieja(raiz)        # otra vez (relanzar con la sala aun aqui): lo guardado, intacto
+        rec = s_.fetch('parada_fase44', None, search=False) or {}
+        t.check('v3 (M4): parada guarda como estaba (Activa, el latido y los botones activos) para que '
+                'sala_virtual.py la ponga en marcha en Sala.toe; al pararla otra vez, lo guardado no cambia',
+                rec.get('activa') is True and rec.get('ops', {}).get('pulsos_sala') == dict(expr='', val=True),
+                '%s' % rec)
+    finally:
+        if raiz is not None:
+            try:
+                raiz.destroy()
+            except Exception:
+                pass
+        if base.op('out_render') is not None:
+            base.op('out_render').destroy()
+        _devuelve_pars(guarda)
+        tb.clear()
+        for f in tabla0:
+            tb.appendRow(f)
 
 
 def _tabla(tb):

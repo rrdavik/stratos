@@ -39,7 +39,7 @@ import copy
 import math
 import re
 
-VERSION_COMUN = 'comun v107'
+VERSION_COMUN = 'comun v108'
 COMP_PATH = '/project1/FASE1'
 
 RENDER_ORDER = ['nucleo', 'estratos', 'terreno', 'pradera', 'tejido', 'rios', 'reticula', 'formas_porosas', 'formas_pulidas',
@@ -94,6 +94,8 @@ def print_report():
     for line in report:
         print(line)
     print()
+    if op(COMP_PATH) is None:           # comun v108: en Sala.toe no hay FASE1 ni su render
+        return
     try:
         diagnostico_render(op(COMP_PATH))
     except Exception as e:

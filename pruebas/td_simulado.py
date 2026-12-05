@@ -757,7 +757,8 @@ def _transformar(op, g):
 # -----------------------------------------------------------------------------
 # Una sola red para todos los Sim de una prueba: un Sim es un proyecto (un proceso de
 # TouchDesigner), y dos Sim en la misma red son Estratos.toe y Sala.toe en la misma
-# maquina. Lo que un proyecto manda le llega al otro en su fotograma siguiente:
+# maquina (sim.juntar(otro): fotograma() avanza los dos, cada uno con su reloj).
+# Lo que un proyecto manda le llega al otro en su fotograma siguiente:
 #   OSC        OSC Out DAT.sendOSC() -> el OSC In DAT activo de ese puerto, en cualquier
 #              Sim (su onReceiveOSC, al empezar el fotograma del que recibe)
 #   Spout      un Syphon Spout In TOP ve la imagen de la entrada del Syphon Spout Out
@@ -1433,6 +1434,8 @@ class Sim(object):
         self._osc_pendientes = []           # (OSC In DAT, direccion, args, peer) para el fotograma siguiente
         self._diferidos = []                # run(): (fotograma, segundos, script)
         RED.sims.append(self)
+        self.grupo = [self]                 # juntar(): los proyectos que corren a la vez (Estratos.toe y Sala.toe)
+        self.abierto = True                 # cerrar() / abrir(): el proyecto cerrado no avanza ni esta en la red
         self.root = OP(self, 'baseCOMP', '', None)
         self.root._name = ''
         local = self.root.create('baseCOMP', 'local')
@@ -1566,7 +1569,36 @@ class Sim(object):
         exec(compile(src, archivo, 'exec'), g)
         return g
 
+    def juntar(self, otro):
+        """Dos proyectos abiertos a la vez en la misma maquina (Estratos.toe y Sala.toe): desde
+        aqui, fotograma() en cualquiera de los dos avanza los dos, en el orden en que se juntaron
+        (cada uno con su reloj: absTime no es comun, como en dos procesos de TouchDesigner)."""
+        for s in otro.grupo:
+            if s not in self.grupo:
+                self.grupo.append(s)
+        for s in self.grupo:
+            s.grupo = self.grupo
+
     def fotograma(self, dt=None):
+        for s in list(self.grupo):
+            if s.abierto:
+                s._fotograma(dt)
+
+    def cerrar(self):
+        """Cerrar el proyecto (salir de TouchDesigner): no avanza y sus canales desaparecen de la
+        red (lo que ya mando sigue alli, como el ultimo paquete Art-Net o Touch)."""
+        self.abierto = False
+        if self in RED.sims:
+            RED.sims.remove(self)
+        self._osc_pendientes = []
+
+    def abrir(self):
+        """Volver a abrirlo tal como estaba (su reloj sigue donde se quedo)."""
+        self.abierto = True
+        if self not in RED.sims:
+            RED.sims.append(self)
+
+    def _fotograma(self, dt=None):
         dt = 1.0 / self.fps if dt is None else dt
         self.absTime.frame += 1
         self.absTime.seconds += dt

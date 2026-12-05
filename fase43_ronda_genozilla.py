@@ -53,8 +53,9 @@ OPERADORES (en /project1/FASE1)
 -------------------------------
   titulo_juego, titulo_juego_sombra, titulo_juego_sub   Text TOP (1280 x 720)
   con_titulo_sombra, con_titulo_texto, con_titulo_juego Over TOP: el titulo
-               encima del render. con_rotulo (la leyenda) y out_render (la sala
-               virtual) salen de con_titulo_juego.
+               encima del render. con_rotulo (la leyenda) y spout_sala (la sala
+               virtual, fase 44) salen de con_titulo_juego. v10: sin out_render
+               (la sala esta en su propio proyecto y ve la imagen por Spout).
   marcador_monstruos (GLSL TOP, marcador_pixel; los cuatro atlas de entrada),
   marcador_seguro (Switch TOP: transparente, marcador_vacio, si el shader
   falla), marcador_bien, marcador_mal, marcador_ronda, marcador_reloj (Text
@@ -82,7 +83,7 @@ COMO USARLO
 CARPETA = 'C:/Users/DareDave/Downloads/est'
 exec(open(CARPETA + '/estratos_comun.py', encoding='utf-8').read())
 
-VERSION = 'fase43 v9  (el marcador: cada monstruo con su atlas por nombre; los Godzillas en verde, el mal en rojo)'
+VERSION = 'fase43 v10  (sin out_render: la sala virtual ve el titulo de la ronda por Spout, fase 44)'
 banner(VERSION)
 
 base = require_base(43)
@@ -509,16 +510,11 @@ if rot is not None:
     except Exception:
         pass
     connect(rot, c3, 1)
-outr = base.op('out_render')            # la sala virtual: su pantalla ve el titulo
-if outr is not None:
-    try:
-        outr.inputConnectors[0].disconnect()
-    except Exception:
-        pass
-    connect(outr, c3, 0)
+# v10: la sala virtual ve el titulo por Spout (spout_sala, fase 44, sale de con_titulo_juego); hasta
+# la v9 se enchufaba aqui out_render, el Out TOP de una sala en este proyecto (lo quita la fase 44 v3)
 if t1 and t2 and t3:
     ok('titulo de la ronda en el centro del mundo: titulo_juego (%s %d, con sombra) y titulo_juego_sub (%s); '
-       'con_titulo_juego -> con_rotulo%s' % (LETRA_TIT, TAM_TIT, LETRA_SUB, ' y out_render' if outr else ''))
+       'con_titulo_juego -> con_rotulo' % (LETRA_TIT, TAM_TIT, LETRA_SUB))
 else:
     info('titulo_juego: no pude hacer transparente el fondo de algun Text TOP; revisa bgalpha')
 
@@ -537,7 +533,8 @@ leeme(base, 43, """FASE 43 - LA RONDA GENOZILLA
   v3-v8: Marcador, en una linea arriba y sin recuadros: NATURAL EVOLUTION n y
   sus monstruos, OUTBREAKS OF EVIL n y los suyos (los que estan, segun
   aparecen, gesticulando como sus sprites) y a la derecha la ronda y su reloj.
-  Si el shader falla, el marcador queda transparente.""")
+  Si el shader falla, el marcador queda transparente.
+  v10: sin out_render; la sala virtual (en Sala.toe) ve el titulo por Spout.""")
 
 print_report()
 

@@ -31,7 +31,10 @@ las de despues, que subirian el nivel) y monta la sala (y juega la partida y
 las demos) si el corte llega a la fase 40 (SALA_DESDE); antes, sin sala ni
 partida, que sin ella no parten del mundo de la bateria completa.
 Si existe sala_virtual.py, monta la maqueta de la sala tras las fases (la
-sesion la oye por su microfono virtual) y la relanza con ellas.
+sesion la oye por su microfono virtual) y la relanza con ellas. M4: la sala
+va en su propio proyecto: un segundo Sim (Sala.toe) junto al de Estratos, en
+la misma red (td_simulado.juntar), que solo se hablan por el contrato; en el
+de Estratos, sala_virtual.py se niega a montarse.
 """
 
 import contextlib
@@ -92,13 +95,28 @@ def correr(sim, archivo, verbose=False):
     return bien, out
 
 
+def sala_de(sim):
+    """M4: la sala virtual, en el proyecto que corre junto a sim (Sala.toe) o en sim."""
+    for s_ in getattr(sim, 'grupo', [sim]):
+        o = s_.op('/project1/SALA')
+        if o is not None:
+            return o
+    return None
+
+
+def sim_de_sala(sim):
+    sala = sala_de(sim)
+    return sala.sim if sala is not None else None
+
+
 def sesion(sim, compases=48, fps=30.0):
     """SEQ1 en semicorcheas, SEQ2 cada 3 pasos y bateria en negras, por los
     bytes MIDI, fotograma a fotograma a 120 BPM. Con la sala virtual, una
     palmada (Palmada) cada dos negras, por su microfono virtual y la cadena
-    del microfono (hasta la fase 21 v3, un clic de Simonset)."""
+    del microfono (hasta la fase 21 v3, un clic de Simonset). M4: la sala en su
+    proyecto; FASE1 la oye por el enlace (A)."""
     base = sim.op('/project1/FASE1')
-    sala = sim.op('/project1/SALA')
+    sala = sala_de(sim)
     palmada = getattr(sala.par, 'Palmada', None) if sala is not None else None
     mm = base.op('midi_callbacks').module
     paso = 60.0 / 120.0 / 4
@@ -126,7 +144,7 @@ def sesion(sim, compases=48, fps=30.0):
                 palmada.pulse()
             if p % 16 == 4 and (p // 64) % 2 == 1:
                 mm.onReceiveMIDI(None, 0, 'raw', 0, 0, 0, True, bytes([0x9F, 36 + (p // 16) % 4, 100]))
-    return sim.expresiones()
+    return sum((s_.expresiones() for s_ in getattr(sim, 'grupo', [sim])), [])
 
 
 def partida(sim, fps=30.0, ronda=60.0):
@@ -356,7 +374,7 @@ class Espejo(object):
     sala esta en vista de demo (Vista = juego)."""
 
     def __init__(self, sim, demo):
-        self.sala = sim.op('/project1/SALA')
+        self.sala = sala_de(sim)
         self.base = sim.op('/project1/FASE1')
         self.dm = self.base.op('demo_sala').module
         self.sm = self.sala.op('sala_motor').module if self.sala is not None else None
@@ -400,7 +418,7 @@ def genozilla(sim, fps=30.0, fps_mic=60.0):
     FASE1 (que antes evoluciona hasta tener conchas que cavar) y sin tocar su giro: al
     salir, el mundo no vuelve atras. M3 (fase 45): la juega FASE1 (Demosala) y la sala la
     dibuja (Espejo)."""
-    sala = sim.op('/project1/SALA')
+    sala = sala_de(sim)
     base = sim.op('/project1/FASE1')
     dm = base.op('demo_sala').module
     m = base.op('motor').module
@@ -445,7 +463,7 @@ def demos_sala(sim, fps=30.0):
     conchas: primero espera (el titulo lo dice) y, cuando el mundo evoluciona, cava. M3
     (fase 45): la juega FASE1 (Demosala) y la sala la dibuja (Espejo), con el titulo de la
     espera que le llega por E."""
-    sala = sim.op('/project1/SALA')
+    sala = sala_de(sim)
     base = sim.op('/project1/FASE1')
     dm = base.op('demo_sala').module
     sm = sala.op('sala_motor').module if sala is not None else None
@@ -520,6 +538,66 @@ def duplicados():
     return out
 
 
+def sala_en_estratos(sim):
+    """M4: en el proyecto de Estratos (con FASE1), sala_virtual.py se niega a montarse, dice
+    que va en Sala.toe y no deja nada (ni /project1/SALA ni nada nuevo en FASE1)."""
+    antes = sorted(o_.name for o_ in sim.op('/project1').children)
+    antes1 = sorted(o_.name for o_ in sim.op('/project1/FASE1').children)
+    buf = io.StringIO()
+    err = None
+    with contextlib.redirect_stdout(buf):
+        try:
+            sim.ejecutar(SALA)
+        except Exception as e:
+            err = e
+    despues = sorted(o_.name for o_ in sim.op('/project1').children)
+    despues1 = sorted(o_.name for o_ in sim.op('/project1/FASE1').children)
+    bien = err is not None and 'Sala.toe' in str(err) and antes == despues and antes1 == despues1
+    print('%-6s sala_virtual.py no se monta en el proyecto de Estratos (va en Sala.toe)%s'
+          % ('OK' if bien else 'FALLO', '' if bien else ': %s' % (err or 'se monto')))
+    return bien
+
+
+def parar_como_fase44(sala):
+    """M4: la sala como llega a Sala.toe desde Estratos.toe: parada por la fase 44 v3 (su
+    parar_sala, la de verdad, sacada del script con has_par y setp del comun). Devuelve lo que
+    guardo (parada_fase44), copiado."""
+    import ast
+    import copy
+    g = {}
+    for archivo, nombres in (('estratos_comun.py', ('has_par', 'setp')),
+                             ('fase44_enlace_sala.py', ('TIPOS_PARAR', 'parar_sala'))):
+        with open(os.path.join(REPO, archivo), encoding='utf-8') as f:
+            arbol = ast.parse(f.read())
+        nodos = [n for n in arbol.body
+                 if (isinstance(n, ast.FunctionDef) and n.name in nombres)
+                 or (isinstance(n, ast.Assign) and any(getattr(t, 'id', None) in nombres for t in n.targets))]
+        exec(compile(ast.Module(body=nodos, type_ignores=[]), archivo, 'exec'), g)
+    g['parar_sala'](sala)
+    return copy.deepcopy(sala.fetch('parada_fase44', None, search=False))
+
+
+def en_marcha(sala, rec):
+    """Tras relanzar sala_virtual.py sobre la sala parada: Allow Cooking, Activa y cada
+    operador que paro la fase 44, como estaban. Devuelve (bien, que)."""
+    mal = []
+    for rel, v in sorted((rec.get('ops') or {}).items()):
+        x = sala.op(rel)
+        p_ = getattr(x.par, 'active', None) if x is not None else None
+        if p_ is None:
+            continue
+        if v.get('expr'):
+            if str(p_.expr) != v['expr'] or 'EXPR' not in str(p_.mode).upper():
+                mal.append(rel)
+        elif bool(p_.eval()) != bool(v.get('val')):
+            mal.append(rel)
+    bien = (bool(sala.allowCooking) and bool(sala.par.Activa.eval()) == bool(rec.get('activa', True))
+            and sala.fetch('parada_fase44', None, search=False) is None and not mal and bool(rec.get('ops')))
+    return bien, ('%d operadores (%s); Activa %s, Allow Cooking %s%s'
+                  % (len(rec.get('ops') or {}), ', '.join(sorted(rec.get('ops') or {})), sala.par.Activa.eval(),
+                     sala.allowCooking, '; no vuelven: %s' % ', '.join(mal) if mal else ''))
+
+
 def enlace(sim, frames=3000):
     """La prueba del enlace FASE1 <-> sala virtual (fase 44 y sala_virtual v46): lanza
     pruebas/probar_enlace.py como desde el Textport y corre fotogramas hasta su tabla.
@@ -539,8 +617,10 @@ def enlace(sim, frames=3000):
 def cerrar_sala(sim, fps=60.0):
     """sala_virtual v47 (M2): con la sala cerrada (sin latido, sin P ni microfono), FASE1
     vuelve en SIN_ENLACE s a su Fuente y a su microfono y su leyenda dice SALA  sin enlace;
-    al abrirla, se enlaza sola y vuelve a tomar lo que tomaba. Devuelve [(bien, que)]."""
-    sala = sim.op('/project1/SALA')
+    al abrirla, se enlaza sola y vuelve a tomar lo que tomaba. M4: se cierra Sala.toe (su
+    Sim sale de la red y no avanza) y se vuelve a abrir. Devuelve [(bien, que)]."""
+    sala = sala_de(sim)
+    sal = sala.sim
     base = sim.op('/project1/FASE1')
     e = base.op('enlace_sala').module
     k = base.op('contrato_sala').module
@@ -552,10 +632,13 @@ def cerrar_sala(sim, fps=60.0):
     g0 = e.guardado()
     tomado = pars()
     antes = (g0.get('fuente', tomado[0]), g0.get('fuentemic', tomado[1]), g0.get('chopmic', tomado[2]))
-    usar0 = bool(sala.par.Usarmic.eval())
     out = []
-    lat.par.active = False              # la sala cerrada: ni su latido ni su gente ...
-    sala.par.Usarmic = False            # ... ni su microfono
+    if sal is not sim:
+        sal.cerrar()                    # M4: Sala.toe cerrado: ni su latido, ni su gente, ni su microfono
+    else:
+        usar0 = bool(sala.par.Usarmic.eval())
+        lat.par.active = False
+        sala.par.Usarmic = False
     t0 = sim.absTime.seconds
     vuelta = None
     for _ in range(int((k.SIN_ENLACE + 1.0) * fps)):
@@ -569,8 +652,11 @@ def cerrar_sala(sim, fps=60.0):
                       'leyenda dice SALA  sin enlace%s'
                 % (pars() + ('%.2f' % vuelta if vuelta is not None else 'nunca',
                              '' if '\n  SALA  sin enlace' in leyenda else ' (no lo dice)'))))
-    lat.par.active = True
-    sala.par.Usarmic = usar0
+    if sal is not sim:
+        sal.abrir()
+    else:
+        lat.par.active = True
+        sala.par.Usarmic = usar0
     t0 = sim.absTime.seconds
     otra = None
     for _ in range(int(2.0 * fps)):
@@ -614,17 +700,23 @@ def main():
     # oye por su microfono y la partida y las demos parten del mundo que deja, el mismo que
     # en la bateria completa (sin ella, la partida daba otro resultado: un falso FALLO)
     con_sala = os.path.exists(os.path.join(REPO, SALA)) and (not hasta or SALA_DESDE in corridas)
-    modoluz0 = mic0 = alimentar0 = None
+    modoluz0 = alimentar0 = None
+    sal = None
     if con_sala:
-        bien, _ = correr(sim, SALA, verbose)
+        # M4: la sala va en su propio proyecto. En el de Estratos, sala_virtual.py se niega; en uno
+        # nuevo (Sala.toe), junto al de Estratos en la misma red, se monta y solo habla por el contrato
+        bien = sala_en_estratos(sim)
+        todo = todo and bien
+        sal = td_simulado.Sim(REPO)
+        sim.juntar(sal)
+        bien, _ = correr(sal, SALA, verbose)
         todo = todo and bien
         # sala_virtual v27: la sala alimenta a FASE1 con su publico (Alimentar; lo prueba su
         # autoprueba). La sesion y la partida son de FASE1, con su propia gente: sin el
-        sala = sim.op('/project1/SALA')
+        sala = sal.op('/project1/SALA')
         if sala is not None and getattr(sala.par, 'Alimentar', None) is not None:
             alimentar0 = bool(sala.par.Alimentar.eval())
             sala.par.Alimentar = False
-            sala.op('sala_motor').module.alimentar_tick()      # sin avanzar el reloj: la sesion, la de siempre
         # sala_virtual v30: todas las demos (menos la vacia) toman FASE1 mientras duran; la sesion
         # y la partida son de FASE1 sola: la sala, vacia
         if sala is not None and 'vacia' in list(getattr(sala.par.Demo, 'menuNames', ['vacia'])):
@@ -633,22 +725,14 @@ def main():
         if b0 is not None and getattr(b0.par, 'Demosala', None) is not None:     # M3: la juega FASE1
             b0.par.Demosala = 'vacia'
         # sala_virtual v46 (M1): la luz de la sala por defecto es la de la fase 23 por DMX; en la
-        # sesion, el microfono virtual oye los clics del estrobo de prueba, como siempre: con los
-        # del DMX la sesion deja otro mundo y la partida y las demos parten de otro sitio
+        # sesion, el microfono virtual oye los clics del estrobo de prueba, como siempre
         if sala is not None and 'prueba' in list(getattr(getattr(sala.par, 'Modoluz', None), 'menuNames', ())):
             modoluz0 = str(sala.par.Modoluz.eval())
             sala.par.Modoluz = 'prueba'
-        # sala_virtual v47 (M2): el microfono de la sala va a FASE1 por el enlace (A, un fotograma
-        # despues) y FASE1 lo toma sola (fase 44 v2, Oirsala). La sesion, la partida y las demos de
-        # referencia lo oyen como siempre, de audio_mic en el mismo fotograma (por el enlace, la
-        # sesion dejaria otro mundo); antes de la prueba del enlace, FASE1 vuelve a lo suyo
-        b1 = sim.op('/project1/FASE1')
-        if (sala is not None and b1 is not None and getattr(b1.par, 'Oirsala', None) is not None
-                and sala.op('audio_mic') is not None):
-            mic0 = (bool(b1.par.Oirsala.eval()), str(b1.par.Fuentemic.eval()), str(b1.par.Chopmic.eval()))
-            b1.par.Oirsala = False
-            b1.par.Fuentemic = 'chop'
-            b1.par.Chopmic = sala.op('audio_mic').path
+        # M4: FASE1 oye el microfono de la sala por el enlace (A, Touch: un fotograma despues), como
+        # en la instalacion; ya no puede leer audio_mic de otro proyecto. Un fotograma para que la
+        # sala vea Alimentar apagado y se enlacen
+        sim.fotograma()
     with contextlib.redirect_stdout(io.StringIO()):
         malas = sesion(sim)
     m = sim.op('/project1/FASE1/motor').module
@@ -678,7 +762,7 @@ def main():
         if not bien:
             print('         %s' % dict((k, v) for k, v in h.items() if k != 'resultados'))
         W = m.world()
-    sala = sim.op('/project1/SALA')
+    sala = sala_de(sim)
     # M3 (fase 45): las demos las juega FASE1 (demo_sala) y la sala, si esta, las dibuja (E): con
     # --hasta antes de la 45, ni demos. sala v21: primero las demos de seccion (la fila de la huella,
     # aun sin conchas, espera); GENoZilla despues (la prueba deja que el mundo evolucione hasta tener
@@ -722,12 +806,9 @@ def main():
         W = m.world()
     # la sala separada (M1, fase 44): canal a canal, lo que FASE1 manda a la sala llega
     if con_sala and sim.op('/project1/FASE1/enlace_sala') is not None:
-        sala = sim.op('/project1/SALA')
+        sala = sala_de(sim)
         if sala is not None and modoluz0 is not None:
             sala.par.Modoluz = modoluz0     # la luz de la sala, la de la fase 23 otra vez (dmx)
-        if mic0 is not None:                # FASE1 con su microfono: el de la sala lo toma por el enlace
-            b1 = sim.op('/project1/FASE1')
-            b1.par.Oirsala, b1.par.Fuentemic, b1.par.Chopmic = mic0
         if sala is not None and alimentar0 is not None:
             sala.par.Alimentar = alimentar0     # la sala alimenta a FASE1 otra vez (P)
         res, _ = enlace(sim)
@@ -748,15 +829,29 @@ def main():
     print('relanzando las fases sobre el proyecto en el nivel %d' % m.cfg()['nivel'])
     # sala_virtual v31: con_titulo con el cableado de antes de la v30 (con_rotulo_demo en la
     # entrada 2, donde va con_cabecera): al relanzar, la sala lo vuelve a enchufar bien
-    sala = sim.op('/project1/SALA')
+    sala = sala_de(sim)
     if sala is not None and sala.op('con_titulo') is not None and sala.op('con_rotulo_demo') is not None:
         sala.op('con_titulo').inputConnectors[1].connect(sala.op('con_rotulo_demo'))
+    # M4: la sala, como llega a Sala.toe si se copia de Estratos.toe despues de la fase 44 v3 (que
+    # la para): al relanzar sala_virtual.py tiene que andar otra vez
+    parada = parar_como_fase44(sala) if con_sala and sala is not None else None
     # solo lo que se corrio: con --hasta, ni las fases de despues del corte (subirian el nivel
-    # del proyecto) ni la sala si no se monto
+    # del proyecto) ni la sala si no se monto (M4: en su proyecto, Sala.toe)
     for f in corridas[1:] + ([SALA] if con_sala else []):
         if not os.path.exists(os.path.join(REPO, f)):
             continue
-        bien, _ = correr(sim, f, verbose)
+        bien, _ = correr(sal if f == SALA else sim, f, verbose)
+        todo = todo and bien
+    if con_sala:
+        hay = [o_.path for o_ in sim.op('/project1').children if o_.isCOMP and o_.op('sala_motor') is not None]
+        print('%-6s Estratos sin la sala dentro (%s); la sala, en su proyecto (%s)'
+              % ('OK' if not hay and sala_de(sim) is not None and sala_de(sim).sim is sal else 'FALLO',
+                 ', '.join(hay) or 'ninguna', sala_de(sim).path if sala_de(sim) is not None else 'no esta'))
+        todo = todo and not hay
+    if parada is not None:
+        bien, que = en_marcha(sala_de(sim), parada)
+        print('%-6s la sala que la fase 44 paro en Estratos.toe, copiada a Sala.toe: al relanzar sala_virtual.py '
+              'anda otra vez como estaba   (%s)' % ('OK' if bien else 'FALLO', que))
         todo = todo and bien
     m = sim.op('/project1/FASE1/motor').module
     W = m.world()
@@ -765,7 +860,7 @@ def main():
     with contextlib.redirect_stdout(io.StringIO()):
         malas2 = sesion(sim, compases=4)
     print('%-6s sesion tras relanzar: %d expresiones con error' % ('OK' if not malas2 else 'FALLO', len(malas2)))
-    avisos = sorted(set(sim.avisos))
+    avisos = sorted(set(sim.avisos + (sal.avisos if sal is not None else [])))
     print('%-6s avisos de TouchDesigner: %d' % ('OK' if not avisos else 'FALLO', len(avisos)))
     for ruta, texto in avisos[:10]:
         print('         %s: %s' % (ruta, texto))

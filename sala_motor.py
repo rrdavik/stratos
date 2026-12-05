@@ -219,8 +219,12 @@
 #               acabar vuelve. La sala ya no busca a FASE1 en el proyecto: la linea MICRO
 #               del monitor llega por E. Buclecap, Guion y Siguecamara pasan a FASE1
 #               (Buclesala, Guionsala, Siguecamarasala).
+#   v33         LA SALA EN SU PROPIO PROYECTO (M4 y M5, Sala.toe). La imagen de FASE1
+#               llega solo por Spout (spout_fase1, directo a la esfera y a la pantalla):
+#               fuera imagen_indice (el Switch TOP imagen_fase1 y la imagen local, el
+#               Select TOP del out_render de FASE1). alimentar_tick sin FASE1 (F).
 # =============================================================================
-SALA_VERSION = 'sala v32'
+SALA_VERSION = 'sala v33'
 
 import math
 
@@ -1005,9 +1009,8 @@ def filas(nombre):
 #   H  latido     osc_enlace_out (a Hostfase1:Puertofase1) cada LATIDO_CADA s, con lo
 #                 que la sala recibe (rx); osc_enlace_in (Puertosala) -> osc_enlace_cb
 #                 -> recibir(): los latidos de FASE1
-#   V  imagen     spout_fase1 (Syphon Spout In TOP, Spoutfase1). imagen_fase1 es un
-#                 Switch TOP: el Spout con enlace; si no, imagen_local (el Select TOP
-#                 de out_render, solo con FASE1 en este mismo proyecto, hasta el M5)
+#   V  imagen     spout_fase1 (Syphon Spout In TOP, Spoutfase1), directo a la esfera
+#                 y a la pantalla (v33; hasta la v32, por el Switch TOP imagen_fase1)
 #   L  luz        dmx_in (DMX In CHOP, Art-Net, Universodmx) y la tabla dmx_patch
 #                 (canal, funcion, aparato): con Modoluz = dmx, los focos y el estrobo
 #                 hacen lo que manda la fase 23. Cada subida del canal del estrobo es un
@@ -1092,19 +1095,6 @@ def _top_vivo(o):
         return o is not None and int(o.width) > 0 and not o.errors()
     except Exception:
         return False
-
-
-def imagen_indice(frame=None):
-    """El Switch TOP imagen_fase1: 0 el Spout de FASE1 (con enlace y con imagen), 1 la
-    imagen local (con FASE1 en este proyecto). Sin imagen local, siempre el Spout."""
-    o = parent().op('imagen_fase1')
-    try:
-        n = len(o.inputs) if o is not None else 0
-    except Exception:
-        n = 0
-    if n < 2:
-        return 0
-    return 0 if enlace_vivo() and _top_vivo(parent().op('spout_fase1')) else 1
 
 
 def _fps(now):
@@ -1695,11 +1685,7 @@ def demo_tick():
     ordenes_tick(now)
 
 
-def _tabla_de(tb):
-    return [[x.val for x in tb.row(r)] for r in range(tb.numRows)] if tb is not None else None
-
-
-def alimentar_tick(c=None, F=None, t=None):
+def alimentar_tick(c=None, t=None):
     """Cada fotograma: con Activa y Alimentar, la gente de la sala a FASE1 (P); si no,
     P con activo 0. Devuelve si la sala alimenta a FASE1. v32: tambien en las demos (la
     gente que dibuja, la de FASE1: FASE1 la tiene ya y no la toma mientras juega)."""

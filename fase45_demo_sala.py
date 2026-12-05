@@ -37,14 +37,18 @@ COMO VA
 COMO USARLO
 -----------
     exec(open('C:/Users/DareDave/Downloads/est/fase45_demo_sala.py').read())
-  y despues la sala: sala_virtual.py (en este proyecto o en Sala.toe).
+  y despues la sala: sala_virtual.py en su propio proyecto, Sala.toe.
+
+  v2 (M4): lo que FASE1 oye del microfono de la sala (el drone sin onsets, una
+  palmada junto al micro con su onset) se prueba aqui, con el mismo sala_comun
+  que la sala y el detector del motor: la sala ya no tiene el motor de FASE1.
 =============================================================================
 """
 
 CARPETA = 'C:/Users/DareDave/Downloads/est'
 exec(open(CARPETA + '/estratos_comun.py', encoding='utf-8').read())
 
-VERSION = 'fase45 v1  (M3: el director de las demos de la sala, en FASE1; E y K con la sala)'
+VERSION = 'fase45 v2  (M4: lo que FASE1 oye del microfono de la sala se prueba aqui; la sala, en Sala.toe)'
 banner(VERSION)
 
 base = require_base(45)
@@ -195,6 +199,7 @@ def prueba(t):
         prueba_publico(t, m, e, dm)
         prueba_genozilla(t, m, dm)
         prueba_demos(t, m, dm)
+        prueba_oido(t, m, dm)
     finally:
         _devuelve_pars(guarda)
         dm._DS.update(geo=geo0, eq=eq0)
@@ -204,6 +209,47 @@ def prueba(t):
         m._SALA.clear()
         m._SALA.update(sala1)
         m.mic_reset()
+
+
+def prueba_oido(t, m, dm):
+    """v2 (M4): el sonido de la sala (sala_comun.bloque_audio, el mismo texto que la sala) por
+    el detector de FASE1 (mic_bloque): el drone de los altavoces y el sub no da onsets; una
+    palmada junto al micro da uno y llega con mas flujo que una al otro lado de la sala.
+    Hasta la v48 de la sala lo probaba ella con el motor de FASE1 en su proyecto."""
+    c = dict(dm.cfg(), volumen_drone=0.5)
+    eq = dm.equipos_o_defecto(c)        # sin la sala abierta, los equipos de por defecto
+    mic = next((e_['pos'] for e_ in eq if e_['tipo'] == 'micro'), None)
+    if mic is None:
+        t.check('v2: la sala tiene su micro (equipos)', False)
+        return
+    hx, hz = c['ancho'] / 2.0, c['fondo'] / 2.0
+    R, n = dm.RATE, 735
+
+    def flujos(evs, bloques=60, desde=0.0):
+        m.mic_reset()
+        W = m.new_world()
+        cm = m.cfg()
+        fl, ons = [], 0
+        for k_ in range(bloques):
+            ta = desde + k_ * n / float(R)
+            x = dm.bloque_audio(c, eq, ta, n, R, [e_ for e_ in evs if ta - 0.5 <= e_[0] < ta + n / float(R)])
+            r = m.mic_bloque(W, cm, x, R, 1000.0 + ta)
+            fl.append(r['flujo'])
+            ons += 1 if r['onset'] else 0
+        return fl, ons
+    try:
+        _, solo_drone = flujos([], bloques=300)
+        cerca = (mic[0] + 0.5, dm.BOCA, mic[2])
+        lejos_p = (-hx + 0.8, dm.BOCA, -hz + 1.8)          # al otro lado, junto a la esfera
+        fc, oc = flujos([(0.5, 'palmada', cerca, 1)])
+        fl_, ol = flujos([(0.5, 'palmada', lejos_p, 1)])
+    finally:
+        m.mic_reset()
+    t.check('v2 (M4): el microfono de la sala, en el detector de FASE1: el drone de los altavoces y el sub (5 s) no '
+            'da onsets', solo_drone == 0, '%d onsets' % solo_drone)
+    t.check('v2 (M4): una palmada junto al micro de la sala da un onset en FASE1 y llega con mas flujo que una al '
+            'otro lado de la sala', oc == 1 and max(fc) > max(fl_),
+            '%.2f cerca, %.2f lejos (%.1f m)' % (max(fc), max(fl_), dm.distancia(lejos_p, mic)))
 
 
 def _sorteo_desde_cero(m):

@@ -29,7 +29,9 @@ Si la sala cuesta poco (unos pocos fps), el requerimiento dice parar aqui y
 optimizarla dentro (seccion 8.1). Si cuesta mucho, separarla compensa.
 
 Con la sala ya en su propio proyecto (paso M4), este mismo script en Estratos.toe
-mide solo FASE1: lanzalo con Sala.toe abierto y con Sala.toe cerrado y compara.
+mide solo FASE1, en dos tramos: sin demo y con la demo GENoZilla (su director ya
+esta en FASE1, la fase 45). Lanzalo con Sala.toe abierto y con Sala.toe cerrado y
+compara: lo que cambia es lo que le cuesta a FASE1 hablar con la sala.
 
 Copia y pega la tabla del final.
 =============================================================================
@@ -94,7 +96,8 @@ def empezar(asentar=3.0, medir=10.0):
                            latido=_par(lat, 'active'), cocina=getattr(sala, 'allowCooking', True),
                            fuentemic=_par(b, 'Fuentemic'), chopmic=_par(b, 'Chopmic'), fuente=_par(b, 'Fuente'),
                            demosala=_par(b, 'Demosala'))
-    tramos = TRAMOS if sala is not None else [('sin sala en este proyecto', None, None)]
+    # M4: sin la sala en este proyecto (esta en Sala.toe), FASE1 sin demo y con la GENoZilla (la juega ella)
+    tramos = TRAMOS if sala is not None else [('FASE1, sin demo', 'vacia', None), ('FASE1, genozilla', 'genozilla', None)]
     ESTADO['tramos'] = tramos
     print('MEDIR SALA  %d tramos de %g s (+%g s para asentarse): no toques nada hasta la tabla del final'
           % (len(tramos), medir, asentar))
@@ -126,6 +129,8 @@ def _tramo():
                 _poner(b, 'Demosala', demo)
             _poner(sala, 'Demo', demo)
             run("op('%s').module._vista('%s')" % (me.path, vista), delayFrames=15)
+    elif demo is not None and getattr(b.par, 'Demosala', None) is not None:
+        _poner(b, 'Demosala', demo)         # M4: la sala esta en Sala.toe; la demo, en FASE1
     print('MEDIR SALA  %d/%d %s' % (k + 1, len(ESTADO['tramos']), nombre))
     _despues('_empieza', ESTADO['asentar'])
 
@@ -219,8 +224,11 @@ def _final():
     r = ESTADO['resultados']
     if len(r) > 1 and r[0][1] > 0:
         peor = min(r[1:], key=lambda x: x[1])
-        print('  la sala le cuesta a FASE1 hasta %.1f fps (%.0f %%), en «%s»'
-              % (r[0][1] - peor[1], 100.0 * (r[0][1] - peor[1]) / r[0][1], peor[0]))
+        print('  %s le cuesta a FASE1 hasta %.1f fps (%.0f %%), en «%s»'
+              % ('la sala' if sala is not None else 'la demo (su director, en FASE1)',
+                 r[0][1] - peor[1], 100.0 * (r[0][1] - peor[1]) / r[0][1], peor[0]))
+    if sala is None:
+        print('  la sala esta en su propio proyecto (Sala.toe): repitelo con Sala.toe abierto y cerrado y compara')
     print('  (los ms de la sala suman sus operadores: valen para comparar tramos, no como total exacto)')
     print('=' * 92)
 '''

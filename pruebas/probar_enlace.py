@@ -4,7 +4,7 @@ ESTRATOS - LA PRUEBA DEL ENLACE CON LA SALA VIRTUAL (no es una fase)
 =============================================================================
 Comprueba, canal a canal, que lo que FASE1 manda a la sala virtual llega y
 cuanto tarda. Se lanza en el proyecto de Estratos (el de FASE1, con la fase 44)
-con la sala en marcha: en este mismo proyecto o en Sala.toe.
+con la sala en marcha en su propio proyecto (Sala.toe, abierto a la vez: paso M4).
 
     exec(open('C:/Users/DareDave/Downloads/est/probar_enlace.py').read())
 
