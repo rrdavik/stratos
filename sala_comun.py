@@ -27,7 +27,7 @@
 #   contrato()          el modulo contrato_sala (la luz por DMX)
 # =============================================================================
 
-COMUN_VERSION = 'sala_comun v2  (la gente que rodea una celda no sale del suelo de la camara; v1, M3: lo comun a la sala y a FASE1)'
+COMUN_VERSION = 'sala_comun v2  (probabilidad: el grupo, en una casilla interior y dentro de la camara; v1, M3: lo comun a la sala y a FASE1)'
 
 import math
 
@@ -1889,18 +1889,26 @@ def refs_caso(demo, k, c1, F, W, libres):
         cols, filas = m.rejilla_sala(c1)
         k0 = m.demo_casilla(c1, 5.0, 4.0)
         d2 = lambda q, q0: (q % cols - q0 % cols) ** 2 + (q // cols - q0 // cols) ** 2     # noqa: E731
-        # la testigo, mejor una celda cuya casilla (la de su densidad, casilla_de_celda, donde se
-        # para la gente: no la de vac) no toque el borde del suelo de FASE1: el grupo del tercer
-        # caso (a 0,4 m de su centro) cabe entero en la camara (en la fila del borde, uno quedaba
-        # fuera del suelo y la densidad no pasaba de 0,52)
+        # la testigo del grupo (tercer caso), mejor una celda cuya casilla (la de su densidad,
+        # casilla_de_celda, donde se para la gente: no la de vac) no toque el borde del suelo de
+        # FASE1: en el borde, el desenfoque de la ocupacion pierde lo que cae fuera de la imagen,
+        # parte del grupo queda fuera y la densidad no pasaba de 0,52
         def borde(x):
             q = m.casilla_de_celda(c1, x)
             return q is None or (cols > 2 and filas > 2 and (q % cols in (0, cols - 1) or q // cols in (0, filas - 1)))
-        orden = sorted(vac, key=lambda x: (borde(x), d2(vac[x], k0), x))
+        # v2: las celdas de casilla interior son pocas (las del centro suelen estar ocupadas) y cada
+        # caso gasta las suyas (crecen con la lluvia): el tercero (el grupo) las necesita; el primero
+        # (nadie quieto) no, y el segundo (una persona) solo si quedan dos o mas. Los que no las
+        # necesitan usan las del borde, tambien para la de control
+        interiores = [x for x in vac if not borde(x)]
+        guarda = int(k) < 2 and not (int(k) == 1 and len(interiores) >= 2)
+        orden = sorted(vac, key=lambda x: (borde(x) != guarda, d2(vac[x], k0), x))
         t_ = orden[0] if orden else None
         ctrl = None
         if t_ is not None:              # la de control: vacia, no vecina y lo mas lejos de la testigo
             lejos = [x for x in orden if x != t_ and x not in m.NEIGH[t_]]
+            if lejos and int(k) < 2:    # v2: sin gastar las interiores que quedan para el grupo
+                lejos = [x for x in lejos if borde(x)] or lejos
             if lejos:
                 ctrl = max(lejos, key=lambda x: (d2(vac[x], vac[t_]), -x))
         r['testigo'] = t_
