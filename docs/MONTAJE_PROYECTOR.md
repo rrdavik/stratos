@@ -1,0 +1,93 @@
+# Estratos · Montaje
+## El proyector: el planeta solo, flotando en la oscuridad
+
+*`proyector.py` (proyector v1). No es una fase: no cambia el nivel ni el mundo. Monta `/project1/PROYECTOR`, al lado de FASE1, con la salida para el proyector. El proyector ilumina el planeta, con un borde suave y un poco de margen, y nada más. Fuera del disco, la imagen es negro absoluto (0, 0, 0).*
+
+---
+
+### Estado actual en una frase
+
+La imagen de FASE1 se recorta con un disco que sigue al planeta fotograma a fotograma: cuando una concha nueva lo engorda y la cámara se aleja, la máscara también se ajusta. Lo que asoma fuera (haces de la discoteca, sprites, títulos, marcador) queda en negro.
+
+### Cómo usarlo
+
+```python
+exec(open('C:/Users/DareDave/Downloads/est/proyector.py').read())
+```
+
+1. **Preparar FASE1:** botón `Prepararfase1` (en la página Proyector). Enciende `Modoactuacion` (sin retícula ni leyenda) pone `Modocamara` = globo y, si el disco no cabe en el alto del cuadro, baja `Encuadre` lo justo (0,75 con los valores por defecto). Solo la cámara de globo deja el planeta entero y centrado; la de superficie y la rasante llenan el cuadro.
+2. **La ventana:** `Monitor` = el del proyector (0 es el principal) y `Abrirventana`. Si el informe lo pide, revisa a mano en el Window COMP `ventana` que *Size* sea el monitor entero y el cursor no se vea.
+3. **Calibrar:** `Patron` = disco proyecta en blanco exactamente lo que ilumina el proyector. Ajusta el disco físico (o `Encuadre` en FASE1, o `Escala` aquí) hasta que coincidan. `Patron` = retícula dibuja los anillos para ver los márgenes.
+4. `Patron` = apagado: el planeta, solo.
+
+Relanzar es seguro: conserva lo que hayas tocado. `recargar_todo.py` lo relanza si `PROYECTOR` ya existe.
+
+### La cadena
+
+```
+FASE1/salida ─► imagen ─┐
+                        ├─► recorte ─► con_patron ─► encaje ─► espejo ─► ajuste ─► salida_proyector ─► ventana
+         mascara ───────┘                 ▲
+         patron ──────────────────────────┘
+```
+
+| Nodo | Qué es |
+|---|---|
+| `imagen` | Select TOP: `FASE1/salida` (con `Modoactuacion`, el render sin leyenda). |
+| `mascara` | Script TOP: el disco, de `proyector_mod`. Se recalcula solo cuando cambia (cámara, `Encuadre`, parámetros). |
+| `recorte` | Multiply TOP: imagen × máscara. |
+| `patron`, `con_patron` | El patrón de calibración y el Switch TOP que lo elige (`Patron`). |
+| `encaje` | Transform TOP: `Desplazx`, `Desplazy`, `Escala`; con negro fuera (*Extend* = Zero). |
+| `espejo` | Flip TOP: `Espejo` y `Volteo`. |
+| `ajuste` | Fit TOP: al tamaño del proyector sin deformar (el disco sigue siendo redondo). |
+| `salida_proyector` | Null TOP: lo que va al proyector. |
+| `ventana` | Window COMP: `salida_proyector` a pantalla completa, sin bordes, en `Monitor`. |
+| `latido_proyector`, `pulsos_proyector` | Execute DAT (cada fotograma, `tick()`) y Parameter Execute DAT (los botones). |
+
+### Cómo sabe dónde está el planeta
+
+Con la cámara de globo, el planeta está siempre en el centro del cuadro. Su radio en pantalla sale de la cámara del motor, con la misma cuenta que usa el encuadre (`fraccion_cuadro`): el radio del planeta con la retícula (`Re`), la distancia real de la cámara y su ángulo de visión. La máscara es opaca hasta `radio × (1 + Margen)` y se funde a negro en `radio × Suavidad` más.
+
+Con el `Encuadre` de siempre (0,85, 1280 × 720) el planeta mide 306 px de radio. Una formación en el límite llega a unos 373 px (1,22 radios), y el `Margen` de 0,25 la deja dentro. Lo más alto posible (la corona más larga sobre el monte) llega a unos 520 px y se corta; si alguna vez quieres verlo entero, sube `Margen`. El patrón retícula dibuja los dos anillos.
+
+**Que el disco quepa.** Para que flote, el disco entero (con el margen y el borde) tiene que caber en el alto del cuadro. Si no, sale cortado en recto arriba y abajo y se nota el borde del cuadro. Con 0,85 no cabe: 306 × 1,31 = 401 px frente a los 360 de medio alto. `Prepararfase1` baja `Encuadre` a `0,98 / (1 + Margen + Suavidad)`, 0,75 con los valores por defecto, y el informe avisa si no cabe. Encoger el planeta en pantalla no cuesta nada: el disco físico se hace a la medida del patrón, y el tamaño real lo dan la distancia y el zoom del proyector.
+
+### Parámetros (página Proyector)
+
+| Parámetro | Por defecto | Qué hace |
+|---|---|---|
+| `Mascara` | encendido | Apagada, la imagen entera (para comparar). |
+| `Margen` | 0,25 | Cuánto se abre la máscara más allá del planeta, en fracción de su radio. |
+| `Suavidad` | 0,06 | Ancho del borde suave, en fracción del radio: el «poco más» alrededor. 0 = corte duro. |
+| `Brillo` | 1 | Tope de la máscara. Mejor bajar el brillo en el proyector (modo eco) que aquí. |
+| `Abrirfueraglobo` | encendido | Con la cámara de superficie o rasante, la máscara se abre entera durante la transición (20 s). Apagado, el disco se queda. |
+| `Patron` | apagado | apagado / disco (blanco: lo que ilumina) / retícula (ver abajo). |
+| `Desplazx`, `Desplazy` | 0 | Mueven la imagen (fracción del cuadro). Primero, el *lens shift* del proyector. |
+| `Escala` | 1 | Agranda o encoge la imagen entera (máscara incluida). |
+| `Espejo`, `Volteo` | apagados | Para proyectar desde detrás de una gasa (`Espejo`) o con el proyector colgado del revés (los dos, si el proyector no lo hace solo). |
+| `Anchoproyector`, `Altoproyector` | 0 | Tamaño de la salida; 0 = el del render. Ponlo con la proporción del proyector (16:10: 1280 × 800) para que no se deforme. Con licencia no comercial, como mucho 1280 × 720. |
+| `Monitor` | 1 | El monitor del proyector. |
+| `Abrirventana`, `Cerrarventana` | — | Abren y cierran la ventana. |
+| `Prepararfase1` | — | `Modoactuacion` encendido, `Modocamara` = globo y, si el disco no cabe, `Encuadre` bajado lo justo en FASE1. |
+| `Fase1` | `/project1/FASE1` | La ruta de FASE1. |
+
+**Patrón retícula:** el disco en gris muy oscuro y, encima, el planeta (blanco), el límite de las formaciones (amarillo), lo más alto posible (naranja), la máscara (cian) y el final de su borde (cian oscuro), la cruz del centro (gris) y el marco del cuadro (rojo, para ver dónde cae el rectángulo entero del proyector).
+
+### En la sala: que el negro no se vea gris
+
+Ningún proyector da negro de verdad: el «negro» es un rectángulo gris tenue y es lo que delata el truco. Por orden de impacto:
+
+1. **Superficie solo donde va el planeta.** Un disco (o una esfera) de la medida del patrón disco, colgado delante de un fondo de terciopelo o molton negro, a un metro o más. El sobrante cae en el terciopelo y desaparece. Con gasa holográfica, lo mismo, y `Espejo` si se proyecta desde detrás.
+2. **Máscara física en el objetivo.** Un cartón negro o *cinefoil* con un agujero redondo delante de la lente. Desenfocado, pero quita casi todo el gris fuera del disco.
+3. **Proyector de buen contraste nativo** (láser DLP, D-ILA) y el brillo bajado en el proyector.
+4. **Lens shift y zoom, no keystone digital.** Para corregir algo fino, `Desplazx`, `Desplazy` y `Escala`.
+5. **Sin bruma ni luz ambiente** en el haz del proyector (se vería el cono). El estrobo y los focos de baño, lejos del disco.
+
+### Lo que no hace
+
+- **No proyecta sobre una esfera física.** Para la esfera hace falta reproyectar el render sobre ella (o el mapa equirectangular 2:1, pendiente, ver `MONTAJE_FASES_21_23.md`). La máscara de aquí sirve para pared, disco plano o gasa.
+- **No sigue al planeta fuera del centro.** Con la cámara de globo siempre está centrado; con las otras dos, la máscara se abre.
+
+### Cómo se ha probado
+
+En el TouchDesigner simulado (`pruebas/correr_fases.py` lo monta tras las fases y lo relanza con ellas). La autoprueba comprueba: la cadena entera hasta la ventana; que el radio sale de la cámara del motor; que la máscara es 1 en el centro y hasta el radio opaco y 0 fuera del borde y en las esquinas; `Margen` y `Suavidad`; que no recalcula sin cambios; `Brillo` y `Mascara` apagada; que se abre con la cámara de superficie o rasante (y a medias en la transición) y con la cámara dentro del planeta; que con `encuadre_max` el disco cabe en el cuadro (y con 0,9 no); y los patrones disco, retícula y apagado. Lo que el simulado no comprueba: los nombres exactos de los parámetros del Window COMP, el Transform TOP y el Fit TOP (si alguno no se pudo poner, el informe lo dice con `..`) ni el aspecto real en el proyector.

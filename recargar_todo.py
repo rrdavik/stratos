@@ -23,6 +23,8 @@ QUE HACE
   - En Sala.toe (sin FASE1, con /project1/SALA o una sala con otro nombre) solo
     relanza sala_virtual.py. Para montar la sala en un proyecto nuevo y vacio,
     SALA = True (si no, un proyecto vacio empieza Estratos: fase12_base.py).
+  - En Estratos.toe relanza /project1/PROYECTOR con proyector.py si ya estaba
+    montado (la salida del proyector va con FASE1, no en Sala.toe).
   - Para en la primera fase que falle (excepcion o linea FALLO / AUTOPRUEBA
     FALLIDA): las siguientes dependen de ella.
   - No lanza ajuste_vista.py (pisa lo ajustado a mano) ni nada que no sea
@@ -151,6 +153,8 @@ def _recargar():
     else:
         plan.append('fase12_base.py')                # un proyecto nuevo: Estratos desde cero
         plan += FASES_ORDEN + _fases_nuevas()
+    if op('/project1/FASE1') is not None and op('/project1/PROYECTOR') is not None:
+        plan.append('proyector.py')                  # Estratos.toe: la salida del proyector, si estaba
 
     resumen = []
     faltan = []

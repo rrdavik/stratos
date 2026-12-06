@@ -30,6 +30,8 @@ Con --hasta, todo eso solo hasta el corte: relanza las fases que corrio (no
 las de despues, que subirian el nivel) y monta la sala (y juega la partida y
 las demos) si el corte llega a la fase 40 (SALA_DESDE); antes, sin sala ni
 partida, que sin ella no parten del mundo de la bateria completa.
+Si existe proyector.py, monta la salida del proyector tras las fases (y la sala) y
+la relanza con ellas.
 Si existe sala_virtual.py, monta la maqueta de la sala tras las fases (la
 sesion la oye por su microfono virtual) y la relanza con ellas. M4: la sala
 va en su propio proyecto: un segundo Sim (Sala.toe) junto al de Estratos, en
@@ -63,6 +65,7 @@ SALA = 'sala_virtual.py'           # no es una fase: la maqueta de la instalacio
 # con --hasta, la sala se monta tras las fases si el corte llega a esta (sus demos juegan a
 # GENoZilla con lo de las fases 32 a 40); antes no, y sin ella no se juega la partida simulada
 SALA_DESDE = 'fase40_godzilla.py'
+PROYECTOR = 'proyector.py'         # no es una fase: la salida del proyector (mascara del planeta)
 
 
 def correr(sim, archivo, verbose=False):
@@ -742,6 +745,10 @@ def main():
         # en la instalacion; ya no puede leer audio_mic de otro proyecto. Un fotograma para que la
         # sala vea Alimentar apagado y se enlacen
         sim.fotograma()
+    # el proyector va en el proyecto de Estratos (con FASE1), no en Sala.toe
+    if os.path.exists(os.path.join(REPO, PROYECTOR)):
+        bien, _ = correr(sim, PROYECTOR, verbose)
+        todo = todo and bien
     with contextlib.redirect_stdout(io.StringIO()):
         malas = sesion(sim)
     m = sim.op('/project1/FASE1/motor').module
@@ -852,6 +859,9 @@ def main():
         if not os.path.exists(os.path.join(REPO, f)):
             continue
         bien, _ = correr(sal if f == SALA else sim, f, verbose)
+        todo = todo and bien
+    if os.path.exists(os.path.join(REPO, PROYECTOR)):        # el proyector, en Estratos
+        bien, _ = correr(sim, PROYECTOR, verbose)
         todo = todo and bien
     if con_sala:
         hay = [o_.path for o_ in sim.op('/project1').children if o_.isCOMP and o_.op('sala_motor') is not None]
