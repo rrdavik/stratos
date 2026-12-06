@@ -336,8 +336,9 @@
 #                 sombra de la cara oculta y la tregua mandan como antes).
 #                 Motor v161 (sala_comun v4): CEBO Y ZANJA TRAMPA EMPIEZA YA. Al empezar el
 #                 capitulo, el guion entierra una concha completa mas (_demo_enterrar, sumada a
-#                 las que haya): la fila siempre tiene por donde cavar. Una zanja que llega al
-#                 nucleo (sin conchas debajo) hace aflorar el agua (inundar_zanjas). Una zanja
+#                 las que haya). Una fila cava como mucho ZANJA_MAX (3) conchas; si hay menos de
+#                 las que quiere, llega al nucleo y aflora el agua (J['nucleo'], inundar_zanjas),
+#                 aunque no hubiera ninguna; con 3 o mas, la zanja es seca (tierra debajo). Una zanja
 #                 con agua es una trampa: el monstruo puede entrar y se ahoga en el acto (el
 #                 agua fuera de una zanja sigue siendo muro; Godzilla no entra). En ese
 #                 capitulo, el monstruo ahogado vuelve a los CEBO_PASOS (16) pasos en otra celda.
@@ -17458,7 +17459,7 @@ def _quitar_losetas(W, celda, k):
     return fuera
 
 
-def abrir_escision(W, cfg, fila, casilla, now):
+def abrir_escision(W, cfg, fila, casilla, now, tope=None):
     """La fila ha cumplido Tfila: abre una escision en la celda que mira a su
     casilla de origen en este instante. Devuelve la escision."""
     origen = celda_de_casilla(W, cfg, casilla)
@@ -17466,7 +17467,7 @@ def abrir_escision(W, cfg, fila, casilla, now):
     personas = int(fila.get('max', fila['personas']))
     jornada, hora = _fecha()
     e = dict(id=W['escision_n'], origen=origen, casilla=int(casilla), personas=personas,
-             profundidad=personas * max(1, int(cfg['conchas_persona'])), cortadas=[],
+             profundidad=_prof_fila(cfg, personas, tope), cortadas=[],
              suelo0=suelo(W, cfg, origen), estado='abierta', t0=now, t1=None,
              ciclo=W.get('ciclo_n', 1), jornada=jornada, hora=hora, testigo=None,
              ramas=_uniforme_caos(0.05 + 0.9 * _frac(W['escision_n'] * AUREO + origen * 0.3819660113)))
@@ -17492,13 +17493,20 @@ def abrir_escision(W, cfg, fila, casilla, now):
     return e
 
 
-def profundizar_escision(W, cfg, e, personas, now):
+def _prof_fila(cfg, personas, tope=None):
+    """Las conchas que cava una fila de personas: personas x Conchasporpersona; motor v161,
+    en el juego (tope ZANJA_MAX), como mucho 3."""
+    p = int(personas) * max(1, int(cfg['conchas_persona']))
+    return min(p, int(tope)) if tope is not None else p
+
+
+def profundizar_escision(W, cfg, e, personas, now, tope=None):
     """Mas personas en la fila: la misma escision baja mas (hasta el nucleo).
     Devuelve las losetas quitadas ahora."""
     if e['estado'] != 'abierta' or personas <= e['personas']:
         return 0
     e['personas'] = int(personas)
-    e['profundidad'] = e['personas'] * max(1, int(cfg['conchas_persona']))
+    e['profundidad'] = _prof_fila(cfg, e['personas'], tope)
     mas = _quitar_losetas(W, e['origen'], e['profundidad'] - len(e['cortadas']))
     e['cortadas'] += mas
     if mas:
@@ -17590,9 +17598,9 @@ def tick_filas(W, cfg, now):
             if zj is not None:          # fase 34: parada Tfila y con el origen en una celda libre
                 k0 = origen_libre(W, cfg, ant) if zj['lista'] else None
                 if k0 is not None:
-                    e = abrir_escision(W, cfg, ant, k0, now)
+                    e = abrir_escision(W, cfg, ant, k0, now, tope=ZANJA_MAX)
                     ant['escision'] = e['id']
-                    registrar_zanja(W, cfg, e['origen'], len(e['cortadas']), now)
+                    registrar_zanja(W, cfg, e['origen'], len(e['cortadas']), now, quiso=e['profundidad'])
                     if e['origen'] in W['juego']['zanjas']:
                         zj['celdas'].add(e['origen'])
             elif now - ant['t0'] >= cfg['t_fila'] - 1e-9:
@@ -17600,7 +17608,10 @@ def tick_filas(W, cfg, now):
         else:
             e = escision_de(W, ant['escision'])
             if e is not None and not (zanja and e['origen'] in (W.get('bloqueadas') or {})):
-                profundizar_escision(W, cfg, e, ant['max'], now)
+                antes_ = len(e['cortadas'])
+                profundizar_escision(W, cfg, e, ant['max'], now, tope=ZANJA_MAX if zanja else None)
+                if zanja and len(e['cortadas']) < e['profundidad'] and len(e['cortadas']) >= antes_:
+                    registrar_zanja(W, cfg, e['origen'], len(e['cortadas']), now, quiso=e['profundidad'])
                 if zanja and e['origen'] in W['juego']['zanjas']:
                     W['juego']['zanjas'][e['origen']] = max(W['juego']['zanjas'][e['origen']], len(e['cortadas']))
         if zj is not None and zj['lista']:
@@ -18263,7 +18274,7 @@ def juego_nuevo(cfg, now):
     return dict(activo=True, estado='juego', ronda=1, rondas=int(cfg.get('rondas', 4)), t0=float(now),
                 paso=0, semis=0, semi_f=0.0, beat=None, lon=None, giro=1.0,
                 mon=mon_nuevo(0, cfg.get('tam_inicial', 0.5)),
-                zanjas={}, agua={}, rescates={}, ultimoseq={},
+                zanjas={}, agua={}, nucleo={}, rescates={}, ultimoseq={},
                 recuento=dict(publico=0, mal=0), resultados=[], filas={}, rescatados=0, brotes=0,
                 armas=dict(cortes=None, t_grito=-1e9, rayos=0, gritos=0, piedras=0),
                 luz=dict(t_muerte=None), ev={})
@@ -18672,6 +18683,7 @@ def juego_al_enterrar(W, cfg, now):
             W['sp'][i] = W['own'][i] = W['traza'][i] = 0
     J['zanjas'] = {}
     J['agua'] = {}
+    J['nucleo'] = {}
     J['rescates'] = {}
     J['rescate_cas'] = {}
     J['filas'] = {}
@@ -19574,7 +19586,8 @@ def bloqueadas_de(W):
 
 
 def cavar_zanja(W, cfg, c, prof, now):
-    """La celda c, zanja de prof conchas (con el nucleo como tope), como una
+    """La celda c, zanja de prof conchas (con el nucleo como tope; motor v161: si no
+    llegan, la zanja encuentra el agua, aunque no hubiera ninguna concha), como una
     escision: quita losetas, vacia la celda y borra sus inclusiones; sin cicatriz,
     y la concha siguiente la tapiza. Una celda bloqueada no se cava. Devuelve las
     losetas quitadas ahora."""
@@ -19586,7 +19599,11 @@ def cavar_zanja(W, cfg, c, prof, now):
     if k <= 0:
         return 0
     fuera = _quitar_losetas(W, c, k)
-    if not fuera:
+    if len(fuera) < k:                  # motor v161: menos conchas que las que queria: llega al agua
+        J.setdefault('nucleo', {})[c] = 1
+    elif not fuera:
+        return 0
+    if not fuera and c in J['zanjas']:
         return 0
     nueva = c not in J['zanjas']
     J['zanjas'][c] = ya + len(fuera)
@@ -19642,12 +19659,17 @@ def zanja_estado(W, cfg, fila, antes, now):
     return zj
 
 
-def registrar_zanja(W, cfg, c, prof, now):
+def registrar_zanja(W, cfg, c, prof, now, quiso=None):
     """La celda de origen de una escision abierta en modo juego: ya cortada por
-    abrir_escision, se apunta como zanja (y el monstruo que este en ella cae)."""
+    abrir_escision, se apunta como zanja (y el monstruo que este en ella cae). Motor v161:
+    quiso, las conchas que queria cavar; si habia menos, llego al nucleo: el agua (aunque
+    no hubiera ninguna)."""
     J = W['juego']
-    if prof <= 0:
+    nucleo = quiso is not None and int(prof) < int(quiso)
+    if prof <= 0 and not nucleo:
         return
+    if nucleo:
+        J.setdefault('nucleo', {})[c] = 1
     J['zanjas'][c] = max(int(prof), J['zanjas'].get(c, 0))
     for m in monstruos_mal(J):          # v142: Trumpzilla y NefanyaMuto
         if m['celda'] == c and m['estado'] not in ('espera', 'muere', 'cae'):
@@ -19663,7 +19685,7 @@ def zanja_cavar(W, cfg, fila, zj, now):
     fija desde que empieza a cavar (como el origen de la escision): con el planeta
     girando, una fila quieta cava sus celdas, no una franja."""
     J = W['juego']
-    prof = int(fila['max']) * max(1, int(cfg['conchas_persona']))
+    prof = _prof_fila(cfg, fila['max'], ZANJA_MAX)      # motor v161: como mucho 3 conchas
     cas = zj.setdefault('cas', {})
     celdas = []
     for k in sorted(fila['casillas']):
@@ -19749,7 +19771,7 @@ def toca_rio_o_lago(W, cfg, c, dulce=None):
 
 def inundar_zanjas(W, cfg, now):
     """Un paso de juego del agua: aflora (profundidad >= Profundidadagua o, motor v161, la
-    zanja llega al nucleo: no le quedan conchas debajo) o entra
+    zanja quiso cavar mas conchas de las que habia: llego al nucleo) o entra
     desde un rio o un lago vecino (x Ritmoagua) y desborda (x Desbordeagua) hacia
     las zanjas vecinas mas bajas, sin pasar de su capacidad (profundidad x
     Ocupacionmax). El monstruo muere con el agua por encima de Ahoga."""
@@ -19758,20 +19780,21 @@ def inundar_zanjas(W, cfg, now):
         return
     om = max(1, int(cfg['ocupacion_max']))
     dulce = celdas_agua_dulce(W, cfg)
+    nuc = J.get('nucleo') or {}
     for c, prof in list(J['zanjas'].items()):
-        cap = prof * om
-        # motor v161: o la zanja ha llegado al nucleo (sin conchas debajo): el agua aflora
-        if prof >= int(cfg['profundidad_agua']) or not W['cols'][c] or toca_rio_o_lago(W, cfg, c, dulce):
+        cap = max(1, prof) * om
+        # motor v161: o la zanja quiso cavar mas conchas de las que habia (llego al nucleo)
+        if prof >= int(cfg['profundidad_agua']) or c in nuc or toca_rio_o_lago(W, cfg, c, dulce):
             J['agua'][c] = min(cap, J['agua'].get(c, 0) + int(cfg['ritmo_agua']))
         for v in NEIGH[c]:
             if v in J['zanjas'] and J['agua'].get(c, 0) > J['agua'].get(v, 0):
-                capv = J['zanjas'][v] * om
+                capv = max(1, J['zanjas'][v]) * om
                 J['agua'][v] = min(capv, J['agua'].get(v, 0) + int(cfg['desborde_agua']))
     W['dirty'] = True
     for m in monstruos_mal(J):          # v142: Trumpzilla y NefanyaMuto se ahogan
         c = m['celda']
         if c is not None and m['estado'] not in ('espera', 'muere') and c in J['agua'] and c in J['zanjas'] \
-                and J['agua'][c] >= cfg['ahoga'] * J['zanjas'][c] * om - 1e-9:
+                and J['agua'][c] >= cfg['ahoga'] * max(1, J['zanjas'][c]) * om - 1e-9:
             morir(W, cfg, m, now)
 
 
@@ -22090,6 +22113,7 @@ def _legend_azul(W, c):
 
 DEMO_CAPITULOS = 13
 DEMO_REJILLA = (11, 9)          # las casillas de la demo web: los sitios se escalan a la rejilla de verdad
+ZANJA_MAX = 3                   # motor v161: lo mas que cava una fila en el juego (con menos, el agua)
 CEBO_CONCHAS = 1                # motor v161: conchas completas que entierra Cebo y zanja trampa al empezar
 CEBO_PASOS = 16                 # motor v161: pasos tras ahogarse el monstruo de Cebo y zanja trampa hasta que vuelve
 DEMO_CONCHAS = 6                # conchas enterradas antes de los capitulos con zanjas (las cava la fila)

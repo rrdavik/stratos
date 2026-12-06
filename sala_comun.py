@@ -729,7 +729,7 @@ CAPITULOS = [
                   (15.5, 'La fila se mueve: la zanja queda fijada y no se puede volver a cavar hasta el ciclo '
                          'siguiente.')]),
     dict(nombre='Canal: el agua lo ahoga',
-         sub='Una fila de 4 cava hasta el agua. Llena a x4 y desborda a x2 hacia la zanja vecina.',
+         sub='Una fila cava como mucho 3 conchas; con menos, llega al agua. Llena a x4 y desborda a x2.',
          dur=21.0, pars=dict(Zanjajuego=True, Rios=False, Pasomonstruo=72, Esperamonstruo=3.0), arco=True,
          coreo=_sitios([('suelo', 3, 7.5), ('suelo', 4, 7.5), ('suelo', 5, 7.5), ('suelo', 6, 7.5)])
          + [[0.3, j, ('casilla', 'fila', j)] for j in range(4)]
@@ -737,7 +737,7 @@ CAPITULOS = [
             [13.6, 3, ('suelo', 9, 6.5)]],
          rotulos=[(0.0, 'El monstruo avanza por una zanja de 2 conchas: cada paso le cuesta el doble.'),
                   (2.5, 'Cuatro se ponen en fila junto a ella.'),
-                  (6.5, 'Su zanja llega a 4 conchas: aflora agua, llena a x4 y se desborda a x2.'),
+                  (6.5, 'Su zanja llega al nucleo: aflora agua, llena a x4 y se desborda a x2.'),
                   (8.0, 'El agua alcanza al monstruo: muere ahogado.'),
                   (14.0, 'Al poco aparece otro.')]),
     dict(nombre='Cerco', sub='Las celdas con alguien quieto son muro. Sin nada a su alcance, no come y pierde lo '
@@ -1709,16 +1709,10 @@ def falta_caso(demo, k, F, c1, W, refs):
     if demo == 'huella' and k == 1:
         pide.append((5 * pp, r.get('fila_celdas') or [], 'la fila'))
     elif demo == 'genozilla':
-        if k == 5:                      # v4: no espera: el guion entierra una concha completa al empezar
-            pass
-        elif k == 6:
-            fila = _celdas_de_casillas(F, c1, W, r.get('fila'))
-            pide.append((4 * pp, fila, 'la fila'))
-            pide.append((2, [x for x in (r.get('canal') or ()) if x not in fila], 'la zanja'))
-        elif k == 10:
+        # v4 (motor v161): las filas no esperan conchas (casos 5, 6 y 11): cavan como mucho 3 y,
+        # si hay menos, llegan al agua
+        if k == 10:
             pide.append((max(1, int(c1.get('prof_grito', 2))), [r.get('monstruo')], 'el grito'))
-        elif k == 11:
-            pide.append((3 * pp, _celdas_de_casillas(F, c1, W, r.get('fila')), 'la fila'))
     for n, celdas, quien in pide:
         celdas = [x for x in celdas if x is not None]
         if not celdas:
