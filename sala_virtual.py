@@ -707,16 +707,33 @@ else:
 # fabrica de antes (bano1-4 -> foco1-4), dmx_patch. Despues, lo que edites se conserva
 if not sala.fetch('rider_v52', False, search=False):
     sm.recolocar()
-    pt_ = sala.op('dmx_patch')
-    viejo = [[str(4 * k_ + j_ + 1), f_, 'foco%d' % (k_ + 1)] for k_ in range(4)
-             for j_, f_ in enumerate(K.FUNCIONES_DMX[:4])] + [['17', 'estrobo', 'estrobo']]
-    if pt_ is not None and [[pt_[r, c_].val for c_ in range(3)] for r in range(1, pt_.numRows)] == viejo:
-        pt_.clear()
-        for fila in sm.patch_defecto():
-            pt_.appendRow(fila)
     sala.store('rider_v52', True)
     ok('equipos: al rider tecnico (tabla rehecha): tres focos, uno a cada lado de la proyeccion y otro encima '
        'de la entrada, y el estrobo')
+
+
+def _norm_patch(filas):
+    out = set()
+    for f_ in filas:
+        try:
+            out.add((int(float(f_[0])), str(f_[1]).strip(), str(f_[2]).strip()))
+        except Exception:
+            out.add(tuple(str(x_) for x_ in f_))
+    return out
+
+
+# v52: dmx_patch, si es la de fabrica de antes (bano1-4 -> foco1-4), a la del rider (cada vez que se
+# relanza: idempotente; una editada se conserva)
+pt_ = sala.op('dmx_patch')
+_viejo = [[4 * k_ + j_ + 1, f_, 'foco%d' % (k_ + 1)] for k_ in range(4)
+          for j_, f_ in enumerate(K.FUNCIONES_DMX[:4])] + [[17, 'estrobo', 'estrobo']]
+if pt_ is not None and pt_.numRows > 1 and _norm_patch(
+        [[pt_[r, c_].val for c_ in range(min(3, pt_.numCols))] for r in range(1, pt_.numRows)]) == _norm_patch(_viejo):
+    pt_.clear()
+    for fila in sm.patch_defecto():
+        pt_.appendRow(fila)
+    ok('dmx_patch: era la de fabrica de antes (foco1-4): cambiada a la del rider (bano1-3 -> foco1-3, el 17 al '
+       'estrobo)')
 if not sm.esfera_en_esquina():          # v5: la esfera, en una esquina del fondo y a 1 m de cada pared
     sm.recolocar()
     ok('equipos: la esfera no estaba a 1 m de las paredes de su esquina; tabla rehecha (esfera al fondo a '
@@ -1609,6 +1626,12 @@ if patch is None:
        'Si cambias dmx_canales en FASE1, cambia esta igual')
 else:
     ok('dmx_patch: se conserva (%d canales)' % max(0, patch.numRows - 1))
+    _hay = set(e['nombre'] for e in sm.equipos())
+    _sin = sorted(set(patch[r, 2].val for r in range(1, patch.numRows) if patch.numCols > 2)
+                  - _hay - {'', 'aparato'})
+    if _sin:
+        info('dmx_patch: canales para aparatos que la sala no tiene (%s): no hacen nada; quitalos o anade el '
+             'aparato a equipos' % ' '.join(_sin))
 sm._ENLACE.update(patch_frame=None, dmx_frame=None)       # que la luz lea la tabla de ahora
 
 print_report()
@@ -2091,7 +2114,14 @@ def _prueba(t):
     t.check('v6: el color de la esfera por esfera_color (TOP to CHOP), sin numpyArray',
             sala.op('esfera_color') is not None)
     # v51: la maqueta deja la GPU a Estratos: Fpssala, sin sombras salvo con Sombras, la miniatura sin focos
-    luz_p = str(sala.op('render_plano').par.lights.eval()).split() if sala.op('render_plano') is not None else []
+    def nombres_luces(o):           # en TD, Lights evalua a una lista de operadores
+        if o is None:
+            return []
+        v = o.par.lights.eval()
+        if isinstance(v, (list, tuple)):
+            return [getattr(x, 'name', str(x)) for x in v]
+        return [getattr(v, 'name', None) or x for x in str(v).split()] if v else []
+    luz_p = nombres_luces(sala.op('render_plano'))
     t.check('v51: Fpssala (%d por defecto) y Sombras (apagado); render_plano solo con plano_luz y luz_casa (sin las '
             'sombras de los focos)' % sm.FPS_SALA,
             has_par(sala, 'Fpssala') and has_par(sala, 'Sombras') and sm.rendimiento_tick() == int(sala.par.Fpssala.eval())
