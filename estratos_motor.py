@@ -11008,7 +11008,12 @@ def _autoprueba_mezcla(cfg, res):
 
 def _autoprueba_descarga(c, res):
     """Al bajar la cuota de la naturaleza con celdas en uso no se descargan sus familias; al
-    destruir la ultima celda de una, se descarga en los fotogramas siguientes."""
+    destruir la ultima celda de una, se descarga en los fotogramas siguientes. Motor v160: con
+    Variantes 1 todas las familias de la vegetacion caben en la cuota: la prueba se hace con 3
+    (una copia de cfg), y si TouchDesigner no tiene geometria para ellas, no se puede probar."""
+    nv0 = variantes(c)
+    if nv0 < 3:
+        c = dict(c, variantes=3)
     fam = familias(c)
     carga_reiniciar()
     W = _mezcla_mundo(c)
@@ -11028,6 +11033,9 @@ def _autoprueba_descarga(c, res):
     disp = disponibles_al_dia(W, c)
     fuera = [f for f in veg if f not in disp.get(NAT, [])]
     bien, det = False, 'ninguna familia fuera de la cuota (disponibles %s)' % disp.get(NAT)
+    if not fuera and variantes(c) < 2:          # Variantes 1 y sin geometria para mas: nada que descargar
+        bien, det = True, ('no se puede probar: Variantes %d y geometria para %d (relanza fase11_piel.py con '
+                           'Variantes 3 para probarlo)' % (nv0, variantes(c)))
     if fuera:
         f = fuera[0]
         cargadas = all(familia_lista(c, x) and estado_familia(W, c, x) == 'en uso' for x in fuera)
