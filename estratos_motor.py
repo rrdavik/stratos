@@ -334,6 +334,10 @@
 #                 Ahora quien devora una celda que aun puede comer la acaba (no_soltar):
 #                 Trumpzilla, NefanyaMuto y Godzilla. El recalculo sigue (el cerco, la
 #                 sombra de la cara oculta y la tregua mandan como antes).
+#                 Motor v160 (comun v109): EL ANTIALIASING, UN MENU. Antialias (pagina Vista,
+#                 Render y rendimiento; 4x por defecto): la fase 11 ya no fuerza 16x, que en
+#                 TouchDesigner subia el render de ~44 a ~65 ms de GPU (de 19 a 14 fps).
+#                 Cambiarlo lo pone en el render al momento (on_value).
 #                 Motor v159 (fase 44 v5, contrato v4): EL MICROFONO DE LA SALA, EN BANDAS. La
 #                 sala virtual ya no manda su audio por Touch (el Touch In costaba 50 ms por
 #                 fotograma, incluso con la sala cerrada): manda las 16 bandas de cada bloque por
@@ -508,10 +512,11 @@
 # guardar el .toe y a recargar el motor.
 # =============================================================================
 
-MOTOR_VERSION = 'motor v159'
+MOTOR_VERSION = 'motor v160'
 
 import math
 import time as _time
+import re
 
 # La reticula la decide el rango de notas (ver set_grid): N cambia.
 POLO_SUR_DEF, POLO_NORTE_DEF = 24, 108     # do1 y do8 (MIDI 60 = do4)
@@ -25189,6 +25194,17 @@ def on_value(name, val):
             parent().par.Showgrid = not bool(val)
         except Exception:
             pass
+    elif name == 'Antialias':           # motor v160: el antialiasing del render, al momento
+        r = parent().op('render')
+        p = getattr(r.par, 'antialias', None) if r is not None else None
+        try:
+            n = int(str(val).lower().rstrip('x'))
+            nm = next((x for x in p.menuNames if re.match(r'^aa%d(?!\d)' % n, str(x).lower())), None)
+            if nm is not None:
+                p.val = nm
+            print('RENDER  antialiasing %s%s' % (val, '' if nm else ' (el render no tiene esa opcion)'))
+        except Exception as e:
+            print('RENDER  no pude poner el antialiasing %s: %s' % (val, e))
     elif name in ('Variantes', 'Varangulo', 'Cuantizar30', 'Densidadhoja'):    # fase 11 v8 (v9: solo Variantes)
         c = cfg()
         biblioteca(c)                   # se precalcula de nuevo
