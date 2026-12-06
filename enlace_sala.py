@@ -17,10 +17,11 @@
 #                Publicosala). Lo de antes (la Fuente y la tabla) se guarda en el storage
 #                de FASE1 (GUARDA: sobrevive a recargar el modulo) y se devuelve al perder
 #                el enlace, con activo 0 o sin P en SIN_ENLACE s.
-#   A  audio     (v2) audio_sala_in (Touch In CHOP) -> sala_audio (Script CHOP, audio_cook):
-#                solo los bloques nuevos (el canal 'bloque'). Con Oirsala y bloques que
-#                llegan, Fuentemic = chop y Chopmic = sala_audio; si dejan de llegar, el
-#                microfono de antes.
+#   A  oido      (v4, contrato v4) las bandas de cada bloque del microfono de la sala, por
+#                osc_sala_in: recibir_a. Con Oirsala, enlace y bloques que llegan, FASE1 las
+#                oye (motor.mic_oido: flujo, onset y erosion) con Fuentemic = chop y Chopmic
+#                = motor.MIC_SALA (mic_flujo no lee nada); si dejan de llegar, el microfono
+#                de antes. Hasta la v3, el audio entero por Touch In (50 ms por fotograma).
 #   K  ordenes   (v3, M3) las ordenes de la sala (demo, caso, siguiente, salir y su
 #                geometria) van al modulo demo_sala (fase 45), si esta.
 #   la demo      (v3, M3) el director de las demos juega en FASE1 (demo_sala): escribe a
@@ -33,8 +34,8 @@
 # la sala recibe de FASE1 (la imagen y los canales DMX): la prueba del enlace los compara.
 # =============================================================================
 
-ENLACE_VERSION = ('enlace v3  (M3: las ordenes K de la sala, a demo_sala, y la gente de la demo de FASE1 en '
-                  'sala_personas)')
+ENLACE_VERSION = ('enlace v4  (A: el oido del microfono de la sala en bandas, por OSC; v3, M3: las ordenes K '
+                  'y la gente de la demo de FASE1)')
 GUARDA = 'sala_guardado'        # en el storage de FASE1: {fuente, tabla, fuentemic, chopmic}
 
 _ENL = dict(enl=None, t_tx=None, n_tx=0, n_rx=0, f_fps=None, t_fps=None, fps=0.0, err=None, otros=0,
@@ -175,21 +176,32 @@ def soltar_publico(porque=''):
     return True
 
 
+def mic_sala():
+    """v4: lo que dice Chopmic mientras FASE1 oye las bandas de la sala (motor.MIC_SALA)."""
+    try:
+        return parent().op('motor').module.MIC_SALA
+    except Exception:
+        return 'sala virtual (A)'
+
+
+def oyendo():
+    """v4: FASE1 oye ahora a la sala (Fuentemic = chop, Chopmic = MIC_SALA)."""
+    return 'fuentemic' in guardado() and _p('Fuentemic', '') == 'chop' and _p('Chopmic', '') == mic_sala()
+
+
 def tomar_audio():
-    """FASE1 oye el microfono de la sala: Fuentemic = chop, Chopmic = sala_audio."""
-    o = parent().op('sala_audio')
-    if o is None:
-        return
+    """FASE1 oye el microfono de la sala: Fuentemic = chop, Chopmic = MIC_SALA (v4: las
+    bandas llegan por A a recibir_a; mic_flujo no lee nada, y mic_in, parado)."""
     g = guardado()
     if 'fuentemic' not in g:
         g['fuentemic'] = _p('Fuentemic', '')
         g['chopmic'] = _p('Chopmic', '')
         _guardar(g)
-        print('SALA  FASE1 oye el microfono de la sala virtual (Fuentemic = chop, Chopmic = %s)' % o.path)
+        print('SALA  FASE1 oye el microfono de la sala virtual (sus bandas, por A)')
     if _p('Fuentemic', '') != 'chop':
         _poner('Fuentemic', 'chop')
-    if _p('Chopmic', '') != o.path:
-        _poner('Chopmic', o.path)
+    if _p('Chopmic', '') != mic_sala():
+        _poner('Chopmic', mic_sala())
 
 
 def soltar_audio(porque=''):
@@ -287,64 +299,36 @@ def demo_suelta(now=None):
     return soltar_publico('acaba la demo')
 
 
-# --- A: el audio -----------------------------------------------------------------
+# --- A: el oido (v4: las bandas de cada bloque, por OSC) -----------------------------
 
-def _bloque_de(o):
-    """El numero del bloque que trae el Touch In (None si no trae)."""
+def recibir_a(args, now=None):
+    """Un bloque del microfono de la sala, en bandas (contrato v4). Cada bloque una vez (su
+    numero); con Oirsala y enlace, FASE1 lo oye (motor.mic_oido). Devuelve lo que dio el
+    motor (flujo y onset) o None."""
     k = contrato()
-    try:
-        ch = o[k.CANAL_BLOQUE]
-        return float(ch[0]) if ch is not None and len(ch) else None
-    except Exception:
+    now = absTime.seconds if now is None else now
+    a = k.leer_a(args)
+    if a is None:
+        _ENL['otros'] += 1
         return None
-
-
-def bloque_nuevo(o):
-    """(muestras, rate) del bloque de o (el Touch In) si es nuevo; si no (o no trae
-    nada), (None, rate). Cada bloque se lee una sola vez."""
-    k = contrato()
-    x, rate = None, 44100.0
-    b = _bloque_de(o) if o is not None else None
-    if b is not None and b != _ENL['bloque']:
-        try:
-            ch = o[k.CANAL_AUDIO]
-            x = [float(v) for v in ch.vals] if ch is not None else None
-            rate = float(getattr(o, 'rate', rate) or rate)
-        except Exception:
-            x = None
-        _ENL['bloque'] = b
-    elif b is not None:
+    if a['bloque'] == _ENL['bloque']:
         _ENL['dup'] += 1
-    return x, rate
-
-
-def audio_cook(scriptOp):
-    """onCook de sala_audio: el bloque nuevo del Touch In (audio_sala_in) o una muestra
-    de silencio (el motor no lee bloques de menos de 32 muestras)."""
-    k = contrato()
-    x, rate = bloque_nuevo(parent().op('audio_sala_in'))
+        return None
+    _ENL.update(bloque=a['bloque'], n_a=_ENL['n_a'] + 1, t_a=now)
+    c = cfg()
+    if not (c['activo'] and c['oir'] and k.enlace_vivo(enlace(), now)):
+        return None
+    tomar_audio()
     try:
-        scriptOp.isTimeSlice = False
-    except Exception:
-        pass
-    scriptOp.clear()
-    scriptOp.rate = rate
-    if x:
-        scriptOp.numSamples = len(x)
-        scriptOp.appendChan(k.CANAL_AUDIO).vals = x
-    else:
-        scriptOp.numSamples = 1
-        scriptOp.appendChan(k.CANAL_AUDIO)[0] = 0.0
-
-
-def _audio_tick(now, o=None):
-    """Si llegan bloques nuevos de la sala: el numero de bloques y cuando llego el ultimo."""
-    o = parent().op('audio_sala_in') if o is None else o
-    b = _bloque_de(o) if o is not None else None
-    if b is not None and b != _ENL['bloque_visto']:
-        _ENL['bloque_visto'] = b
-        _ENL['n_a'] += 1
-        _ENL['t_a'] = now
+        res = parent().op('motor').module.mic_oido(a['bandas'], now)
+    except Exception as ex:
+        if _ENL.get('err_a') is None:
+            _ENL['err_a'] = repr(ex)[:160]
+            print('SALA  FALLO al oir a la sala: %s' % _ENL['err_a'])
+        return None
+    if res and res.get('onset'):
+        _ENL['onsets'] = _ENL.get('onsets', 0) + 1
+    return res
 
 
 # --- cada fotograma ---------------------------------------------------------------
@@ -360,7 +344,6 @@ def tick(frame=None, now=None):
         c = cfg()
         if k.enlace_mira(e, now) == 'perdido':
             perdido(now)
-        _audio_tick(now)
         g = guardado()
         if 'fuente' in g and not demo_viva(now) and (not c['activo'] or not c['publico'] or _ENL['t_p'] is None
                                                      or now - _ENL['t_p'] > k.SIN_ENLACE):
@@ -408,6 +391,9 @@ def recibir(direccion, args, now=None):
         return
     if direccion == k.DIR_P:
         recibir_personas(args, now)
+        return
+    if direccion == getattr(k, 'DIR_A', None):     # v4: el oido del microfono de la sala
+        recibir_a(args, now)
         return
     if direccion == k.DIR_K:            # v3 (M3): las ordenes de la sala, a la demo de FASE1
         _ENL['n_k'] += 1

@@ -729,7 +729,7 @@ def main():
         if sala is not None and 'prueba' in list(getattr(getattr(sala.par, 'Modoluz', None), 'menuNames', ())):
             modoluz0 = str(sala.par.Modoluz.eval())
             sala.par.Modoluz = 'prueba'
-        # M4: FASE1 oye el microfono de la sala por el enlace (A, Touch: un fotograma despues), como
+        # M4: FASE1 oye el microfono de la sala por el enlace (A: contrato v4, sus bandas por OSC), como
         # en la instalacion; ya no puede leer audio_mic de otro proyecto. Un fotograma para que la
         # sala vea Alimentar apagado y se enlacen
         sim.fotograma()

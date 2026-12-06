@@ -27,9 +27,11 @@ QUE MONTA (M2: la sala hace de camara y de microfono)
 -----------------------------------------------------
   P  personas    llegan por osc_sala_in: enlace_sala las pone en sala_personas,
                  en el suelo de FASE1, con Fuente = simulada (con Publicosala)
-  A  audio       audio_sala_in (Touch In CHOP de Hostsala:Puertoaudio, 7402) ->
-                 sala_audio (Script CHOP: solo los bloques nuevos). Con Oirsala y
-                 bloques que llegan, Fuentemic = chop y Chopmic = sala_audio
+  A  oido        (v5, contrato v4) las 16 bandas de cada bloque del microfono de
+                 la sala, por osc_sala_in. Con Oirsala y bloques que llegan,
+                 Fuentemic = chop y Chopmic = sala virtual (A): el motor hace con
+                 ellas el flujo, el onset y la erosion. Sin Touch In (v4 y antes:
+                 audio_sala_in, ~50 ms por fotograma; la v5 lo borra)
   Lo de antes (Fuente y su tabla, Fuentemic y Chopmic) se guarda en el storage
   de FASE1 y vuelve solo al perder el enlace (en 2 s), al apagar Publicosala u
   Oirsala o cuando la sala deja de mandar. Relanzar la fase 44 tambien lo
@@ -49,7 +51,7 @@ QUE LIMPIA (v3: M4 y M5, la sala en su propio proyecto)
 PAGINA Salavirtual
 ------------------
   Enlacesala (encendido), Hostsala, Puertofase1, Puertosala, Spoutsala,
-  Universosala, Puertoaudio, Publicosala y Oirsala (encendidos). La leyenda:
+  Universosala, Publicosala y Oirsala (encendidos). La leyenda:
   SALA  enlazada con la sala (contrato v2)   latencia n ms ...   FASE1 ve y
   oye: 5 personas, su microfono   o SALA  sin enlace.
 
@@ -70,7 +72,7 @@ COMO USARLO
 CARPETA = 'C:/Users/DareDave/Downloads/est'
 exec(open(CARPETA + '/estratos_comun.py', encoding='utf-8').read())
 
-VERSION = 'fase44 v4  (v4: la direccion del OSC Out es address en TD; v3: M4 y M5: la sala en Sala.toe; FASE1 limpia lo que una sala de antes le dejo y la para)'
+VERSION = 'fase44 v5  (v5: A en bandas por OSC, sin Touch In; v4: la direccion del OSC Out es address en TD; v3: M4 y M5: la sala en Sala.toe; FASE1 limpia lo que una sala de antes le dejo y la para)'
 banner(VERSION)
 
 base = require_base(44)
@@ -118,13 +120,13 @@ add_par(base, page, 'int', 'Puertosala', 'Sala virtual: puerto OSC de la sala (l
 add_par(base, page, 'str', 'Spoutsala', 'Sala virtual: nombre del Spout de la imagen', K.SPOUT)
 add_par(base, page, 'int', 'Universosala', 'Sala virtual: universo Art-Net de la luz', K.UNIVERSO, 0, 255,
         clamp=True)
-add_par(base, page, 'int', 'Puertoaudio', 'Sala virtual: puerto Touch del microfono de la sala', K.PUERTO_AUDIO,
+add_par(base, page, 'int', 'Puertoaudio', 'Sala virtual: puerto Touch del microfono (sin uso desde el contrato v4)',
+        K.PUERTO_AUDIO,
         1, 65535, clamp=True)
 add_par(base, page, 'toggle', 'Publicosala', 'FASE1 ve al publico de la sala (Fuente = simulada mientras llega)', True)
 add_par(base, page, 'toggle', 'Oirsala', 'FASE1 oye el microfono de la sala (Fuentemic = chop mientras llega)', True)
 ok('pagina Salavirtual: Enlacesala, Hostsala %s, Puertofase1 %d, Puertosala %d, Spoutsala «%s», Universosala %d, '
-   'Puertoaudio %d, Publicosala y Oirsala'
-   % (K.HOST_SALA, K.PUERTO_FASE1, K.PUERTO_SALA, K.SPOUT, K.UNIVERSO, K.PUERTO_AUDIO))
+   'Publicosala y Oirsala' % (K.HOST_SALA, K.PUERTO_FASE1, K.PUERTO_SALA, K.SPOUT, K.UNIVERSO))
 
 # -----------------------------------------------------------------------------
 # OPERADORES
@@ -212,30 +214,17 @@ if dmx_sala is not None:
         info('dmx_sala: revisa a mano Interface = Art-Net, Network Address = Hostsala, Universe = Universosala '
              'y que su entrada sea dmx_valores')
 
-# A: el microfono de la sala (Touch Out de la sala -> Touch In de FASE1); sala_audio solo da los bloques nuevos
-AUDIO_CB = r'''# sala_audio_cb (fase 44): el microfono de la sala virtual, bloque a bloque (enlace_sala).
-def onCook(scriptOp):
-    parent().op('enlace_sala').module.audio_cook(scriptOp)
-    return
-'''
-try:
-    a_in = get_or_make(base, 'touchinCHOP', 'audio_sala_in', X0 + 660, Y0 - 200)
-except Exception as e:
-    a_in = None
-    info('audio_sala_in: no pude crear el Touch In CHOP (%s); FASE1 no oira a la sala' % e)
-cba = get_or_make(base, 'textDAT', 'sala_audio_cb', X0 + 220, Y0 - 200)
-cba.text = AUDIO_CB
-a_sc = get_or_make(base, 'scriptCHOP', 'sala_audio', X0 + 440, Y0 - 200)
-setp_any(a_sc, ['callbacks', 'callbackdat', 'dat'], 'sala_audio_cb')
-if a_in is not None:
-    bien_a = [setexpr(a_in, 'port', 'parent().par.Puertoaudio'),
-              any(setexpr(a_in, nm, 'parent().par.Hostsala') for nm in ('address', 'netaddress')),
-              setexpr(a_in, 'active', 'bool(parent().par.Enlacesala)')]
-    if all(bien_a):
-        ok('audio_sala_in: Touch In de Hostsala:Puertoaudio (%s:%d); sala_audio da sus bloques nuevos (Oirsala)'
-           % (K.HOST_SALA, K.PUERTO_AUDIO))
-    else:
-        info('audio_sala_in: revisa a mano Network Address = Hostsala, Network Port = Puertoaudio y Active')
+# A (v5, contrato v4): las bandas del microfono de la sala llegan por osc_sala_in (enlace_sala,
+# recibir_a). Fuera el Touch In de antes: costaba ~50 ms por fotograma aun sin sala.
+for nm in ('audio_sala_in', 'sala_audio', 'sala_audio_cb'):
+    o_ = base.op(nm)
+    if o_ is not None:
+        try:
+            o_.destroy()
+            ok('%s: borrado (v5: el microfono de la sala llega en bandas por OSC, sin Touch In)' % nm)
+        except Exception as e:
+            info('%s: no pude borrarlo (%s); borralo a mano' % (nm, e))
+ok('A: las bandas del microfono de la sala por osc_sala_in (%s); con Oirsala, FASE1 las oye' % K.DIR_A)
 
 # lo que FASE1 tomo de la sala antes de relanzar, de vuelta: la sala lo vuelve a tomar en cuanto manda
 try:
@@ -380,8 +369,8 @@ leeme(base, 44, """FASE 44 - EL ENLACE CON LA SALA VIRTUAL
   FASE1 habla con la sala virtual solo por el contrato (contrato_sala):
   H latido (osc_sala_in / osc_sala_out, latido_enlace), V imagen (spout_sala),
   L luz (dmx_sala, Art-Net), P personas (por OSC: Fuente = simulada con
-  Publicosala), A microfono (audio_sala_in -> sala_audio: Fuentemic = chop con
-  Oirsala). Pagina Salavirtual. Sin la sala, en 2 s: SALA  sin enlace y FASE1
+  Publicosala), A oido (v5: las bandas del microfono, por OSC: Fuentemic = chop
+  con Oirsala). Pagina Salavirtual. Sin la sala, en 2 s: SALA  sin enlace y FASE1
   con su Fuente y su microfono. v3: la sala va en Sala.toe; una de antes en
   este proyecto se queda parada (copiala a Sala.toe) y FASE1 recupera lo suyo.""")
 
@@ -661,50 +650,38 @@ def prueba_personas(t, m, k, e, oi):
         e.reiniciar()
 
 
-class _Canal(object):
-    def __init__(self, vals):
-        self.vals = list(vals)
-
-    def __len__(self):
-        return len(self.vals)
-
-    def __getitem__(self, i):
-        return self.vals[i]
-
-
-class _TouchIn(object):
-    """Lo que daria audio_sala_in con un bloque de la sala: n muestras y su numero."""
-    rate = 44100.0
-
-    def __init__(self, k, n, bloque):
-        self.c = {k.CANAL_AUDIO: _Canal([0.1] * n), k.CANAL_BLOQUE: _Canal([float(bloque)] * n)}
-
-    def __getitem__(self, nm):
-        return self.c.get(nm)
-
-
 def prueba_audio(t, m, k, e, oi):
-    """v2: A sin red: sala_audio solo da cada bloque una vez; con enlace, Oirsala y
-    bloques que llegan, Fuentemic = chop y Chopmic = sala_audio; al perder el enlace,
-    el microfono de antes; con Oirsala apagado, nada."""
-    sa = base.op('sala_audio')
-    if sa is None or not has_par(base, 'Fuentemic') or not has_par(base, 'Oirsala'):
-        info('sin el microfono de FASE1 (fase 21) o sin sala_audio: no pruebo A')
+    """v5 (contrato v4): A sin red: las bandas de un bloque llegan por osc_sala_cb; cada
+    bloque una vez; con enlace, Oirsala y bloques, Fuentemic = chop y Chopmic = MIC_SALA y
+    el motor las oye (una palmada da onset); al perder el enlace, el microfono de antes; con
+    Oirsala apagado, nada. Y ya no estan audio_sala_in ni sala_audio."""
+    if not has_par(base, 'Fuentemic') or not has_par(base, 'Oirsala') or not hasattr(k, 'DIR_A'):
+        info('sin el microfono de FASE1 (fase 21) o contrato sin A por OSC: no pruebo A')
         return
-    a_in = base.op('audio_sala_in')
-
-    def ev(o, n):
-        try:
-            return getattr(o.par, n).eval()
-        except Exception:
-            return None
-    t.check('A: audio_sala_in (Touch In de Hostsala:Puertoaudio) y sala_audio con sala_audio_cb',
-            a_in is not None and int(float(ev(a_in, 'port'))) == int(base.par.Puertoaudio.eval())
-            and str(ev(a_in, 'address') or ev(a_in, 'netaddress')) == str(base.par.Hostsala.eval())
-            and nombre_op(ev(sa, 'callbacks')) == 'sala_audio_cb', 'audio_sala_in %s' % a_in)
+    t.check('A: sin Touch In (audio_sala_in, sala_audio y sala_audio_cb borrados)',
+            all(base.op(nm) is None for nm in ('audio_sala_in', 'sala_audio', 'sala_audio_cb')),
+            ' '.join(nm for nm in ('audio_sala_in', 'sala_audio', 'sala_audio_cb') if base.op(nm) is not None))
     guarda = _guarda_pars(('Fuentemic', 'Chopmic', 'Oirsala', 'Enlacesala'))
     e.soltar_todo()
     cb_ = base.op('osc_sala_cb').module
+    import math as _m
+    rate, n = 44100.0, 735
+    silencio = [0.0005 * _m.sin(i * 0.3) for i in range(n)]
+    palmada = [(0.9 if (i * 7919) % 13 < 6 else -0.9) * _m.exp(-i / 120.0) for i in range(n)]
+
+    try:
+        np_ = m._np()
+        ref = m.bandas_mic(np_.asarray(palmada), rate)
+        mias = k.bandas(palmada, rate, np_)
+        iguales = ref is not None and mias is not None and len(ref) == len(mias) == k.BANDAS == m.BANDAS_MIC \
+            and max(abs(float(x) - float(y)) for x, y in zip(ref, mias)) < 1e-6
+    except Exception as ex:
+        iguales, ref, mias = False, repr(ex), None
+    t.check('A: las bandas del contrato (las que manda la sala) son las del motor (bandas_mic)', iguales,
+            'motor %s, contrato %s' % (ref, mias))
+
+    def manda(t_, bloque, x):
+        cb_.onReceiveOSC(oi, 0, '', b'', t_, k.DIR_A, k.a_args(bloque, t_, rate, n, k.bandas(x, rate)), None)
 
     def latido(t_):
         cb_.onReceiveOSC(oi, 0, '', b'', t_, k.DIR_H, k.latido('sala', 1.0, 60, 60.0, -1.0, 0.0, {}), None)
@@ -717,28 +694,39 @@ def prueba_audio(t, m, k, e, oi):
         base.par.Oirsala = True
         base.par.Enlacesala = True
         mic0 = (str(base.par.Fuentemic.eval()), str(base.par.Chopmic.eval()))
-        x1, _ = e.bloque_nuevo(_TouchIn(k, 735, 1))
-        x2, _ = e.bloque_nuevo(_TouchIn(k, 735, 1))
-        x3, r3 = e.bloque_nuevo(_TouchIn(k, 700, 2))
-        bloques = x1 is not None and len(x1) == 735 and x2 is None and len(x3 or ()) == 700 and r3 == 44100.0
         now = absTime.seconds
         latido(now)
-        e._audio_tick(now, _TouchIn(k, 735, 3))
+        for b in range(1, 9):
+            manda(now, b, silencio)
+        manda(now, 8, silencio)                 # repetido: no cuenta
+        n_a, dup = e.rx().get('A', 0), e._ENL['dup']
+        on0 = e._ENL.get('onsets', 0)
+        res = e.recibir_a(k.a_args(9, now, rate, n, k.bandas(palmada, rate)), now)
+        oye = res is not None and 'flujo' in res
         tick(now)
-        toma = (str(base.par.Fuentemic.eval()) == 'chop' and str(base.par.Chopmic.eval()) == sa.path
-                and e.rx().get('A', 0) >= 1)
+        toma = (str(base.par.Fuentemic.eval()) == 'chop' and str(base.par.Chopmic.eval()) == e.mic_sala()
+                and n_a == 8 and dup >= 1)
         tick(now + k.SIN_ENLACE + 0.5)          # la sala calla: sin latido ni bloques
         suelta = (str(base.par.Fuentemic.eval()), str(base.par.Chopmic.eval())) == mic0 and not e.guardado()
         base.par.Oirsala = False
         latido(absTime.seconds)
-        e._audio_tick(absTime.seconds, _TouchIn(k, 735, 4))
+        manda(absTime.seconds, 10, silencio)
         tick(absTime.seconds)
         apagado = (str(base.par.Fuentemic.eval()), str(base.par.Chopmic.eval())) == mic0
-        t.check('A: sala_audio da cada bloque una vez; con enlace y bloques, Fuentemic = chop y Chopmic = sala_audio; '
-                'al perder el enlace, el microfono de antes; con Oirsala apagado, nada',
-                bloques and toma and suelta and apagado,
-                'bloques %s, toma %s, suelta %s, Oirsala apagado %s (antes %s, ahora %s %s)'
-                % (bloques, toma, suelta, apagado, mic0, base.par.Fuentemic.eval(), base.par.Chopmic.eval()))
+        t.check('A: las bandas por OSC, cada bloque una vez; con enlace y bloques, Fuentemic = chop y Chopmic = '
+                'MIC_SALA y el motor las oye; al perder el enlace, el microfono de antes; con Oirsala apagado, nada',
+                oye and toma and suelta and apagado,
+                'oye %s (%s), toma %s (n_a %d, dup %d), suelta %s, Oirsala apagado %s (antes %s, ahora %s %s)'
+                % (oye, res, toma, n_a, dup, suelta, apagado, mic0, base.par.Fuentemic.eval(),
+                   base.par.Chopmic.eval()))
+        try:
+            umbral = float(m.cfg()['umbral_onset'])
+        except Exception:
+            umbral = None
+        t.check('A: una palmada de la sala (en bandas) pasa Umbralonset en el motor (seria onset)',
+                e._ENL.get('onsets', 0) > on0 or bool(res and res.get('onset'))
+                or (umbral is not None and res is not None and res['flujo'] >= umbral),
+                'res %s, Umbralonset %s' % (res, umbral))
     finally:
         e.soltar_todo()
         _devuelve_pars(guarda)

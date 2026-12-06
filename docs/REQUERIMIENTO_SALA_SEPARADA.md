@@ -196,7 +196,7 @@ Alternativas dentro del mismo proceso, más baratas: no cocinar los render de la
 | **D1** | ¿El director de demos se muda a FASE1 (D1) o se queda en la sala hablando por red (D2)? | **D1**, en el paso M3 |
 | **D2** | ¿Dos proyectos y dos ventanas (P-A) o Engine COMP dentro de Estratos (P-B)? | **P-A** |
 | **D3** | ¿Qué licencia de TouchDesigner hay en el ordenador de pruebas y en el de la sala? | (pendiente: condiciona D2 y los transportes) |
-| **D4** | Audio: ¿Touch In/Out CHOP (nada que instalar) o cable virtual (como un micro real)? | Touch CHOP para empezar; cable virtual como opción |
+| **D4** | Audio: ¿Touch In/Out CHOP (nada que instalar) o cable virtual (como un micro real)? | Touch CHOP para empezar; cable virtual como opción. **Decidido (contrato v4):** ni uno ni otro: la sala manda sus 16 bandas por bloque por OSC (el Touch In costaba ~50 ms por fotograma en FASE1) |
 | **D5** | ¿La sala correrá siempre en la misma máquina o puede ir en otra? | misma máquina, pero el contrato vale para red (NDI en vez de Spout) |
 | **D6** | La luz de la sala, ¿por DMX real (Art-Net) desde ya, aunque hoy no llegue? | **Sí**: es lo que más se gana en fidelidad |
 | **D7** | ¿El contrato va en `estratos_comun.py` o en un archivo propio (`contrato_sala.py`)? | archivo propio, cargado por los dos |

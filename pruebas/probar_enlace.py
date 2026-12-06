@@ -18,8 +18,9 @@ estaba y escribe una tabla:
   P  personas    llegan a FASE1 los P de la sala (por el mismo OSC que el latido) y
                  FASE1 tiene la gente que la sala dice mandar, en sala_personas y con
                  Fuente = simulada (con Publicosala)
-  A  audio       llegan a FASE1 bloques del microfono de la sala (Touch) y FASE1 los
-                 oye (Fuentemic = chop, Chopmic = sala_audio, con Oirsala)
+  A  oido        llegan a FASE1 los bloques del microfono de la sala (contrato v4: sus
+                 16 bandas por OSC) y FASE1 los oye (Fuentemic = chop, Chopmic = sala
+                 virtual (A), con Oirsala)
   E  demo        (fase 45) FASE1 cuenta a la sala la demo que juega, unas 10 veces
                  por segundo (aunque no juegue ninguna), y a la sala le llegan
   K  ordenes     la sala manda a FASE1 su geometria (cada 2 s) y sus ordenes
@@ -160,15 +161,14 @@ def _pa_mira():
         return _luego('_pa_mira', CADA)
     _apunta('P', bien_p, que_p)
     oir = bool(_par('Oirsala', True))
-    sa = b.op('sala_audio')
-    oye = str(_par('Fuentemic', '')) == 'chop' and sa is not None and str(_par('Chopmic', '')) == sa.path
+    oye = str(_par('Fuentemic', '')) == 'chop' and str(_par('Chopmic', '')) == e.mic_sala()     # v4: en bandas
     bien_a = n_a >= 10 * dt and (oye or not oir)
     que_a = ('%d bloques en %.1f s (%.0f por segundo); FASE1 %s'
              % (n_a, dt, n_a / dt,
-                'los oye (Fuentemic = chop, Chopmic = sala_audio)' if oye else
+                'los oye (Fuentemic = chop, Chopmic = %s)' % e.mic_sala() if oye else
                 ('no los oye: Oirsala apagado' if not oir else 'no los oye (mira Fuentemic y Chopmic)')))
     if n_a == 0:
-        que_a += '; no llega nada: Usarmic en la sala, Puertoaudio en las dos'
+        que_a += '; no llega nada: Usarmic en la sala, y las dos con el contrato v4'
     _apunta('A', bien_a, que_a)
     _ek_empieza()
 

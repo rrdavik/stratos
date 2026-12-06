@@ -401,7 +401,7 @@ Habla con Estratos **por los mismos sitios que el hardware real**, así que la p
 
 | Aparato real | En la maqueta | Entra o sale de FASE1 por |
 |---|---|---|
-| Micrófono | `audio_mic`: pasos, palmadas y toses de cada persona, el drone de los cuatro altavoces y el sub y el clic del estrobo, cada uno por 1/d y con su retardo (d / 343 m/s) | `audio_enlace` (Touch Out, con `Usarmic`) → `sala_audio` de FASE1; `Fuentemic` = chop, `Chopmic` = `sala_audio` (lo pone la fase 44 con `Oirsala`). Hasta la v48, `Chopmic` = `/project1/SALA/audio_mic` |
+| Micrófono | `audio_mic`: pasos, palmadas y toses de cada persona, el drone de los cuatro altavoces y el sub y el clic del estrobo, cada uno por 1/d y con su retardo (d / 343 m/s) | Contrato v4 (sala_virtual v53, fase 44 v5): sus 16 bandas por bloque, por OSC (`/estratos/a`, con `Usarmic`); `Fuentemic` = chop, `Chopmic` = sala virtual (A) (lo pone la fase 44 con `Oirsala`). Hasta la v52, el audio entero por Touch Out (`audio_enlace` → `sala_audio`); hasta la v48, `Chopmic` = `/project1/SALA/audio_mic` |
 | Cámara cenital | `vista_cenital` a 3,5 m (75° de campo, como la Femto Bolt en NFOV), `render_cenital` (320 × 288) y `profundidad` | La fase 22, cuando exista |
 | Focos y estrobo | Una Light COMP por fila de la tabla (`luz_<nombre>`), con sombra; con `Modoluz` = prueba recorren en un minuto depósito, tensión y erosión dominante; con `Bruma`, su haz se ve en el aire | La fase 23 (DMX), cuando exista |
 | Esfera de LEDs | Una esfera de 1 m con la imagen de `FASE1/render` (llega por Spout: `spout_sala` de FASE1 → `spout_fase1` de la sala; hasta la v48, por el Out TOP `FASE1/out_render` y el Select TOP `imagen_fase1`), que además ilumina la sala (`luz_esfera`, con el color medio de esa imagen) | — |

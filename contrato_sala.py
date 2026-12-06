@@ -39,11 +39,16 @@ LOS CANALES
                   Anchosala / 2, z + Fondosala / 2) y la escribe en sala_personas
                   con Fuente = simulada; al perder el enlace o con activo 0, vuelve
                   a su Fuente y a su tabla.
-  A  audio        sala -> FASE1: Touch Out CHOP (PUERTO_AUDIO) -> Touch In CHOP,
-                  canales 'mic' (las muestras del bloque) y 'bloque' (su numero):
-                  FASE1 solo lee un bloque nuevo (sala_audio) y lo oye con
-                  Fuentemic = chop mientras hay enlace. La alternativa (D4): un
-                  cable de audio virtual y Fuentemic = microfono.
+  A  oido         sala -> FASE1, OSC (v4): cada bloque de audio del microfono
+                  de la sala, no sus muestras sino lo que el detector de FASE1
+                  usa de el: la energia de sus BANDAS bandas (bandas(), en dB, la
+                  misma cuenta que bandas_mic del motor):
+                  [bloque, t, rate, n, b1 .. b16]. FASE1 lo oye (flujo, onset,
+                  erosion y ruido de sala) mientras hay enlace y Oirsala; hasta
+                  la v3 era el audio entero por Touch (Touch Out -> Touch In), que
+                  en TouchDesigner costaba 50 ms por fotograma a FASE1 incluso
+                  con la sala cerrada. La alternativa (D4): un cable de audio
+                  virtual y Fuentemic = microfono.
   E  estado       FASE1 -> sala, OSC (M3): el director de las demos juega en FASE1
                   y le dice a la sala lo que tiene que dibujar. Dos mensajes:
                     ['estado', json]   unas 10 veces por segundo: si hay demo, cual
@@ -71,9 +76,9 @@ LOS CANALES
 =============================================================================
 """
 
-CONTRATO_VERSION = 3
-CONTRATO = ('contrato_sala v3  (H, V, L, P, A, E y K: latido, imagen por Spout, luz por Art-Net, personas por '
-            'OSC, microfono por Touch, la demo de FASE1 y las ordenes de la sala)')
+CONTRATO_VERSION = 4
+CONTRATO = ('contrato_sala v4  (H, V, L, P, A, E y K: latido, imagen por Spout, luz por Art-Net, personas por '
+            'OSC, el oido del microfono por OSC (sus bandas), la demo de FASE1 y las ordenes de la sala)')
 
 import json
 
@@ -82,7 +87,7 @@ HOST_FASE1 = '127.0.0.1'
 HOST_SALA = '127.0.0.1'
 PUERTO_FASE1 = 7400         # OSC In de FASE1: H, P y K de la sala
 PUERTO_SALA = 7401          # OSC In de la sala: H y E de FASE1
-PUERTO_AUDIO = 7402         # Touch Out de la sala -> Touch In de FASE1 (A)
+PUERTO_AUDIO = 7402         # hasta la v3: Touch Out de la sala -> Touch In de FASE1 (A); v4, A va por OSC
 SPOUT = 'Estratos FASE1'    # Syphon Spout Out de FASE1 -> Syphon Spout In de la sala (V)
 NDI = 'Estratos FASE1'      # la alternativa en red (D5)
 UNIVERSO = 0                # Art-Net de dmx_sala -> dmx_in de la sala (L)
@@ -91,6 +96,7 @@ DIR_H = '/estratos/h'
 DIR_P = '/estratos/p'
 DIR_E = '/estratos/e'
 DIR_K = '/estratos/k'
+DIR_A = '/estratos/a'       # v4: el oido del microfono de la sala (sus bandas)
 
 LATIDO_CADA = 0.5           # s entre dos latidos
 SIN_ENLACE = 2.0            # s sin latido: el enlace se ha perdido
@@ -235,8 +241,55 @@ def a_suelo(ancho_sala, fondo_sala, x, z):
 # A: el audio
 # -----------------------------------------------------------------------------
 
-CANAL_AUDIO = 'mic'
+CANAL_AUDIO = 'mic'         # el Script CHOP audio_mic de la sala (hasta la v3, tambien por Touch)
 CANAL_BLOQUE = 'bloque'
+
+# v4: lo que viaja por A, las bandas de cada bloque. La misma cuenta que bandas_mic del motor
+# (fase 21): la autoprueba de la fase 45 comprueba que dan lo mismo
+BANDAS = 16
+FREC_BANDAS = (200.0, 12000.0)  # las bandas, repartidas en escala logaritmica
+PISO_DB = -60.0                 # dB: el silencio
+
+
+def bandas(bloque, rate, np=None):
+    """La energia (dB) de cada banda de un bloque de muestras: una lista de BANDAS
+    numeros, o None si el bloque es demasiado corto o no hay numpy."""
+    if np is None:
+        try:
+            import numpy as np
+        except Exception:
+            return None
+    if bloque is None:
+        return None
+    x = np.asarray(bloque, dtype=float).ravel()
+    if x.size < 32 or rate <= 0:
+        return None
+    X = np.abs(np.fft.rfft(x)) ** 2 / x.size
+    f = np.fft.rfftfreq(x.size, 1.0 / float(rate))
+    lim = np.geomspace(FREC_BANDAS[0], min(FREC_BANDAS[1], 0.5 * float(rate)), BANDAS + 1)
+    e = np.empty(BANDAS)
+    for b in range(BANDAS):
+        sel = X[(f >= lim[b]) & (f < lim[b + 1])]
+        e[b] = sel.mean() if sel.size else 0.0
+    return [float(v) for v in np.maximum(PISO_DB, 10.0 * np.log10(e + 1e-12))]
+
+
+def a_args(bloque, t, rate, n, bs):
+    """Los argumentos OSC de A: el numero del bloque, su t (reloj de la sala), su rate,
+    cuantas muestras tenia y sus bandas."""
+    return [int(bloque) % 1000000, float(t), float(rate), int(n)] + [round(float(v), 2) for v in bs]
+
+
+def leer_a(args):
+    """dict(bloque, t, rate, n, bandas) o None."""
+    try:
+        a = list(args)
+        if len(a) < 4 + BANDAS:
+            return None
+        return dict(bloque=int(float(a[0])), t=float(a[1]), rate=float(a[2]), n=int(float(a[3])),
+                    bandas=[float(v) for v in a[4:4 + BANDAS]])
+    except Exception:
+        return None
 
 
 # -----------------------------------------------------------------------------

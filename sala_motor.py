@@ -224,7 +224,7 @@
 #               fuera imagen_indice (el Switch TOP imagen_fase1 y la imagen local, el
 #               Select TOP del out_render de FASE1). alimentar_tick sin FASE1 (F).
 # =============================================================================
-SALA_VERSION = 'sala v34'
+SALA_VERSION = 'sala v35'
 FPS_SALA = 30               # v34: Sala.toe es una maqueta: dibuja a esto y deja la GPU a Estratos
 
 import math
@@ -1021,12 +1021,15 @@ def filas(nombre):
 #                 origen en el centro del suelo) cuando cambia y cada LATIDO_CADA s, con
 #                 activo 0 si la sala no quiere que FASE1 la vea (Alimentar apagado y sin
 #                 demo). FASE1 la pasa a su suelo y pone Fuente = simulada.
-#   A  audio      v31: audio_enlace (Touch Out CHOP en Puertoaudio) manda audio_mic: el
-#                 canal 'mic' y el numero de bloque. FASE1 lo oye con Fuentemic = chop.
+#   A  oido       v35 (contrato v4): mandar_a, por osc_enlace_out: las 16 bandas de cada
+#                 bloque del microfono virtual (bloque_mic), con su numero, con Usarmic y
+#                 enlace. FASE1 hace con ellas el flujo, el onset y la erosion. Hasta la v34,
+#                 el audio entero por Touch Out (audio_enlace): el Touch In de FASE1 costaba
+#                 ~50 ms por fotograma.
 
 _ENLACE = dict(enl=None, t_tx=None, n_tx=0, destellos=[], n_destellos=0, estrobo_on=False, dmx_frame=None,
                dmx_cfg=None, patch_frame=None, patch=(), err=None, f_fps=None, t_fps=None, fps=0.0,
-               p_clave=None, t_p=None, n_p=0, p_n=-1, eco_p=None)
+               p_clave=None, t_p=None, n_p=0, p_n=-1, eco_p=None, a_ult=None, n_a=0, eco_a=None)
 
 
 def contrato():
@@ -1297,6 +1300,12 @@ def frame_tick():
             _SALA['err_demo'] = True
             print('SALA  FALLO en la demo: %s' % e)
     try:
+        mandar_a()                      # v35: el oido de la sala a FASE1, en bandas (A)
+    except Exception as e:
+        if not _SALA.get('err_a'):
+            _SALA['err_a'] = True
+            print('SALA  FALLO al mandar el microfono a FASE1: %s' % e)
+    try:
         alimentar_tick()
     except Exception as e:
         if not _SALA.get('err_pub'):
@@ -1310,11 +1319,10 @@ def frame_tick():
             o.cook(force=True)
 
 
-def audio_cook(scriptOp):
-    """onCook del Script CHOP audio_mic: las muestras desde el bloque anterior.
-    Dos cocinados en el mismo fotograma dan el mismo bloque (Palmada fuerza uno
-    nuevo). v31: dos canales, 'mic' (las muestras) y 'bloque' (su numero: FASE1 lee
-    cada bloque una vez, aunque el Touch In le de el mismo dos fotogramas)."""
+def bloque_mic():
+    """v35: el bloque del microfono virtual de este fotograma (las muestras desde el
+    anterior). Dos llamadas en el mismo fotograma dan el mismo bloque (Palmada fuerza uno
+    nuevo); cada bloque nuevo, un numero nuevo (_SALA['n_bloque'])."""
     np = _np()
     if (_SALA['audio'] is not None and _SALA.get('audio_frame') == absTime.frame
             and not _SALA['forzar']):
@@ -1342,12 +1350,52 @@ def audio_cook(scriptOp):
         x = bloque_audio(c, eq, ta, n, RATE, evs) if c['activa'] else np.zeros(n)
         _SALA.update(audio=x, audio_frame=absTime.frame, t_audio=t, forzar=False,
                      n_bloque=_SALA.get('n_bloque', 0) + 1)
+    return x
+
+
+def audio_cook(scriptOp):
+    """onCook del Script CHOP audio_mic: el bloque del fotograma (bloque_mic), para
+    verlo y oirlo en la sala. v31: dos canales, 'mic' (las muestras) y 'bloque' (su numero).
+    v35: a FASE1 ya no va por aqui (Touch Out) sino en bandas por A (mandar_a)."""
+    x = bloque_mic()
     k = contrato()
     scriptOp.clear()
     scriptOp.rate = RATE
     scriptOp.numSamples = len(x)
     scriptOp.appendChan(k.CANAL_AUDIO if k is not None else 'mic').vals = [float(v) for v in x]
     scriptOp.appendChan(k.CANAL_BLOQUE if k is not None else 'bloque').vals = [float(_SALA.get('n_bloque', 0) % 1000000)] * len(x)   # float32 exacto
+
+
+def mandar_a(now=None, forzar=False):
+    """v35 (A, contrato v4): el bloque del microfono virtual de este fotograma a FASE1, en
+    16 bandas (contrato.bandas, la cuenta del motor), por osc_enlace_out (o por
+    _ENLACE['eco_a'], para la autoprueba). Cada bloque una vez; con Usarmic y enlace (o
+    forzar). Devuelve los args mandados o None."""
+    k = contrato()
+    if k is None or not hasattr(k, 'DIR_A'):
+        return None
+    now = absTime.seconds if now is None else now
+    if not forzar and (not _p('Usarmic', True) or not enlace_vivo()):
+        return None
+    x = bloque_mic()
+    n = _SALA.get('n_bloque', 0)
+    if n == _ENLACE['a_ult']:
+        return None
+    bs = k.bandas(x, RATE, _np())
+    _ENLACE['a_ult'] = n
+    if bs is None:
+        return None
+    args = k.a_args(n, now, RATE, len(x), bs)
+    eco = _ENLACE.get('eco_a')
+    if eco is not None:
+        eco(k.DIR_A, args)
+    else:
+        o = parent().op('osc_enlace_out')
+        if o is None:
+            return None
+        o.sendOSC(k.DIR_A, args)
+    _ENLACE['n_a'] += 1
+    return args
 
 
 def palmada(donde=None):

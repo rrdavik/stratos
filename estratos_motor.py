@@ -334,6 +334,12 @@
 #                 Ahora quien devora una celda que aun puede comer la acaba (no_soltar):
 #                 Trumpzilla, NefanyaMuto y Godzilla. El recalculo sigue (el cerco, la
 #                 sombra de la cara oculta y la tregua mandan como antes).
+#                 Motor v159 (fase 44 v5, contrato v4): EL MICROFONO DE LA SALA, EN BANDAS. La
+#                 sala virtual ya no manda su audio por Touch (el Touch In costaba 50 ms por
+#                 fotograma, incluso con la sala cerrada): manda las 16 bandas de cada bloque por
+#                 OSC y enlace_sala las pasa a mic_oido (mic_bandas: el flujo, el onset y la
+#                 erosion, como mic_bloque sin la FFT). Mientras, Chopmic = MIC_SALA y mic_flujo
+#                 no lee nada.
 #                 Motor v158 (fase 23 v4): LA TABLA DMX DE FABRICA, AL RIDER: tres focos de bano
 #                 (bano1-3, canales 1 a 12) y el estroboscopio en el 17. DMX_DEFECTO_V157 es la
 #                 de antes (cuatro focos, 1 a 16), para que la fase 23 la reconozca y la cambie.
@@ -502,7 +508,7 @@
 # guardar el .toe y a recargar el motor.
 # =============================================================================
 
-MOTOR_VERSION = 'motor v158'
+MOTOR_VERSION = 'motor v159'
 
 import math
 import time as _time
@@ -16394,8 +16400,13 @@ def ruido_tick(W, cfg, now):
 def mic_bloque(W, cfg, bloque, rate, now):
     """Un bloque de audio: su flujo y, si es un onset, la erosion. Devuelve
     {flujo, onset (el evento o None)} o None si el bloque no vale."""
-    b = bandas_mic(bloque, rate)
-    if b is None:
+    return mic_bandas(W, cfg, bandas_mic(bloque, rate), now)
+
+
+def mic_bandas(W, cfg, b, now):
+    """Motor v159: lo mismo que mic_bloque con las bandas ya calculadas (las que manda la
+    sala virtual por A, contrato v4, con la misma cuenta que bandas_mic)."""
+    if b is None or len(b) != BANDAS_MIC:
         return None
     hist = _MIC['hist']
     fl = flujo_espectral(hist, b) if hist else 0.0
@@ -24242,6 +24253,20 @@ def mic_in_activo(c):
         return False
 
 
+MIC_SALA = 'sala virtual (A)'     # v159: Chopmic mientras FASE1 oye las bandas de la sala (enlace_sala)
+
+
+def mic_oido(b, now=None):
+    """Motor v159: un bloque de la sala virtual en bandas (enlace_sala, canal A): el
+    flujo, el onset y la erosion como con un bloque de audio, y su fila en midi_log."""
+    W, c, now_ = _mic_ctx()
+    now = now_ if now is None else now
+    res = mic_bandas(W, c, b, now)
+    if res and res['onset']:
+        _log_onset(W, res['onset'])
+    return res
+
+
 def _mic_ctx():
     m = _CACHE.get('mic')
     if m and m[0] == absTime.frame:
@@ -24274,7 +24299,7 @@ def mic_cook(scriptOp):
     W, c, now = _mic_ctx()
     src = parent().op('mic_in')         # v66: sin mic_fuente ni mic_sim
     if c['fuente_mic'] == FUENTE_CHOP:  # motor v56: el audio de otro CHOP (Chopmic)
-        src = op(c['chop_mic']) if c['chop_mic'] else None
+        src = op(c['chop_mic']) if c['chop_mic'] and c['chop_mic'] != MIC_SALA else None   # v159: la sala, por A
         if src is not None:
             try:
                 src.cook(force=True)

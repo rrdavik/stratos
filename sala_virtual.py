@@ -58,7 +58,7 @@ QUE MONTA
   MICROFONO    el Script CHOP audio_mic: lo que oye el microfono virtual
                (pasos, palmadas, toses, el drone de los altavoces y el sub con
                Volumendrone y el clic del estrobo), cada fuente por 1/d y con
-               su retardo. Con Usarmic, FASE1 lo lee (Fuentemic = chop).
+               su retardo. Con Usarmic, FASE1 oye sus bandas (A).
   LUZ          una Light COMP por foco y por estrobo (luz_<nombre>), con
                sombra: el publico la proyecta. Modoluz = prueba recorre en un
                minuto deposito, tension y erosion dominante (estrobo blanco,
@@ -281,9 +281,11 @@ LAS DEMOS (v30, sala v18, motor v140)
                 no escribe la tabla sala_personas de FASE1 ni le pone Fuente: lo hace
                 FASE1 (fase 44 v2) con lo que llega, y lo devuelve sola si la sala
                 calla (2 s) o manda activo 0.
-    A  audio    audio_enlace (Touch Out CHOP en Puertoaudio, 7402, pagina Enlace)
-                manda audio_mic (canales mic y bloque) a FASE1, que lo oye con
-                Fuentemic = chop mientras llega (Oirsala). Usarmic: manda o no.
+    A  oido     v53 (sala v35, contrato v4): las 16 bandas de cada bloque del
+                microfono virtual, por osc_enlace_out (mandar_a). FASE1 las oye
+                con Fuentemic = chop mientras llegan (Oirsala). Usarmic: manda o
+                no. Hasta la v52, el audio entero por un Touch Out (audio_enlace,
+                que la v53 borra): el Touch In de FASE1 costaba ~50 ms.
                 La sala ya no pone Fuentemic ni Chopmic en FASE1; si un proyecto
                 de antes tenia Chopmic = audio_mic, vuelve a su microfono.
 
@@ -335,7 +337,7 @@ import math
 CARPETA = 'C:/Users/DareDave/Downloads/est'
 exec(open(CARPETA + '/estratos_comun.py', encoding='utf-8').read())
 
-VERSION = 'sala_virtual v52  (v52: el rider, tres focos y el estrobo; v51: Sala.toe a Fpssala, sin sombras salvo con Sombras, la miniatura sin focos; v50: la direccion del OSC Out es address en TD; sala v33: M4 y M5, la sala en su propio proyecto, Sala.toe; solo el contrato)'
+VERSION = 'sala_virtual v53  (v53: el microfono a FASE1 en bandas por OSC, sin Touch Out; v52: el rider, tres focos y el estrobo; v51: Sala.toe a Fpssala, sin sombras salvo con Sombras, la miniatura sin focos; v50: la direccion del OSC Out es address en TD; sala v33: M4 y M5, la sala en su propio proyecto, Sala.toe; solo el contrato)'
 banner(VERSION)
 SALA_PATH = '/project1/SALA'
 
@@ -568,9 +570,9 @@ add_par(sala, page, 'float', 'Reaccion', 'Con el estrobo, el publico hace x vece
 add_par(sala, page, 'float', 'Volumendrone', 'Volumen del drone (altavoces y sub)', 0.5, 0.0, 2.0, clamp=True)
 add_par(sala, page, 'pulse', 'Palmada', 'Probar: una palmada (la persona mas cerca del micro)')
 add_par(sala, page, 'pulse', 'Reiniciarsala', 'Abrir la sala de nuevo (las personas vuelven a entrar)')
-add_par(sala, page, 'toggle', 'Usarmic', 'Manda el microfono virtual a FASE1 (Touch Out audio_enlace)', True)
+add_par(sala, page, 'toggle', 'Usarmic', 'Manda el microfono virtual a FASE1 (sus bandas, por A)', True)
 try:
-    sala.par.Usarmic.label = 'Manda el microfono virtual a FASE1 (Touch Out audio_enlace)'     # v47
+    sala.par.Usarmic.label = 'Manda el microfono virtual a FASE1 (sus bandas, por A)'     # v53
 except Exception:
     pass
 LUZ_ETIQUETAS = ['Apagada', 'Prueba: los tres estados en un minuto', 'DMX: la luz de FASE1 (fase 23)']
@@ -678,10 +680,10 @@ add_par(sala, penl, 'int', 'Puertosala', 'Sala: su puerto OSC (lo que le manda F
         clamp=True)
 add_par(sala, penl, 'str', 'Spoutfase1', 'FASE1: nombre del Spout de su imagen', K.SPOUT)
 add_par(sala, penl, 'int', 'Universodmx', 'Universo Art-Net de la luz de FASE1', K.UNIVERSO, 0, 255, clamp=True)
-add_par(sala, penl, 'int', 'Puertoaudio', 'Sala: su puerto Touch del microfono (lo lee FASE1)', K.PUERTO_AUDIO, 1,
-        65535, clamp=True)
-ok('pagina Enlace: Hostfase1 %s, Puertofase1 %d, Puertosala %d, Spoutfase1 «%s», Universodmx %d, Puertoaudio %d'
-   % (K.HOST_FASE1, K.PUERTO_FASE1, K.PUERTO_SALA, K.SPOUT, K.UNIVERSO, K.PUERTO_AUDIO))
+add_par(sala, penl, 'int', 'Puertoaudio', 'Sala: su puerto Touch del microfono (sin uso desde el contrato v4)',
+        K.PUERTO_AUDIO, 1, 65535, clamp=True)
+ok('pagina Enlace: Hostfase1 %s, Puertofase1 %d, Puertosala %d, Spoutfase1 «%s», Universodmx %d'
+   % (K.HOST_FASE1, K.PUERTO_FASE1, K.PUERTO_SALA, K.SPOUT, K.UNIVERSO))
 ok('pagina Sala: Activa, Ancho 8, Fondo 6, Alto 4, Recolocar, Personas 6, '
    'Llegada 8, Ruidopublico 0,05, Reaccion 3, Volumendrone 0,5, Palmada, Reiniciarsala, Usarmic, '
    'Modoluz (prueba), Hzprueba 2,5, Luzcasa 0,06, Bruma 0,5, Vista (visitante), Orbita, Distancia, '
@@ -1542,21 +1544,16 @@ cb = get_or_make(sala, 'textDAT', 'audio_callbacks', -880, -200)
 cb.text = AUDIO_CB
 audio = get_or_make(sala, 'scriptCHOP', 'audio_mic', -660, -200)
 setp_any(audio, ['callbacks', 'callbackdat', 'dat'], 'audio_callbacks')
-# v47 (M2): el microfono va a FASE1 por el Touch Out audio_enlace (A); FASE1 lo toma solo
-# (fase 44 v2, Oirsala). La sala ya no le pone Fuentemic ni Chopmic.
-try:
-    t_out = get_or_make(sala, 'touchoutCHOP', 'audio_enlace', -440, -200)
-except Exception as e:
-    t_out = None
-    info('audio_enlace: no pude crear el Touch Out CHOP (%s); FASE1 no oira el microfono virtual' % e)
-if t_out is not None:
-    connect(t_out, audio, 0)
-    bien_t = [setexpr(t_out, 'port', 'parent().par.Puertoaudio'), setexpr(t_out, 'active', 'bool(parent().par.Usarmic)')]
-    if all(bien_t) and t_out.inputs:
-        ok('audio_enlace: Touch Out de audio_mic en Puertoaudio (%d): FASE1 lo oye con Fuentemic = chop (Oirsala)'
-           % K.PUERTO_AUDIO)
-    else:
-        info('audio_enlace: revisa a mano Network Port = Puertoaudio, Active = Usarmic y su entrada (audio_mic)')
+# v53 (contrato v4): el microfono va a FASE1 en bandas, por osc_enlace_out (sala_motor.mandar_a,
+# cada fotograma con Usarmic). Fuera el Touch Out audio_enlace de antes (v47-v52).
+if sala.op('audio_enlace') is not None:
+    try:
+        sala.op('audio_enlace').destroy()
+        ok('audio_enlace: borrado (v53: el microfono va a FASE1 en bandas por OSC, sin Touch Out)')
+    except Exception as e:
+        info('audio_enlace: no pude borrarlo (%s); borralo a mano' % e)
+ok('A: el microfono virtual a FASE1 en bandas (%d por bloque) por osc_enlace_out (%s), con Usarmic'
+   % (K.BANDAS, K.DIR_A))
 # v49 (M5): lo que una sala de antes dejaba en FASE1 (Chopmic = audio_mic, pub_guardado) lo
 # devuelve la fase 44 v3, en Estratos.toe: la sala ya no toca FASE1
 
@@ -2133,8 +2130,8 @@ def _prueba(t):
     t.check('el rotulo del monitor: la sala, la luz y la vista',
             'SALA' in sm.texto_monitor() and 'LUZ' in sm.texto_monitor() and 'visitante' in sm.texto_monitor())
 
-    # 6. v49: la Palmada sale por audio_mic, el bloque siguiente (audio_enlace la manda a FASE1; que
-    # FASE1 la oye lo prueban la fase 44 y pruebas/probar_enlace.py)
+    # 6. v49: la Palmada sale por audio_mic, el bloque siguiente (v53: mandar_a la manda a FASE1 en
+    # bandas; que FASE1 la oye lo prueban la fase 44 y pruebas/probar_enlace.py)
     sala.par.Personas = 0
     sala.par.Modoluz = sala.par.Modoluz.menuNames[0]        # sin clics del estrobo
     cola = len(sm._SALA['manuales'])
@@ -2155,12 +2152,10 @@ def _prueba(t):
         except Exception:
             nombres = []
         k_ = sm.contrato()
-        to_ = sala.op('audio_enlace')
-        t.check('v49: Palmada: el bloque siguiente de audio_mic la lleva (canales %s y %s) y audio_enlace (Touch '
-                'Out) lo manda a FASE1' % (k_.CANAL_AUDIO, k_.CANAL_BLOQUE),
+        t.check('v49: Palmada: el bloque siguiente de audio_mic la lleva (canales %s y %s)'
+                % (k_.CANAL_AUDIO, k_.CANAL_BLOQUE),
                 pico > 2.0 * max(pico_antes, 1e-6) and sm._SALA.get('n_bloque', 0) == n0 + 1
-                and nombres[:2] == [k_.CANAL_AUDIO, k_.CANAL_BLOQUE]
-                and to_ is not None and bool(to_.inputs) and to_.inputs[0] == audio,
+                and nombres[:2] == [k_.CANAL_AUDIO, k_.CANAL_BLOQUE],
                 'pico %.3f (antes %.3f), bloque %d -> %d, canales %s, en la cola al empezar %d'
                 % (pico, pico_antes, n0, sm._SALA.get('n_bloque', 0), nombres, cola))
     finally:
@@ -2534,32 +2529,41 @@ def prueba_p_a(t, k):
                                                                          [len(a or ()) for a in (a1, a2, a3, a4)]))
     finally:
         sm._ENLACE.update(p0)
-    to, au = sala.op('audio_enlace'), sala.op('audio_mic')
-    b1 = b2 = None
-    nombres = []
-    try:
-        sm._SALA['forzar'] = True
-        au.cook(force=True)
-        b1 = float(au[k.CANAL_BLOQUE][0])
-        sm._SALA['forzar'] = True
-        au.cook(force=True)
-        b2 = float(au[k.CANAL_BLOQUE][0])
-        nombres = [ch.name for ch in au.chans()]
-    except Exception as e:
-        nombres = ['%s' % e]
+    prueba_a(t, k)
 
-    def ev_(o, n):
-        try:
-            return getattr(o.par, n).eval()
-        except Exception:
-            return None
-    t.check('v47: A: audio_mic saca %s y %s (un numero nuevo por bloque) y audio_enlace (Touch Out en Puertoaudio, '
-            'activo con Usarmic) lo manda a FASE1' % (k.CANAL_AUDIO, k.CANAL_BLOQUE),
-            nombres[:2] == [k.CANAL_AUDIO, k.CANAL_BLOQUE] and b1 is not None and b2 == b1 + 1
-            and to is not None and bool(to.inputs) and to.inputs[0] == au
-            and int(float(ev_(to, 'port'))) == int(sala.par.Puertoaudio.eval())
-            and bool(ev_(to, 'active')) == bool(sala.par.Usarmic.eval()),
-            'canales %s, bloques %s -> %s, audio_enlace %s' % (nombres, b1, b2, to))
+
+def prueba_a(t, k):
+    """v53 (contrato v4): A: mandar_a manda cada bloque nuevo del microfono una vez, en
+    BANDAS bandas (las del motor), por DIR_A; sin Usarmic, nada; y ya no hay Touch Out."""
+    mandados = []
+    g0 = dict((k_, sm._ENLACE[k_]) for k_ in ('a_ult', 'n_a', 'eco_a'))
+    u0 = bool(sala.par.Usarmic.eval())
+    r1 = r2 = r3 = r4 = None
+    try:
+        sm._ENLACE.update(a_ult=None, eco_a=lambda d, a: mandados.append((d, list(a))))
+        sala.par.Usarmic = True
+        sm._SALA['forzar'] = True
+        r1 = sm.mandar_a(forzar=True)
+        r2 = sm.mandar_a(forzar=True)               # el mismo bloque: no
+        sm._SALA['forzar'] = True
+        r3 = sm.mandar_a(forzar=True)
+        sala.par.Usarmic = False
+        sm._SALA['forzar'] = True
+        r4 = sm.mandar_a()                          # sin Usarmic: no
+    except Exception as e:
+        mandados.append(('error', [repr(e)]))
+    finally:
+        sala.par.Usarmic = u0
+        sm._ENLACE.update(g0)
+    a1 = k.leer_a(r1) if r1 else None
+    a3 = k.leer_a(r3) if r3 else None
+    t.check('v53: A: mandar_a, cada bloque nuevo del microfono una vez en %d bandas por %s; sin Usarmic, nada; '
+            'sin el Touch Out audio_enlace' % (k.BANDAS, k.DIR_A),
+            a1 is not None and len(a1['bandas']) == k.BANDAS and r2 is None and a3 is not None
+            and a3['bloque'] == a1['bloque'] + 1 and r4 is None and len(mandados) == 2
+            and all(d == k.DIR_A for d, _ in mandados) and sala.op('audio_enlace') is None,
+            'mandados %s, bloques %s -> %s, r2 %s, r4 %s, audio_enlace %s'
+            % ([d for d, _ in mandados], a1 and a1['bloque'], a3 and a3['bloque'], r2, r4, sala.op('audio_enlace')))
     t.check('v47: el rotulo dice que manda la sala a FASE1 (PUBLICO)', sm.texto_publico().startswith('PUBLICO'),
             sm.texto_publico())
 
