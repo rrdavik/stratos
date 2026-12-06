@@ -334,6 +334,9 @@
 #                 Ahora quien devora una celda que aun puede comer la acaba (no_soltar):
 #                 Trumpzilla, NefanyaMuto y Godzilla. El recalculo sigue (el cerco, la
 #                 sombra de la cara oculta y la tregua mandan como antes).
+#                 Motor v158 (fase 23 v4): LA TABLA DMX DE FABRICA, AL RIDER: tres focos de bano
+#                 (bano1-3, canales 1 a 12) y el estroboscopio en el 17. DMX_DEFECTO_V157 es la
+#                 de antes (cuatro focos, 1 a 16), para que la fase 23 la reconozca y la cambie.
 #                 Motor v157: MIC_IN PARADO SI EL MICROFONO ES OTRO CHOP. mic_flujo tiene mic_in
 #                 (Audio Device In) de entrada y al recocerlo cada fotograma lo cocinaba tambien,
 #                 aunque Fuentemic = chop (la sala virtual): en TouchDesigner, 60 ms de media por
@@ -499,7 +502,7 @@
 # guardar el .toe y a recargar el motor.
 # =============================================================================
 
-MOTOR_VERSION = 'motor v157'
+MOTOR_VERSION = 'motor v158'
 
 import math
 import time as _time
@@ -17949,8 +17952,10 @@ DMX_COLS = ['canal', 'funcion', 'foco']
 # (fase 30) es solo para un foco propio del relampago
 FUNCIONES_DMX = ['bano_dimmer', 'bano_rojo', 'bano_verde', 'bano_azul', 'bano_r', 'bano_g', 'bano_b', 'estrobo',
                  'relampago']
-DMX_DEFECTO = ([[4 * k + j + 1, f, 'bano%d' % (k + 1)] for k in range(4)
+DMX_DEFECTO = ([[4 * k + j + 1, f, 'bano%d' % (k + 1)] for k in range(3)      # v158: el rider, tres focos
                 for j, f in enumerate(FUNCIONES_DMX[:4])] + [[17, 'estrobo', 'estrobo']])
+DMX_DEFECTO_V157 = ([[4 * k + j + 1, f, 'bano%d' % (k + 1)] for k in range(4)       # la de antes (fase 23 v4 la cambia)
+                     for j, f in enumerate(FUNCIONES_DMX[:4])] + [[17, 'estrobo', 'estrobo']])
 SALA_BASE = dict(bal=[], estado=DEPOSITO, balance=0.0, hz=0.0, estrobo_t=-99.0, ultimo=None, pend=None,
                  noche=None, desde=None, t_nota=-99.0, bano=[0.0, 0.0, 0.0, 0.0], t_luz=None, n=0,
                  cedidos=0)

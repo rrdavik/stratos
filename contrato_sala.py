@@ -245,7 +245,7 @@ CANAL_BLOQUE = 'bloque'
 # La tabla dmx_canales de FASE1 (fase 23) dice que es cada canal: [canal, funcion,
 # foco]. La sala tiene la suya, dmx_patch: [canal, funcion, aparato], con el nombre
 # del aparato de su tabla equipos. Por defecto, la de fabrica de la fase 23 con
-# bano1..bano3 en foco1..foco3 (el rider: tres focos; bano4 no va a ninguno) y el estrobo en el estrobo.
+# bano1..bano3 en foco1..foco3 (el rider tecnico: tres focos) y el estrobo en el estrobo.
 
 FUNCIONES_DMX = ['bano_dimmer', 'bano_rojo', 'bano_verde', 'bano_azul', 'bano_r', 'bano_g', 'bano_b', 'estrobo',
                  'relampago']

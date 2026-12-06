@@ -319,7 +319,7 @@ dmx_canales (Table DAT) ─► dmx_valores (Script CHOP) ─► dmx_out (DMX Out
 
 | Operador | Qué es |
 |---|---|
-| `dmx_canales` | Table DAT editable (`canal`, `funcion`, `foco`): qué canal DMX es cada cosa, porque los focos no están decididos. Relanzar no la pisa. Por defecto, 4 focos de baño de 4 canales (dimmer, rojo, verde, azul: 1 a 16) y el estroboscopio en el 17 |
+| `dmx_canales` | Table DAT editable (`canal`, `funcion`, `foco`): qué canal DMX es cada cosa, porque los focos no están decididos. Relanzar no la pisa. Por defecto (fase 23 v4, el rider técnico), 3 focos de baño de 4 canales (dimmer, rojo, verde, azul: 1 a 12) y el estroboscopio en el 17; la de fábrica de antes (4 focos, 1 a 16) se cambia sola al relanzar |
 | `dmx_valores` | Script CHOP: un canal por canal DMX (`c1`, `c2`…), hasta el mayor de la tabla, con su valor 0–255. El motor lo recuece en cada fotograma |
 | `dmx_out` | DMX Out CHOP con `dmx_valores` de entrada (`Interfazdmx`: Art-Net o USB Pro; `Universodmx`) |
 
