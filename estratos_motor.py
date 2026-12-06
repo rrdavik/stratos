@@ -334,6 +334,11 @@
 #                 Ahora quien devora una celda que aun puede comer la acaba (no_soltar):
 #                 Trumpzilla, NefanyaMuto y Godzilla. El recalculo sigue (el cerco, la
 #                 sombra de la cara oculta y la tregua mandan como antes).
+#                 Motor v157: MIC_IN PARADO SI EL MICROFONO ES OTRO CHOP. mic_flujo tiene mic_in
+#                 (Audio Device In) de entrada y al recocerlo cada fotograma lo cocinaba tambien,
+#                 aunque Fuentemic = chop (la sala virtual): en TouchDesigner, 60 ms de media por
+#                 fotograma (mic_in hasta 117 ms) con la demo llena. Ahora mic_tick lo deja
+#                 inactivo con Fuentemic = chop y lo vuelve a encender con microfono.
 #                 Motor v156 (fase 43 v12): UN SOLO ATLAS PARA EL MARCADOR. En TouchDesigner el
 #                 GLSL TOP del marcador se quedaba con tres de los cuatro atlas (v9 y v10); ahora lee
 #                 de uno (sprites/marcador_atlas.png, los cuatro en 2 x 2) y 'b0a'... es el
@@ -494,7 +499,7 @@
 # guardar el .toe y a recargar el motor.
 # =============================================================================
 
-MOTOR_VERSION = 'motor v156'
+MOTOR_VERSION = 'motor v157'
 
 import math
 import time as _time
@@ -24204,6 +24209,7 @@ def mic_tick(W, c, now):
     Chopmic) y avisa al motor; luego el ruido de sala olvida lo que sale de
     su ventana."""
     _CACHE['mic'] = (absTime.frame, W, c, now)
+    mic_in_activo(c)                    # v157: con Fuentemic = chop, el Audio Device In parado
     o = parent().op('mic_flujo')        # con chop, mic_flujo recuece el CHOP de Chopmic
     if o is not None:
         try:
@@ -24211,6 +24217,24 @@ def mic_tick(W, c, now):
         except Exception as e:
             _say('mic_flujo', 'AVISO  mic_flujo: %s' % e)
     ruido_tick(W, c, now)
+
+
+def mic_in_activo(c):
+    """Motor v157: mic_in (el Audio Device In) activo solo si es el microfono que se
+    escucha (Fuentemic = microfono). mic_flujo lo tiene de entrada y lo cocinaba aunque
+    leyera el CHOP de Chopmic. Devuelve si lo cambio."""
+    o = parent().op('mic_in')
+    p = getattr(o.par, 'active', None) if o is not None else None
+    if p is None:
+        return False
+    quiero = int(c['fuente_mic']) != FUENTE_CHOP
+    try:
+        if 'CONSTANT' not in str(p.mode) or bool(p.eval()) == quiero:
+            return False                # con expresion (a mano) no se toca
+        p.val = quiero
+        return True
+    except Exception:
+        return False
 
 
 def _mic_ctx():
