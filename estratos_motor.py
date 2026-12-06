@@ -334,6 +334,12 @@
 #                 Ahora quien devora una celda que aun puede comer la acaba (no_soltar):
 #                 Trumpzilla, NefanyaMuto y Godzilla. El recalculo sigue (el cerco, la
 #                 sombra de la cara oculta y la tregua mandan como antes).
+#                 Motor v163 (comun v110): LA CAMARA PERSIGUE AL MONSTRUO DEL MAL. Desde que
+#                 aparece hasta que muere, la camara de globo gira alrededor del planeta para
+#                 tenerlo delante (celdas_mal, foco_objetivo), con la suavidad del foco de la
+#                 sala (FOCO_SUAVE) y como mucho Siguemalmax (90) grados. El giro del planeta no
+#                 cambia. Siguemal (pagina Camara, encendido) la apaga; el foco de una demo de la
+#                 sala manda sobre ella.
 #                 Motor v162: LA EXCAVACION Y SU AGUA, IGUAL PARA LA EROSION Y LAS FILAS. Una
 #                 excavacion (un corte de la erosion, una escision de una fila o una zanja del
 #                 juego) topa con el agua si linda con agua (la del terreno, la de una zanja, un
@@ -527,7 +533,7 @@
 # guardar el .toe y a recargar el motor.
 # =============================================================================
 
-MOTOR_VERSION = 'motor v162'
+MOTOR_VERSION = 'motor v163'
 
 import math
 import time as _time
@@ -26168,14 +26174,38 @@ def foco_camara(celdas, t=None):
     return bool(cs)
 
 
-def foco_objetivo(now=None, giro=None):
+SIGUE_MAL_MAX = 90.0            # motor v163: grados que se aparta para perseguir al monstruo del mal
+
+
+def celdas_mal(W=None):
+    """Motor v163: la celda del monstruo del mal en escena (Trumpzilla y, si no esta, NefanyaMuto),
+    desde que aparece hasta que muere: [celda] o []."""
+    try:
+        W = world() if W is None else W
+        J = W.get('juego') or {}
+        for m in monstruos_mal(J):
+            if m.get('celda') is not None and m.get('estado') not in (None, 'espera', 'muere'):
+                return [int(m['celda'])]
+    except Exception:
+        pass
+    return []
+
+
+def foco_objetivo(now=None, giro=None, mal=None):
     """La direccion (en el mundo, unitaria) hacia la que quiere mirar la camara: el
     centro de las celdas del foco con el giro del planeta, como mucho FOCO_MAX grados
-    lejos de CAM_DIR; CAM_DIR sin foco o si caduco."""
+    lejos de CAM_DIR; CAM_DIR sin foco o si caduco. Motor v163: sin foco de la sala, con
+    Siguemal (pagina Camara), persigue al monstruo del mal desde que aparece (celdas_mal),
+    como mucho Siguemalmax grados. El giro del planeta no cambia: solo se mueve la camara."""
     now = absTime.seconds if now is None else now
     f = _CACHE.get('foco')
+    tope = FOCO_MAX
     if not f or not f[0] or now - f[1] > FOCO_VIVE:
-        return CAM_DIR
+        cs = (celdas_mal() if mal is None else mal) if _p('Siguemal', True) else []
+        if not cs:
+            return CAM_DIR
+        f = (cs, now)
+        tope = max(0.0, min(180.0, float(_p('Siguemalmax', SIGUE_MAL_MAX))))
     v = [0.0, 0.0, 0.0]
     for c in f[0]:
         n = NORMALS[c]
@@ -26185,8 +26215,8 @@ def foco_objetivo(now=None, giro=None):
     ang, tilt, wob = _giro_planeta() if giro is None else giro
     d = _norm(world_dir(_norm(tuple(v)), ang, tilt, wob))
     a = math.degrees(math.acos(max(-1.0, min(1.0, _dot(d, CAM_DIR)))))
-    if a > FOCO_MAX:
-        d = _slerp_dir(CAM_DIR, d, FOCO_MAX / a)
+    if a > tope:
+        d = _slerp_dir(CAM_DIR, d, tope / a)
     return d
 
 

@@ -48,7 +48,7 @@ COMO USARLO
 CARPETA = 'C:/Users/DareDave/Downloads/est'
 exec(open(CARPETA + '/estratos_comun.py', encoding='utf-8').read())
 
-VERSION = 'fase45 v5  (El grito no espera conchas; v4: Cebo y zanja trampa no espera: una concha mas y hasta el agua; v3: acaba la demo que hubiera en marcha al recargar; v2, M4: lo que FASE1 oye del microfono de la sala se prueba aqui; la sala, en Sala.toe)'
+VERSION = 'fase45 v6  (la camara persigue al monstruo del mal; v5: El grito no espera conchas; v4: Cebo y zanja trampa no espera: una concha mas y hasta el agua; v3: acaba la demo que hubiera en marcha al recargar; v2, M4: lo que FASE1 oye del microfono de la sala se prueba aqui; la sala, en Sala.toe)'
 banner(VERSION)
 
 base = require_base(45)
@@ -756,11 +756,33 @@ def _prueba_demos(t, m, dm, copy, motor_):
             and (st['w'] > 0.0 or st['wr'] > 0.0 or abs(dist - st['d']) < 1e-6),
             'a %.1f grados del objetivo, %.1f del frente, distancia %.3f (d %.3f)' % (ang, giro, dist, st['d']))
     m.foco_camara(None)
-    for k in range(400):
-        now += dt
-        cur = m._dir_foco(dt, now)
-    giro = math.degrees(math.acos(max(-1.0, min(1.0, m._dot(cur, m.CAM_DIR)))))
+    sm0 = base.par.Siguemal.eval() if has_par(base, 'Siguemal') else None
+    if sm0 is not None:
+        base.par.Siguemal = False       # motor v163: sin perseguir al monstruo del mal
+    try:
+        for k in range(400):
+            now += dt
+            cur = m._dir_foco(dt, now)
+        giro = math.degrees(math.acos(max(-1.0, min(1.0, m._dot(cur, m.CAM_DIR)))))
+        apagada = m.foco_objetivo(now, mal=[lejos])
+    finally:
+        if sm0 is not None:
+            base.par.Siguemal = sm0
     t.check('(motor v140) sin foco, la camara vuelve a su sitio', giro < 1.0, '%.2f grados' % giro)
+    # motor v163: sin foco de la sala, persigue al monstruo del mal (Siguemal), hasta Siguemalmax grados
+    if sm0 is not None:
+        base.par.Siguemal = True
+    try:
+        sigue = m.foco_objetivo(now, mal=[lejos])
+        g_mal = math.degrees(math.acos(max(-1.0, min(1.0, m._dot(sigue, m.CAM_DIR)))))
+        tope = float(base.par.Siguemalmax.eval()) if has_par(base, 'Siguemalmax') else m.SIGUE_MAL_MAX
+    finally:
+        if sm0 is not None:
+            base.par.Siguemal = sm0
+    t.check('(motor v163) sin foco de la sala, la camara persigue al monstruo del mal (como mucho Siguemalmax '
+            'grados); con Siguemal apagado, no',
+            has_par(base, 'Siguemal') and 5.0 < g_mal <= tope + 0.5 and apagada == m.CAM_DIR,
+            '%.1f grados (tope %g), apagada %s' % (g_mal, tope, apagada == m.CAM_DIR))
     m._CACHE.pop('foco_dir', None)
     m._CACHE.pop('cam_frame', None)
 

@@ -39,7 +39,7 @@ import copy
 import math
 import re
 
-VERSION_COMUN = 'comun v109'
+VERSION_COMUN = 'comun v110'
 COMP_PATH = '/project1/FASE1'
 
 RENDER_ORDER = ['nucleo', 'estratos', 'terreno', 'pradera', 'tejido', 'rios', 'reticula', 'formas_porosas', 'formas_pulidas',
@@ -625,7 +625,8 @@ PAGINAS_TEMAS = [
         ('Hfrente', 'El frente del cambio de pattern', ['Pasosfrente', 'Frenteprueba']),
     ]),
     ('Camara', [
-        ('Hcamara', 'Camara', ['Modocamara', 'Encuadre', 'Camsuave', 'Camaltura', 'Camvel', 'Camfov']),
+        ('Hcamara', 'Camara', ['Modocamara', 'Encuadre', 'Camsuave', 'Camaltura', 'Camvel', 'Camfov', 'Siguemal',
+                                'Siguemalmax']),
         ('Hrasante', 'Rasante', ['Rasojo', 'Rasaltura', 'Rasfov', 'Rasmirada', 'Rasvel', 'Rasanillo']),
     ]),
     ('Vista', [
@@ -2460,6 +2461,11 @@ def camara_al_dia(base):
             except Exception:
                 pass
     nuevo = add_encuadre(base)
+    # comun v110 (motor v163): la camara persigue al monstruo del mal desde que aparece
+    pg = get_page(base, 'Fase10')
+    if add_par(base, pg, 'toggle', 'Siguemal', 'La camara persigue al monstruo del mal', True):
+        ok('camara: Siguemal (persigue al monstruo del mal desde que aparece; el planeta sigue girando igual)')
+    add_par(base, pg, 'float', 'Siguemalmax', 'Grados que se aparta para perseguirlo', 90.0, 0.0, 180.0, clamp=True)
     if nuevo or quitados:
         ok('camara: Encuadre (alto del planeta en la pantalla, %s)%s'
            % (str(ENCUADRE_DEF).replace('.', ','),
