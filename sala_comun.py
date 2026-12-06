@@ -27,7 +27,7 @@
 #   contrato()          el modulo contrato_sala (la luz por DMX)
 # =============================================================================
 
-COMUN_VERSION = 'sala_comun v4  (Cebo y zanja trampa no espera: entierra una concha y la fila cava hasta el agua; v3: el rider: tres focos, a los lados de la proyeccion y encima de la entrada; v2: probabilidad: el grupo, en una casilla interior y dentro de la camara; v1, M3: lo comun a la sala y a FASE1)'
+COMUN_VERSION = 'sala_comun v5  (Canal: con 3 conchas o mas debajo la zanja de la fila queda seca y vale; v4: Cebo y zanja trampa no espera: entierra una concha y la fila cava hasta el agua; v3: el rider: tres focos, a los lados de la proyeccion y encima de la entrada; v2: probabilidad: el grupo, en una casilla interior y dentro de la camara; v1, M3: lo comun a la sala y a FASE1)'
 
 import math
 
@@ -729,7 +729,7 @@ CAPITULOS = [
                   (15.5, 'La fila se mueve: la zanja queda fijada y no se puede volver a cavar hasta el ciclo '
                          'siguiente.')]),
     dict(nombre='Canal: el agua lo ahoga',
-         sub='Una fila cava como mucho 3 conchas; con menos, llega al agua. Llena a x4 y desborda a x2.',
+         sub='Una fila cava como mucho 3 conchas; con menos, llega al agua; con mas, queda seca. Llena a x4 y desborda a x2.',
          dur=21.0, pars=dict(Zanjajuego=True, Rios=False, Pasomonstruo=72, Esperamonstruo=3.0), arco=True,
          coreo=_sitios([('suelo', 3, 7.5), ('suelo', 4, 7.5), ('suelo', 5, 7.5), ('suelo', 6, 7.5)])
          + [[0.3, j, ('casilla', 'fila', j)] for j in range(4)]
@@ -2217,6 +2217,12 @@ def observar(F, now, tc):
     if mo.get('estado') == 'muere':
         reg['murio'] = True
     reg['n_max'] = max(reg.get('n_max', 0), mo.get('n', 0))
+    if _GZ.get('cap') == 6:             # v5: una zanja seca (quedan conchas debajo) o con agua
+        zj = J.get('zanjas') or {}
+        if zj:
+            reg['zanja'] = True
+        if any((J.get('agua') or {}).get(x, 0) > 0 for x in zj) or J.get('nucleo'):
+            reg['agua'] = True
     b = (_GZ.get('refs') or {}).get('brote')
     if _GZ.get('cap') == 4 and b is not None:   # sala v27: el porque del rescate
         try:
@@ -2293,10 +2299,13 @@ def comprobar_capitulo(F, k, reg, now):
                 'caidas %d (acum 0: %s), ahogado %s, reaparece %s, zanja %s, fijada %s, agua %s'
                 % (reg.get('caidas', 0), bool(reg.get('caida0')), murio, bool(reg.get('reaparece')), sorted(zj),
                    sorted(b), sorted((J.get('agua') or {}).keys())))
-    if k == 6:
-        return (bool(reg.get('murio')) and bool(reg.get('reaparece')),
-                'ahogado %s, reaparece %s (monstruos %d)' % (bool(reg.get('murio')), bool(reg.get('reaparece')),
-                                                            reg.get('n_max', 0)))
+    if k == 6:                          # v5: con agua se ahoga y vuelve; si la fila no llego al
+        murio = bool(reg.get('murio'))  # agua (quedan 3 conchas o mas debajo), basta la zanja seca
+        seca = bool(reg.get('zanja')) and not reg.get('agua')
+        return ((murio and bool(reg.get('reaparece'))) or (seca and not murio and reg.get('n_max', 0) >= 1),
+                'ahogado %s, reaparece %s, zanja %s, agua %s (monstruos %d)' % (
+                    murio, bool(reg.get('reaparece')), bool(reg.get('zanja')), bool(reg.get('agua')),
+                    reg.get('n_max', 0)))
     if k == 7:
         baja = reg.get('acum_cerco_min', 99) < reg.get('acum_cerco', -1)
         # v14: que se escapa es que sale de la celda en la que lo acorralaron (antes: que al
