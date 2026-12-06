@@ -20,6 +20,7 @@ QUE HACE
   - Relanza /project1/SALA con sala_virtual.py solo si ya estaba montada
     (poner SALA = True para montarla tambien si no lo estaba). Tambien si esta
     montada con otro nombre (SALA1, salap...): sala_virtual.py la renombra a SALA.
+  - Relanza /project1/PROYECTOR con proyector.py si ya estaba montado.
   - Para en la primera fase que falle (excepcion o linea FALLO / AUTOPRUEBA
     FALLIDA): las siguientes dependen de ella.
   - No lanza ajuste_vista.py (pisa lo ajustado a mano) ni nada que no sea
@@ -145,6 +146,8 @@ def _recargar():
     plan += FASES_ORDEN + _fases_nuevas()
     if SALA or op('/project1/SALA') is not None or _hay_sala():
         plan.append('sala_virtual.py')
+    if op('/project1/PROYECTOR') is not None:      # la salida del proyector, si ya estaba montada
+        plan.append('proyector.py')
 
     resumen = []
     faltan = []

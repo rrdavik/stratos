@@ -30,6 +30,8 @@ Con --hasta, todo eso solo hasta el corte: relanza las fases que corrio (no
 las de despues, que subirian el nivel) y monta la sala (y juega la partida y
 las demos) si el corte llega a la fase 40 (SALA_DESDE); antes, sin sala ni
 partida, que sin ella no parten del mundo de la bateria completa.
+Si existe proyector.py, monta la salida del proyector tras las fases (y la sala) y
+la relanza con ellas.
 Si existe sala_virtual.py, monta la maqueta de la sala tras las fases (la
 sesion la oye por su microfono virtual) y la relanza con ellas.
 """
@@ -58,6 +60,7 @@ SALA = 'sala_virtual.py'           # no es una fase: la maqueta de la instalacio
 # con --hasta, la sala se monta tras las fases si el corte llega a esta (sus demos juegan a
 # GENoZilla con lo de las fases 32 a 40); antes no, y sin ella no se juega la partida simulada
 SALA_DESDE = 'fase40_godzilla.py'
+PROYECTOR = 'proyector.py'         # no es una fase: la salida del proyector (mascara del planeta)
 
 
 def correr(sim, archivo, verbose=False):
@@ -495,6 +498,9 @@ def main():
         # y la partida son de FASE1 sola: la sala, vacia
         if sala is not None and 'vacia' in list(getattr(sala.par.Demo, 'menuNames', ['vacia'])):
             sala.par.Demo = 'vacia'
+    if os.path.exists(os.path.join(REPO, PROYECTOR)):
+        bien, _ = correr(sim, PROYECTOR, verbose)
+        todo = todo and bien
     with contextlib.redirect_stdout(io.StringIO()):
         malas = sesion(sim)
     m = sim.op('/project1/FASE1/motor').module
@@ -569,7 +575,7 @@ def main():
         sala.op('con_titulo').inputConnectors[1].connect(sala.op('con_rotulo_demo'))
     # solo lo que se corrio: con --hasta, ni las fases de despues del corte (subirian el nivel
     # del proyecto) ni la sala si no se monto
-    for f in corridas[1:] + ([SALA] if con_sala else []):
+    for f in corridas[1:] + ([SALA] if con_sala else []) + [PROYECTOR]:
         if not os.path.exists(os.path.join(REPO, f)):
             continue
         bien, _ = correr(sim, f, verbose)
