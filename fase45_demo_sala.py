@@ -48,7 +48,7 @@ COMO USARLO
 CARPETA = 'C:/Users/DareDave/Downloads/est'
 exec(open(CARPETA + '/estratos_comun.py', encoding='utf-8').read())
 
-VERSION = 'fase45 v3  (acaba la demo que hubiera en marcha al recargar; v2, M4: lo que FASE1 oye del microfono de la sala se prueba aqui; la sala, en Sala.toe)'
+VERSION = 'fase45 v4  (Cebo y zanja trampa no espera: una concha mas y hasta el agua; v3: acaba la demo que hubiera en marcha al recargar; v2, M4: lo que FASE1 oye del microfono de la sala se prueba aqui; la sala, en Sala.toe)'
 banner(VERSION)
 
 base = require_base(45)
@@ -655,6 +655,21 @@ def _prueba_espera(t, m, dm):
             (falta is None) == (hay >= 5) and (falta is None or 'conchas' in falta)
             and m.losetas_bajo(F.W(), refs['fila_celdas']) == hay,
             'hay %d: %s' % (hay, falta or 'puede cavar'))
+    # v4 (sala_comun v4, motor v161): Cebo y zanja trampa (GENoZilla, caso 5) no espera: al empezar,
+    # el guion entierra una concha completa mas bajo todo el mundo (sumada a las que haya)
+    r5 = m.demo_refs(W, c1, 5, lib) or {}
+    falta5 = dm.falta_caso('genozilla', 5, F, c1, W, r5)
+    import copy as _cp
+    Wc = _cp.deepcopy(W)
+    antes5 = [len(x) for x in Wc['cols']]
+    occ5 = list(Wc['occ'])
+    n5 = m._demo_enterrar(Wc, c1, 0.0, m.CEBO_CONCHAS)
+    t.check('Cebo y zanja trampa no espera: el guion entierra %d concha completa mas bajo cada celda (sumada a '
+            'las que haya) y la superficie sigue igual' % m.CEBO_CONCHAS,
+            falta5 is None and n5 == m.CEBO_CONCHAS
+            and all(len(x) == a + m.CEBO_CONCHAS for x, a in zip(Wc['cols'], antes5)) and Wc['occ'] == occ5,
+            'falta %s, enterradas %s, conchas %s -> %s' % (falta5, n5, sorted(set(antes5))[:4],
+                                                          sorted(set(len(x) for x in Wc['cols']))[:4]))
     g = dict(dm._GZ)
     try:
         dm._GZ.update(activo=True, cap=1, demo='huella', t_titulo=100.0, t0=100.0 + dm.TITULO, cabecera=None,

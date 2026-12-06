@@ -27,7 +27,7 @@
 #   contrato()          el modulo contrato_sala (la luz por DMX)
 # =============================================================================
 
-COMUN_VERSION = 'sala_comun v3  (el rider: tres focos, a los lados de la proyeccion y encima de la entrada; v2: probabilidad: el grupo, en una casilla interior y dentro de la camara; v1, M3: lo comun a la sala y a FASE1)'
+COMUN_VERSION = 'sala_comun v4  (Cebo y zanja trampa no espera: entierra una concha y la fila cava hasta el agua; v3: el rider: tres focos, a los lados de la proyeccion y encima de la entrada; v2: probabilidad: el grupo, en una casilla interior y dentro de la camara; v1, M3: lo comun a la sala y a FASE1)'
 
 import math
 
@@ -1709,8 +1709,8 @@ def falta_caso(demo, k, F, c1, W, refs):
     if demo == 'huella' and k == 1:
         pide.append((5 * pp, r.get('fila_celdas') or [], 'la fila'))
     elif demo == 'genozilla':
-        if k == 5:
-            pide.append((3 * pp, _celdas_de_casillas(F, c1, W, r.get('fila')), 'la fila'))
+        if k == 5:                      # v4: no espera: el guion entierra una concha completa al empezar
+            pass
         elif k == 6:
             fila = _celdas_de_casillas(F, c1, W, r.get('fila'))
             pide.append((4 * pp, fila, 'la fila'))
@@ -2290,12 +2290,15 @@ def comprobar_capitulo(F, k, reg, now):
                 reg.get('res_cuenta', 0.0), float(c1['t_aliados']),
                 (', error ' + reg['res_error']) if reg.get('res_error') else '')
         return bien, que
-    if k == 5:
+    if k == 5:                          # v4: cae en la zanja o, si llego al agua, se ahoga y vuelve
         b = W.get('bloqueadas') or {}
         zj = J.get('zanjas') or {}
-        return (bool(reg.get('caida0')) and bool(zj) and all(x in b for x in zj),
-                'caidas %d (acum 0: %s), zanja %s, fijada %s' % (reg.get('caidas', 0), bool(reg.get('caida0')),
-                                                                sorted(zj), sorted(b)))
+        murio = bool(reg.get('murio'))
+        return ((bool(reg.get('caida0')) or murio) and (not murio or bool(reg.get('reaparece')))
+                and bool(zj) and all(x in b for x in zj),
+                'caidas %d (acum 0: %s), ahogado %s, reaparece %s, zanja %s, fijada %s, agua %s'
+                % (reg.get('caidas', 0), bool(reg.get('caida0')), murio, bool(reg.get('reaparece')), sorted(zj),
+                   sorted(b), sorted((J.get('agua') or {}).keys())))
     if k == 6:
         return (bool(reg.get('murio')) and bool(reg.get('reaparece')),
                 'ahogado %s, reaparece %s (monstruos %d)' % (bool(reg.get('murio')), bool(reg.get('reaparece')),

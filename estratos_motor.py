@@ -334,6 +334,13 @@
 #                 Ahora quien devora una celda que aun puede comer la acaba (no_soltar):
 #                 Trumpzilla, NefanyaMuto y Godzilla. El recalculo sigue (el cerco, la
 #                 sombra de la cara oculta y la tregua mandan como antes).
+#                 Motor v161 (sala_comun v4): CEBO Y ZANJA TRAMPA EMPIEZA YA. Al empezar el
+#                 capitulo, el guion entierra una concha completa mas (_demo_enterrar, sumada a
+#                 las que haya): la fila siempre tiene por donde cavar. Una zanja que llega al
+#                 nucleo (sin conchas debajo) hace aflorar el agua (inundar_zanjas). Una zanja
+#                 con agua es una trampa: el monstruo puede entrar y se ahoga en el acto (el
+#                 agua fuera de una zanja sigue siendo muro; Godzilla no entra). En ese
+#                 capitulo, el monstruo ahogado vuelve a los CEBO_PASOS (16) pasos en otra celda.
 #                 Motor v160 (comun v109): EL ANTIALIASING, UN MENU. Antialias (pagina Vista,
 #                 Render y rendimiento; 4x por defecto): la fase 11 ya no fuerza 16x, que en
 #                 TouchDesigner subia el render de ~44 a ~65 ms de GPU (de 19 a 14 fps).
@@ -512,7 +519,7 @@
 # guardar el .toe y a recargar el motor.
 # =============================================================================
 
-MOTOR_VERSION = 'motor v160'
+MOTOR_VERSION = 'motor v161'
 
 import math
 import time as _time
@@ -18942,12 +18949,14 @@ def _dlon(a, b):
     return (b - a + 180.0) % 360.0 - 180.0
 
 
-def dijkstra_mon(W, cfg, src, muro=(), tierra=True, vis=None):
+def dijkstra_mon(W, cfg, src, muro=(), tierra=True, vis=None, mojada=True):
     """(coste, previa) de cada celda alcanzable desde src por vecinas6: entrar en
     una zanja cuesta Costezanja; no entra en el agua ni en el muro. Motor v118: con
     Montierra, tampoco en el mar (solo anda por tierra; motor v131, los dos monstruos).
     Motor v137: con vis (las celdas de la cara visible), pisar la cara oculta cuesta
-    MON_SOMBRA y, desde ella, un paso contra el giro cuesta MON_CONTRA veces mas."""
+    MON_SOMBRA y, desde ella, un paso contra el giro cuesta MON_CONTRA veces mas.
+    Motor v161 (mojada): una zanja con agua es una trampa como las secas (entra y se ahoga);
+    el agua fuera de una zanja sigue siendo muro. Godzilla (mojada=False) no entra."""
     import heapq
     J = W['juego']
     zj, agua = J['zanjas'], J['agua']
@@ -18964,7 +18973,7 @@ def dijkstra_mon(W, cfg, src, muro=(), tierra=True, vis=None):
         if d > dist.get(u, 1e18) + 1e-12:
             continue
         for v in NEIGH[u]:
-            if v in muro or agua.get(v, 0) > 0:
+            if v in muro or (agua.get(v, 0) > 0 and not (mojada and v in zj)):
                 continue
             paso = cz if v in zj else 1.0
             if vis is not None:
@@ -18999,7 +19008,7 @@ def _hacia_la_luz(W, vis, dist):
     return min(cand, key=lambda c: (dist[c], -terr.get(c, -1), _hash01(c)))
 
 
-def objetivo(W, cfg, m, muro=(), comer=None, tierra=True, luz=True):
+def objetivo(W, cfg, m, muro=(), comer=None, tierra=True, luz=True, mojada=True):
     """(celda objetivo, camino) con mayor occ / (1 + coste); desempate _hash01.
     Motor v123: comer (comestible; Godzilla, comestible_bien). tierra: solo por tierra
     (Montierra; motor v131, Godzilla tambien). Motor v137 (luz): prefiere las presas de
@@ -19011,7 +19020,7 @@ def objetivo(W, cfg, m, muro=(), comer=None, tierra=True, luz=True):
     sombra = vis is not None and m['celda'] not in vis
     if luz:
         m['sombra'] = sombra
-    dist, prev = dijkstra_mon(W, cfg, m['celda'], muro, tierra, vis)
+    dist, prev = dijkstra_mon(W, cfg, m['celda'], muro, tierra, vis, mojada)
     t = _hacia_la_luz(W, vis, dist) if sombra else None
     if t is None:
         cand = [c for c in dist if comer(W, cfg, m, c)]
@@ -19165,7 +19174,8 @@ def mover_monstruo(W, cfg, now, m=None):
         m['mov'] = 0.0
         return
     nxt = m['camino'][0]
-    if J['agua'].get(nxt, 0) > 0 or nxt not in NEIGH[m['celda']] or nxt in mar_mon(W, cfg):
+    mojada = J['agua'].get(nxt, 0) > 0 and nxt not in J['zanjas']     # v161: la zanja con agua, no
+    if mojada or nxt not in NEIGH[m['celda']] or nxt in mar_mon(W, cfg):
         recalcular_objetivo(W, cfg, m, now)         # el agua (o el mar, v118) corto el camino
         return
     need = need_mon(W, cfg, m, nxt)
@@ -19185,7 +19195,9 @@ def entrar_celda(W, cfg, m, nxt, now):
         m['camino'].pop(0)
     if m.get('retira') == nxt:          # fase 40: ya ha vuelto
         m['retira'] = None
-    if nxt in J['zanjas'] and (de not in J['zanjas'] or m['acum'] > 0):
+    if nxt in J['zanjas'] and J['agua'].get(nxt, 0) > 0:
+        morir(W, cfg, m, now)           # motor v161: cae en una zanja con agua: se ahoga
+    elif nxt in J['zanjas'] and (de not in J['zanjas'] or m['acum'] > 0):
         caer(W, cfg, m, now)
     elif m['objetivo'] == nxt:
         m['estado'] = 'devora'
@@ -19736,7 +19748,8 @@ def toca_rio_o_lago(W, cfg, c, dulce=None):
 
 
 def inundar_zanjas(W, cfg, now):
-    """Un paso de juego del agua: aflora (profundidad >= Profundidadagua) o entra
+    """Un paso de juego del agua: aflora (profundidad >= Profundidadagua o, motor v161, la
+    zanja llega al nucleo: no le quedan conchas debajo) o entra
     desde un rio o un lago vecino (x Ritmoagua) y desborda (x Desbordeagua) hacia
     las zanjas vecinas mas bajas, sin pasar de su capacidad (profundidad x
     Ocupacionmax). El monstruo muere con el agua por encima de Ahoga."""
@@ -19747,7 +19760,8 @@ def inundar_zanjas(W, cfg, now):
     dulce = celdas_agua_dulce(W, cfg)
     for c, prof in list(J['zanjas'].items()):
         cap = prof * om
-        if prof >= int(cfg['profundidad_agua']) or toca_rio_o_lago(W, cfg, c, dulce):
+        # motor v161: o la zanja ha llegado al nucleo (sin conchas debajo): el agua aflora
+        if prof >= int(cfg['profundidad_agua']) or not W['cols'][c] or toca_rio_o_lago(W, cfg, c, dulce):
             J['agua'][c] = min(cap, J['agua'].get(c, 0) + int(cfg['ritmo_agua']))
         for v in NEIGH[c]:
             if v in J['zanjas'] and J['agua'].get(c, 0) > J['agua'].get(v, 0):
@@ -20872,7 +20886,7 @@ def aparecer_godzilla(W, cfg, now, celda):
 
 def recalcular_bien(W, cfg, g, now=None):
     g['recalc'] = 0
-    t, camino = objetivo(W, cfg, g, muro_tregua(W, cfg, g), comer=comestible_bien)    # v131: por tierra
+    t, camino = objetivo(W, cfg, g, muro_tregua(W, cfg, g), comer=comestible_bien, mojada=False)    # v131: por tierra
     g['objetivo'], g['camino'] = t, camino
     if g['estado'] in ('busca', 'devora'):
         g['estado'] = 'devora' if t is not None and t == g['celda'] else 'busca'
@@ -22076,6 +22090,8 @@ def _legend_azul(W, c):
 
 DEMO_CAPITULOS = 13
 DEMO_REJILLA = (11, 9)          # las casillas de la demo web: los sitios se escalan a la rejilla de verdad
+CEBO_CONCHAS = 1                # motor v161: conchas completas que entierra Cebo y zanja trampa al empezar
+CEBO_PASOS = 16                 # motor v161: pasos tras ahogarse el monstruo de Cebo y zanja trampa hasta que vuelve
 DEMO_CONCHAS = 6                # conchas enterradas antes de los capitulos con zanjas (las cava la fila)
 DEMO_NOTA_CADA = 0.25           # s entre dos notas de la musica de la demo, por persona quieta
 DEMO_QUIETO = 0.8               # s en su casilla antes de que su celda suene
@@ -22387,11 +22403,20 @@ def _demo_conchas(W, cfg, now, conchas, celdas=None):
     que falten se entierran (end_cycle, sin oceano: todas las celdas dejan su loseta) y
     luego la superficie vuelve a ser la de antes: todo menos lo enterrado
     (ESTRATOS_DEMO). Devuelve las conchas enterradas."""
-    import copy
     celdas = list(cara_visible(cfg) if celdas is None else celdas)
     if not celdas:
         return 0
     falta = int(conchas) - min(len(W['cols'][c]) for c in celdas)
+    if falta <= 0:
+        return 0
+    return _demo_enterrar(W, cfg, now, falta)
+
+
+def _demo_enterrar(W, cfg, now, n):
+    """Motor v161: n conchas completas mas, enterradas bajo todo el mundo (sumadas a las que
+    ya tiene), con la superficie de antes. Devuelve n."""
+    import copy
+    falta = int(n)
     if falta <= 0:
         return 0
     sup = dict((k, copy.deepcopy(v)) for k, v in W.items() if k not in ESTRATOS_DEMO)
@@ -22505,6 +22530,8 @@ def _demo_inicio(W, cfg, cap, now, r, base=None, vivo=False):
     conchas = DEMO_CONCHAS if cap in (5, 6, 10, 11) else 0
     if vivo:                            # motor v141: el mundo de FASE1 como esta (ni copia, ni vacio, ni conchas);
         W.pop('bloqueadas', None)       # solo sin las zanjas fijadas de la partida de antes (la demo empieza la suya)
+        if cap == 5:                    # motor v161: Cebo y zanja trampa empieza ya: una concha completa mas
+            _demo_enterrar(W, cfg, now, CEBO_CONCHAS)
     elif base is None:
         _demo_vaciar(W, cfg, now, conchas)
     else:                               # motor v133: el mundo de FASE1, y libre solo lo que hace falta
@@ -22583,6 +22610,16 @@ def _demo_tick(W, cfg, cap, now, t, r):
             hecho.append('fin de ronda')
         if cap == 5 and t >= 6.0:       # v133: el monstruo, a por la torre
             hecho += _demo_cebo(W, cfg, J['mon'], r.get('torre'))
+        if cap == 5 and m['estado'] in ('muere', 'espera') and m.get('t_muerte') is not None \
+                and 'aparece' in _GUION['hechos']:
+            try:                        # motor v161: ahogado, vuelve a los CEBO_PASOS pasos en otra celda
+                paso = step_dur(cfg, tempo())
+            except Exception:
+                paso = 0.125
+            if now - m['t_muerte'] >= CEBO_PASOS * paso - 1e-9 and _una_vez('reaparece %d' % m['n']):
+                c = celda_aparicion(W, cfg)
+                if c is not None and _demo_monstruo(W, cfg, now, c) is not None:
+                    hecho.append('reaparece en %d, %d pasos despues de ahogarse' % (c, CEBO_PASOS))
     if cap in DEMO_MUSICA and t >= 0.0:
         hecho += _demo_musica(W, cfg, now, r.get('musica'))
     return hecho
