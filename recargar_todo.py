@@ -22,6 +22,8 @@ QUE HACE
     montada con otro nombre (SALA1, salap...): sala_virtual.py la renombra a SALA.
   - Para en la primera fase que falle (excepcion o linea FALLO / AUTOPRUEBA
     FALLIDA): las siguientes dependen de ella.
+  - Relanza el radar de la camara (radar_camara.py) solo si ya estaba montado
+    (o con RADAR = True), al final: relanzar la fase 10 lo desenchufa.
   - No lanza ajuste_vista.py (pisa lo ajustado a mano) ni nada que no sea
     una fase.
   - Al final, un resumen: OK o FALLO por fase, con su version.
@@ -36,6 +38,7 @@ import sys
 
 CARPETA = 'C:/Users/DareDave/Downloads/est'
 SALA = False        # True: montar la sala virtual aunque no exista todavia
+RADAR = False       # True: montar el radar de la camara (radar_camara.py) aunque no este
 
 FASES_ORDEN = ['fase3_semilla.py', 'fase4_desborde.py', 'fase5_especies.py',
                'fase6_ciclo.py', 'fase7_erosion.py', 'fase8_conchas.py',
@@ -145,6 +148,8 @@ def _recargar():
     plan += FASES_ORDEN + _fases_nuevas()
     if SALA or op('/project1/SALA') is not None or _hay_sala():
         plan.append('sala_virtual.py')
+    if RADAR or op('/project1/FASE1/radar_plano') is not None:
+        plan.append('radar_camara.py')     # al final: la fase 10 rehace modo y lo desenchufaba
 
     resumen = []
     faltan = []
