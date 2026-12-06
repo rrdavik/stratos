@@ -350,7 +350,14 @@ class Giro(object):
         f = self.firma()
         if self.base.par.Barsperturn.eval() != self.bpt0:
             self.fallos.append('Barsperturn %s' % self.base.par.Barsperturn.eval())
-        if self.m._CACHE.get('foco_dir') not in (None, self.m.CAM_DIR):
+        # motor v163: la camara persigue al monstruo del mal (Siguemal) mientras esta en escena
+        # y unos segundos despues, mientras vuelve a su sitio
+        sigue = getattr(self.m, 'celdas_monstruo_mal', None)
+        if sigue is not None and sigue() and self.m._p('Siguemal', True):
+            self.mal = 600
+        else:
+            self.mal = getattr(self, 'mal', 0) - 1
+        if self.m._CACHE.get('foco_dir') not in (None, self.m.CAM_DIR) and self.mal <= 0:
             self.fallos.append('camara movida')
         if id(W) != self.W0:
             self.fallos.append('otro mundo (W cambiado por otro)')
