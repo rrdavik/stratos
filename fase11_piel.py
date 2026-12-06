@@ -197,7 +197,7 @@ OCEANO, ISLAS, VOLCANES Y DETALLE (v14, motor v97)
              tambien desde el globo (antes, tarjetas de racimo), presupuesto de
              3 millones de hojas, hasta 10 arboles por celda de bosque, frondas
              pinnadas, troncos de 8 lados, malla del terreno de 512 x 1024 con
-             relieve fino en el shader y antialiasing 16x. Resolucion: el
+             relieve fino en el shader y el antialiasing del menu Antialias (4x; comun v109: antes 16x). Resolucion: el
              tamano del render (720p; mas, con licencia comercial o pro).
              Si la maquina no puede, apagar Detalle.
 

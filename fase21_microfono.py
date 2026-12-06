@@ -66,7 +66,7 @@ COMO USARLO
 CARPETA = 'C:/Users/DareDave/Downloads/est'
 exec(open(CARPETA + '/estratos_comun.py', encoding='utf-8').read())
 
-VERSION = 'fase21 v4  (sin la simulacion: Fuentemic microfono o chop; para probar, la sala virtual)'
+VERSION = 'fase21 v5  (motor v157: mic_in parado con Fuentemic = chop; v4: sin la simulacion: Fuentemic microfono o chop; para probar, la sala virtual)'
 banner(VERSION)
 
 base = require_base(21)
@@ -447,6 +447,15 @@ def _prueba(t, m):
     filas = [log[r, log.numCols - 1].val for r in range(log.numRows)] if log is not None else []
     t.check('midi_log: una fila MICRO por onset', any(f.startswith('MICRO onset flujo') for f in filas))
     t.check('leyenda MICRO', 'MICRO' in m.legend() and 'onsets 1' in m.legend())
+    # motor v157: con Fuentemic = chop, mic_in (que mic_flujo cocinaba de entrada) parado
+    mi = base.op('mic_in')
+    parado = not bool(mi.par.active.eval()) if mi is not None else None
+    base.par.Fuentemic = 'microfono'
+    m.mic_tick(W, m.cfg(), reloj[0])
+    encendido = bool(mi.par.active.eval()) if mi is not None else None
+    base.par.Fuentemic = 'chop'
+    t.check('motor v157: con Fuentemic = chop, mic_in inactivo (no se cocina por mic_flujo); con microfono, activo',
+            parado is True and encendido is True, 'chop: activo %s; microfono: activo %s' % (not parado, encendido))
     # v4: sin la simulacion
     t.check('sin simulacion: ni mic_sim ni mic_fuente; Simonset, Simruido y Simdrone fuera; '
             'Fuentemic microfono o chop',
