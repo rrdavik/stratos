@@ -48,7 +48,7 @@ COMO USARLO
 CARPETA = 'C:/Users/DareDave/Downloads/est'
 exec(open(CARPETA + '/estratos_comun.py', encoding='utf-8').read())
 
-VERSION = 'fase45 v4  (Cebo y zanja trampa no espera: una concha mas y hasta el agua; v3: acaba la demo que hubiera en marcha al recargar; v2, M4: lo que FASE1 oye del microfono de la sala se prueba aqui; la sala, en Sala.toe)'
+VERSION = 'fase45 v5  (El grito no espera conchas; v4: Cebo y zanja trampa no espera: una concha mas y hasta el agua; v3: acaba la demo que hubiera en marcha al recargar; v2, M4: lo que FASE1 oye del microfono de la sala se prueba aqui; la sala, en Sala.toe)'
 banner(VERSION)
 
 base = require_base(45)
@@ -670,6 +670,10 @@ def _prueba_espera(t, m, dm):
             and all(len(x) == a + m.CEBO_CONCHAS for x, a in zip(Wc['cols'], antes5)) and Wc['occ'] == occ5,
             'falta %s, enterradas %s, conchas %s -> %s' % (falta5, n5, sorted(set(antes5))[:4],
                                                           sorted(set(len(x) for x in Wc['cols']))[:4]))
+    r10 = m.demo_refs(W, c1, 10, lib) or {}
+    falta10 = dm.falta_caso('genozilla', 10, F, c1, W, r10)
+    t.check('El grito (GENoZilla, caso 10) no espera conchas: cava 2 y, si no las hay, encuentra el agua',
+            falta10 is None, 'falta %s' % falta10)
     g = dict(dm._GZ)
     try:
         dm._GZ.update(activo=True, cap=1, demo='huella', t_titulo=100.0, t0=100.0 + dm.TITULO, cabecera=None,

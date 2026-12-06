@@ -334,6 +334,13 @@
 #                 Ahora quien devora una celda que aun puede comer la acaba (no_soltar):
 #                 Trumpzilla, NefanyaMuto y Godzilla. El recalculo sigue (el cerco, la
 #                 sombra de la cara oculta y la tregua mandan como antes).
+#                 Motor v162: LA EXCAVACION Y SU AGUA, IGUAL PARA LA EROSION Y LAS FILAS. Una
+#                 excavacion (un corte de la erosion, una escision de una fila o una zanja del
+#                 juego) topa con el agua si linda con agua (la del terreno, la de una zanja, un
+#                 rio, un lago o el mar abierto) o si se queda sin sustratos (llega al nucleo).
+#                 El agua sube poco a poco hasta cubrirla entera (el borde: la vecina mas baja
+#                 por encima) y pasa a las excavaciones vecinas mas bajas. Si se construye
+#                 encima, se seca. Con o sin Oceano (inundar, inundar_zanjas).
 #                 Motor v161 (sala_comun v4): CEBO Y ZANJA TRAMPA EMPIEZA YA. Al empezar el
 #                 capitulo, el guion entierra una concha completa mas (_demo_enterrar, sumada a
 #                 las que haya). Una fila cava como mucho ZANJA_MAX (3) conchas; si hay menos de
@@ -520,7 +527,7 @@
 # guardar el .toe y a recargar el motor.
 # =============================================================================
 
-MOTOR_VERSION = 'motor v161'
+MOTOR_VERSION = 'motor v162'
 
 import math
 import time as _time
@@ -2596,30 +2603,128 @@ def _cuencas(S):
     return v
 
 
+def excavaciones(W, cfg):
+    """Motor v162: las celdas excavadas del mundo, por la erosion (un corte: W['quitadas']) o
+    por una fila (una escision: esc_celdas), sin las zanjas del juego (llevan su agua de
+    juego, inundar_zanjas)."""
+    quit_ = W.get('quitadas') or ()
+    zj = (W.get('juego') or {}).get('zanjas') or {}
+    out = set(c for c, q in enumerate(quit_) if q > 0)
+    out.update(int(c) for c in (W.get('esc_celdas') or {}))
+    return out - set(zj)
+
+
+def bordes_excavacion(S, exv):
+    """{celda: borde} de las excavaciones: cada grupo de excavaciones vecinas es un hueco,
+    y su borde es el suelo mas bajo de las celdas que lo rodean (hasta ahi lo cubre el
+    agua). Una celda del grupo que no queda por debajo de su borde no es hueco (no sale)."""
+    out = {}
+    for grupo in grupos_excavacion(exv):
+        fuera = [S[j] for x in grupo for j in NEIGH[x] if j not in grupo]
+        if not fuera:
+            continue
+        b = min(fuera)
+        for x in grupo:
+            if S[x] < b - 1e-4:
+                out[x] = b
+    return out
+
+
+def grupos_excavacion(exv):
+    """[set] de excavaciones vecinas."""
+    out, vistas = [], set()
+    for c0 in sorted(exv):
+        if c0 in vistas:
+            continue
+        grupo, frente = set([c0]), [c0]
+        while frente:
+            x = frente.pop()
+            for j in NEIGH[x]:
+                if j in exv and j not in grupo:
+                    grupo.add(j)
+                    frente.append(j)
+        vistas |= grupo
+        out.append(grupo)
+    return out
+
+
+def toca_agua(W, cfg, c, dulce=None, mar=(), zanjas=True):
+    """Motor v162: la celda c linda con agua: el agua del terreno (W['agua']), el de una
+    zanja del juego (zanjas=False: no; entre zanjas, el desborde de inundar_zanjas), un rio
+    o un lago, o el mar abierto (con Oceano)."""
+    agua = W.get('agua') or {}
+    jag = ((W.get('juego') or {}).get('agua') or {}) if zanjas else {}
+    dulce = celdas_agua_dulce(W, cfg) if dulce is None else dulce
+    return any(agua.get(j, 0.0) > 0.0 or jag.get(j, 0) > 0 or j in dulce or j in mar for j in NEIGH[c])
+
+
 def inundar(W, cfg, dt):
     """Un paso del agua que se desborda. W['agua']: {celda: nivel del agua (radio)} de las
-    hondonadas con agua. Devuelve cuantas hay."""
+    hondonadas con agua. Devuelve cuantas hay.
+    Motor v162, la excavacion y su agua, igual para la erosion y para las filas: una
+    excavacion (excavaciones; las vecinas, un mismo hueco) que linda con agua (toca_agua)
+    o que se ha quedado sin sustratos (su columna, vacia: llega al nucleo) topa con el
+    agua; el agua sube poco a poco (Inundacion) hasta cubrirla entera (bordes_excavacion). Si se construye encima, esa celda se seca (W['agua_exc']: las celdas
+    con agua de excavacion). Con o sin Oceano."""
     agua = W.setdefault('agua', {})
+    exc = W.setdefault('agua_exc', {})
     ritmo = float(cfg.get('inundacion', 0.0))
-    if cfg['nivel'] < 11 or not cfg.get('oceano') or ritmo <= 0.0:     # motor v120: en todos los temas
+    if cfg['nivel'] < 11 or ritmo <= 0.0:
         if agua:
             agua.clear()
+        exc.clear()
         _TERRENO['agua'] = {}
+        _TERRENO['mar'] = frozenset()
         return 0
+    oceano = bool(cfg.get('oceano'))
     S = tuple(round(suelo(W, cfg, c), 4) for c in range(N))
-    T, abierto = _cuencas(S)
     gmin = min(S)
+    if oceano:
+        T, abierto = _cuencas(S)
+    else:
+        T, abierto = None, set()
+    exv = excavaciones(W, cfg)          # motor v162
+    _TERRENO['mar'] = frozenset(abierto)
     for c in list(agua):                    # ya no es hondonada (o volvio al mar abierto): se seca
-        if c in abierto or T[c] <= S[c] + 1e-6:
+        if c in exc:
+            continue
+        if not oceano or c in abierto or c in exv or T[c] <= S[c] + 1e-6:
             del agua[c]
-    for c in range(N):                      # el mar que queda encerrado
-        if c not in abierto and c not in agua and S[c] <= gmin + 1e-4 and T[c] > S[c] + 1e-6:
-            agua[c] = S[c]
+    if oceano:
+        for c in range(N):                  # el mar que queda encerrado
+            if c not in abierto and c not in agua and c not in exv and S[c] <= gmin + 1e-4 \
+                    and T[c] > S[c] + 1e-6:
+                agua[c] = S[c]
+    # motor v162: las excavaciones. Cada grupo de excavaciones vecinas es un hueco: si
+    # alguna de sus celdas linda con agua o se ha quedado sin sustratos, el agua entra
+    # en todo el hueco y sube hasta su borde. Lo construido encima no se moja.
+    mar = set(abierto) - exv            # una excavacion por debajo del mar no es el mar abierto
+    hay = n_shells(W) > 0
+    borde = bordes_excavacion(S, exv)
+    dulce = celdas_agua_dulce(W, cfg) if exv else set()
+    for c in list(exc):                 # construida encima, tapada o ya no es un hueco: se seca
+        if c not in borde or W['occ'][c] > 0:
+            exc.pop(c, None)
+            agua.pop(c, None)
+    for g in grupos_excavacion(exv):
+        huecos = [x for x in g if x in borde and W['occ'][x] <= 0]
+        if not huecos:
+            continue
+        if not any(x in exc for x in g) and not any(
+                (hay and not W['cols'][x]) or toca_agua(W, cfg, x, dulce, mar) for x in g):
+            continue
+        for x in huecos:
+            if x not in exc:
+                exc[x] = 1
+                agua[x] = S[x]
     for c in agua:                          # sube, hasta el borde
-        agua[c] = min(T[c], max(agua[c], S[c]) + ritmo * dt)
-    for c, L in list(agua.items()):         # y se desborda en la hondonada de al lado
+        tope = borde[c] if c in exc else T[c]
+        agua[c] = min(tope, max(agua[c], S[c]) + ritmo * dt)
+    for c, L in list(agua.items()):         # y se desborda en la hondonada (o la excavacion) de al lado
         for j in NEIGH[c]:
-            if j not in abierto and j not in agua and S[j] < L - 1e-3 and T[j] > S[j] + 1e-6:
+            if j in agua or S[j] >= L - 1e-3 or j in exv:
+                continue
+            if oceano and j not in abierto and T[j] > S[j] + 1e-6:
                 agua[j] = S[j]
     _TERRENO['agua'] = dict((c, round(L - gmin, 2)) for c, L in agua.items() if L - gmin > 0.004)
     return len(agua)
@@ -19781,10 +19886,17 @@ def inundar_zanjas(W, cfg, now):
     om = max(1, int(cfg['ocupacion_max']))
     dulce = celdas_agua_dulce(W, cfg)
     nuc = J.get('nucleo') or {}
+    hay = n_shells(W) > 0
+    mar = _TERRENO.get('mar') or ()
     for c, prof in list(J['zanjas'].items()):
         cap = max(1, prof) * om
         # motor v161: o la zanja quiso cavar mas conchas de las que habia (llego al nucleo)
-        if prof >= int(cfg['profundidad_agua']) or c in nuc or toca_rio_o_lago(W, cfg, c, dulce):
+        if W['occ'][c] > 0:             # motor v162: construida encima: se seca
+            J['agua'].pop(c, None)
+            continue
+        # motor v162: como cualquier excavacion: sin sustratos debajo o lindando con agua
+        if prof >= int(cfg['profundidad_agua']) or c in nuc or (hay and not W['cols'][c]) \
+                or toca_agua(W, cfg, c, dulce, mar, zanjas=False):
             J['agua'][c] = min(cap, J['agua'].get(c, 0) + int(cfg['ritmo_agua']))
         for v in NEIGH[c]:
             if v in J['zanjas'] and J['agua'].get(c, 0) > J['agua'].get(v, 0):

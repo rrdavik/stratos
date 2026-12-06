@@ -27,7 +27,7 @@
 #   contrato()          el modulo contrato_sala (la luz por DMX)
 # =============================================================================
 
-COMUN_VERSION = 'sala_comun v5  (Canal: con 3 conchas o mas debajo la zanja de la fila queda seca y vale; v4: Cebo y zanja trampa no espera: entierra una concha y la fila cava hasta el agua; v3: el rider: tres focos, a los lados de la proyeccion y encima de la entrada; v2: probabilidad: el grupo, en una casilla interior y dentro de la camara; v1, M3: lo comun a la sala y a FASE1)'
+COMUN_VERSION = 'sala_comun v6  (El grito no espera conchas: cava 2 y, si no las hay, encuentra el agua; v5: Canal: con 3 conchas o mas debajo la zanja de la fila queda seca y vale; v4: Cebo y zanja trampa no espera: entierra una concha y la fila cava hasta el agua; v3: el rider: tres focos, a los lados de la proyeccion y encima de la entrada; v2: probabilidad: el grupo, en una casilla interior y dentro de la camara; v1, M3: lo comun a la sala y a FASE1)'
 
 import math
 
@@ -1710,9 +1710,9 @@ def falta_caso(demo, k, F, c1, W, refs):
         pide.append((5 * pp, r.get('fila_celdas') or [], 'la fila'))
     elif demo == 'genozilla':
         # v4 (motor v161): las filas no esperan conchas (casos 5, 6 y 11): cavan como mucho 3 y,
-        # si hay menos, llegan al agua
-        if k == 10:
-            pide.append((max(1, int(c1.get('prof_grito', 2))), [r.get('monstruo')], 'el grito'))
+        # si hay menos, llegan al agua. v6: el grito (caso 10) tampoco: cava 2 (Profgrito) y,
+        # si no las hay, encuentra el agua
+        pass
     for n, celdas, quien in pide:
         celdas = [x for x in celdas if x is not None]
         if not celdas:
@@ -2326,8 +2326,10 @@ def comprobar_capitulo(F, k, reg, now):
         zj = J.get('zanjas') or {}
         b = W.get('bloqueadas') or {}
         pozo = g.get('celda') is not None and (g['celda'] in zj or g['celda'] in b)
-        return (A.get('gritos', 0) >= 1 and pozo and reg.get('caidas', 0) >= 1,
-                'gritos %d, pozo en %s, caidas %d' % (A.get('gritos', 0), g.get('celda'), reg.get('caidas', 0)))
+        # v6: cae en el pozo o, si el grito llego al agua, se ahoga
+        return (A.get('gritos', 0) >= 1 and pozo and (reg.get('caidas', 0) >= 1 or bool(reg.get('murio'))),
+                'gritos %d, pozo en %s, caidas %d, ahogado %s' % (A.get('gritos', 0), g.get('celda'),
+                                                                  reg.get('caidas', 0), bool(reg.get('murio'))))
     if k == 11:
         A = J.get('armas') or {}
         s = W.get('sala') or {}
