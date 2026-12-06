@@ -340,6 +340,8 @@ class Giro(object):
         self.bpt0, self.W0 = base.par.Barsperturn.eval(), id(W)
         self.prev = self.firma()
         self.fallos = []
+        # motor v163: si la camara aun vuelve de perseguir al monstruo del mal, unos segundos
+        self.mal = 600 if m._CACHE.get('foco_dir') not in (None, m.CAM_DIR) else 0
 
     def firma(self):
         W = self.m.world()
