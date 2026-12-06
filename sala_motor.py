@@ -13,7 +13,7 @@
 #   EQUIPOS     la tabla 'equipos' (nombre, tipo, posicion, a donde apunta,
 #               tamano): la esfera de LEDs en una esquina del fondo, cuatro
 #               altavoces colgados, el subwoofer bajo la esfera, el microfono
-#               en lo alto, la camara cenital, cuatro focos de bano y un
+#               en lo alto, la camara cenital, tres focos de bano (el rider) y un
 #               estroboscopio. Un foco mas es una fila mas.
 #   PERSONAS    Personas visitantes que entran por la puerta, pasean entre
 #               puntos de la sala, se paran y se van, sin azar: un hash de la

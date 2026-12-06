@@ -1,6 +1,6 @@
 # Estratos · La sala virtual en su propio proyecto (Sala.toe)
 
-*Pasos M4 y M5 del requerimiento «La sala virtual en su propio proyecto de TouchDesigner». sala_virtual v51 (sala v34), fase 44 v4, fase 45 v3, fase 43 v12, motor v157.*
+*Pasos M4 y M5 del requerimiento «La sala virtual en su propio proyecto de TouchDesigner». sala_virtual v52 (sala v34, sala_comun v3), fase 44 v4, fase 45 v3, fase 43 v12, motor v157.*
 
 ## En una frase
 
@@ -51,6 +51,14 @@ Los dos cargan los scripts de la misma carpeta (`C:/Users/DareDave/Downloads/est
 | K órdenes | sala → FASE1 | OSC | `demo`, `caso`, `siguiente`, `salir` y la geometría de la sala (cada 2 s) |
 
 Con la sala cerrada, en 2 s FASE1 vuelve a su `Fuente` y a su micrófono; al abrirla, se enlaza sola y vuelve a tomar lo de la sala.
+
+## El equipo de la sala: el rider técnico
+
+Desde sala_virtual v52 (sala_comun v3) la sala lleva el equipo del último rider técnico: **tres focos y el estrobo**. `foco1` y `foco2`, en la pared del fondo, uno a cada lado de la proyección y hacia el público; `foco3`, encima de la entrada, hacia el suelo (no a la proyección). El estrobo sigue en el suelo junto a la esquina de la esfera. `dmx_patch` de fábrica: bano1-3 a foco1-3 (canales 1-12) y el 17 al estrobo; los canales 13-16 (bano4) de la fase 23 no van a ningún aparato.
+
+Una sala de antes se pone al rider **una sola vez** al relanzar `sala_virtual.py`: rehace la tabla `equipos` con sus medidas y, si su `dmx_patch` era la de fábrica de antes, también esa. Lo que edites después se conserva (`Recolocar` la vuelve a rehacer).
+
+Con la proyección, la esfera no está; el foco de la izquierda pasa por su esquina, así que «ningún foco apunta a la esfera» solo se comprueba con `Soporte` = esfera.
 
 ## Rendimiento: la sala no le quita la GPU a Estratos
 

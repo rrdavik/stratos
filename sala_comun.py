@@ -27,7 +27,7 @@
 #   contrato()          el modulo contrato_sala (la luz por DMX)
 # =============================================================================
 
-COMUN_VERSION = 'sala_comun v2  (probabilidad: el grupo, en una casilla interior y dentro de la camara; v1, M3: lo comun a la sala y a FASE1)'
+COMUN_VERSION = 'sala_comun v3  (el rider: tres focos, a los lados de la proyeccion y encima de la entrada; v2: probabilidad: el grupo, en una casilla interior y dentro de la camara; v1, M3: lo comun a la sala y a FASE1)'
 
 import math
 
@@ -91,14 +91,18 @@ def equipos_defecto(ancho=8.0, fondo=6.0, alto=4.0):
     la esfera (1 m, sobre una peana de 0,8 m) en la esquina del fondo a la
     izquierda, a ESFERA_MARGEN (1 m) de cada pared (v4), con el sub dentro de la peana, cuatro altavoces colgados en las
     esquinas a 3 m, el microfono en lo alto hacia el centro y lejos de la
-    esfera y del estrobo, la camara cenital a 3,5 m en el centro, cuatro focos
-    de bano colgados que apuntan al suelo y al publico (dos acompanan a la
-    esfera, sin apuntarle) y el estroboscopio en el suelo junto a la esfera."""
+    esfera y del estrobo, la camara cenital a 3,5 m en el centro, tres focos
+    de bano colgados (v3, el rider tecnico: uno a cada lado de la proyeccion,
+    hacia el publico, y otro encima de la entrada, al suelo) y el
+    estroboscopio en el suelo junto a la esfera."""
     hx, hz = ancho / 2.0, fondo / 2.0
     colg = min(3.0, alto - 0.6)                 # altavoces y microfono
     techo = alto - 0.4                          # focos
     m = ESFERA_MARGEN + 0.5                     # v4: 1 m entre la esfera (1 m) y cada pared
     ex, ez = -hx + m, -hz + m                   # la esfera
+    lado = max(0.3, hx - 0.4)                   # v3: los focos de los lados, junto a las paredes
+    al_publico = min(hz - 0.5, -hz + 3.5)       # a donde miran: el publico delante de la proyeccion
+    al_fondo = max(-hz + 0.5, hz - 2.5)         # el de la entrada, al suelo (no a la proyeccion)
     filas = [
         ['esfera', 'esfera', ex, 1.3, ez, ex, 1.3, ez + 1.0, 1.0, 'LEDs, 1 m; peana de 0,8 m'],
         ['sub', 'sub', ex, 0.25, ez, 0.0, 0.25, 0.0, 0.6, 'dentro de la peana de la esfera'],
@@ -108,12 +112,12 @@ def equipos_defecto(ancho=8.0, fondo=6.0, alto=4.0):
         ['altavoz4', 'altavoz', hx - 0.4, colg, hz - 0.4, 0.0, 1.6, 0.0, 0.5, 'colgado, entrada derecha'],
         ['micro', 'micro', 1.0, colg, 1.0, 1.0, 0.0, 1.0, 0.18, 'en lo alto, lejos de la esfera y del estrobo'],
         ['camara', 'camara', 0.0, min(3.5, alto - 0.2), 0.0, 0.0, 0.0, 0.0, 0.28, 'cenital (Femto Bolt)'],
-        ['foco1', 'foco', ex - 0.6, techo, ez + 1.6, ex + 0.6, 0.0, ez + 3.6, 50.0,
-         'bano, junto a la esfera (no le apunta)'],
-        ['foco2', 'foco', ex + 1.6, techo, ez - 0.6, ex + 3.6, 0.0, ez + 0.6, 50.0,
-         'bano, junto a la esfera (no le apunta)'],
-        ['foco3', 'foco', hx - 2.0, techo, -hz + 1.5, hx - 2.0, 0.0, -hz + 2.5, 50.0, 'bano, al suelo'],
-        ['foco4', 'foco', 0.0, techo, hz - 1.5, 0.0, 0.0, hz - 2.5, 50.0, 'bano, al publico'],
+        # v3 (el rider tecnico): tres focos, uno a cada lado de la proyeccion y otro encima de la entrada
+        ['foco1', 'foco', -lado, techo, -hz + 0.6, -1.0, 0.0, al_publico, 50.0,
+         'bano, a la izquierda de la proyeccion'],
+        ['foco2', 'foco', lado, techo, -hz + 0.6, 1.0, 0.0, al_publico, 50.0,
+         'bano, a la derecha de la proyeccion'],
+        ['foco3', 'foco', 0.0, techo, hz - 0.3, 0.0, 0.0, al_fondo, 50.0, 'bano, encima de la entrada'],
         ['estrobo', 'estrobo', ex + 1.2, 0.3, ez - 0.4, 0.0, 1.5, 0.0, 100.0, 'en el suelo, junto a la esfera'],
     ]
     return [[f[0], f[1]] + ['%g' % round(float(v), 3) for v in f[2:9]] + [f[9]] for f in filas]

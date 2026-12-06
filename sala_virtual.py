@@ -24,8 +24,9 @@ QUE MONTA
                1 m de cada pared; si no lo esta, se rehace la tabla), sobre su
                peana con el subwoofer dentro; cuatro altavoces colgados en las
                esquinas; el microfono en lo alto, hacia el centro y lejos de la
-               esfera y del estrobo; la camara cenital a 3,5 m; cuatro focos
-               de bano (dos junto a la esfera, sin apuntarle) y el
+               esfera y del estrobo; la camara cenital a 3,5 m; tres focos
+               de bano (v52, el rider: uno a cada lado de la proyeccion y otro
+               encima de la entrada) y el
                estroboscopio en el suelo junto a la esfera. Recolocar la
                rehace con las medidas de ahora.
   PERSONAS     sin azar, segun la Demo (v30: cada demo es una seccion con sus
@@ -334,7 +335,7 @@ import math
 CARPETA = 'C:/Users/DareDave/Downloads/est'
 exec(open(CARPETA + '/estratos_comun.py', encoding='utf-8').read())
 
-VERSION = 'sala_virtual v51  (v51: Sala.toe a Fpssala, sin sombras salvo con Sombras, la miniatura sin focos; v50: la direccion del OSC Out es address en TD; sala v33: M4 y M5, la sala en su propio proyecto, Sala.toe; solo el contrato)'
+VERSION = 'sala_virtual v52  (v52: el rider, tres focos y el estrobo; v51: Sala.toe a Fpssala, sin sombras salvo con Sombras, la miniatura sin focos; v50: la direccion del OSC Out es address en TD; sala v33: M4 y M5, la sala en su propio proyecto, Sala.toe; solo el contrato)'
 banner(VERSION)
 SALA_PATH = '/project1/SALA'
 
@@ -697,9 +698,25 @@ if tabla is None:
     tabla = mk(sala, 'tableDAT', 'equipos', -660, 200)
     sm.recolocar()
     ok('equipos: esfera (esquina del fondo a la izquierda) y sub, 4 altavoces, micro, camara, '
-       '4 focos y estrobo. Editala a mano: un foco mas es una fila mas')
+       '3 focos (a los lados de la proyeccion y encima de la entrada) y estrobo. Editala a mano: un foco mas '
+       'es una fila mas')
+    sala.store('rider_v52', True)
 else:
     ok('equipos: se conserva como esta (%d filas)' % max(0, tabla.numRows - 1))
+# v52: una vez, la sala al rider tecnico (tres focos y el estrobo): la tabla equipos y, si es la de
+# fabrica de antes (bano1-4 -> foco1-4), dmx_patch. Despues, lo que edites se conserva
+if not sala.fetch('rider_v52', False, search=False):
+    sm.recolocar()
+    pt_ = sala.op('dmx_patch')
+    viejo = [[str(4 * k_ + j_ + 1), f_, 'foco%d' % (k_ + 1)] for k_ in range(4)
+             for j_, f_ in enumerate(K.FUNCIONES_DMX[:4])] + [['17', 'estrobo', 'estrobo']]
+    if pt_ is not None and [[pt_[r, c_].val for c_ in range(3)] for r in range(1, pt_.numRows)] == viejo:
+        pt_.clear()
+        for fila in sm.patch_defecto():
+            pt_.appendRow(fila)
+    sala.store('rider_v52', True)
+    ok('equipos: al rider tecnico (tabla rehecha): tres focos, uno a cada lado de la proyeccion y otro encima '
+       'de la entrada, y el estrobo')
 if not sm.esfera_en_esquina():          # v5: la esfera, en una esquina del fondo y a 1 m de cada pared
     sm.recolocar()
     ok('equipos: la esfera no estaba a 1 m de las paredes de su esquina; tabla rehecha (esfera al fondo a '
@@ -1588,7 +1605,7 @@ if patch is None:
     patch = mk(sala, 'tableDAT', 'dmx_patch', -880, 680)
     for fila in sm.patch_defecto():
         patch.appendRow(fila)
-    ok('dmx_patch: la tabla de la fase 23 con los aparatos de la sala (bano1-4 -> foco1-4, el 17 al estrobo). '
+    ok('dmx_patch: la tabla de la fase 23 con los aparatos de la sala (bano1-3 -> foco1-3, el 17 al estrobo). '
        'Si cambias dmx_canales en FASE1, cambia esta igual')
 else:
     ok('dmx_patch: se conserva (%d canales)' % max(0, patch.numRows - 1))
@@ -1761,16 +1778,26 @@ def _prueba(t):
 
     # 1. los equipos
     t.check('equipos: la esfera en una esquina del fondo, el sub debajo, 4 altavoces colgados, el micro '
-            'en lo alto, la camara a 3,5 m, 4 focos y 1 estrobo',
+            'en lo alto, la camara a 3,5 m, 3 focos (v52, el rider) y 1 estrobo',
             esf is not None and esf['z'] < 0.0 and sm.esfera_en_esquina(c, eq)
             and len(por['sub']) == 1 and distancia_xz(por['sub'][0], esf) < 0.3 and por['sub'][0]['y'] < esf['y']
             and len(por['altavoz']) == 4 and all(e['y'] >= 2.5 for e in por['altavoz'])
             and len(por['micro']) == 1 and por['micro'][0]['y'] >= 2.5
             and len(por['camara']) == 1 and abs(por['camara'][0]['y'] - 3.5) < 0.3
-            and len(por['foco']) == 4 and len(por['estrobo']) == 1,
+            and len(por['foco']) == 3 and len(por['estrobo']) == 1,
             '%d filas' % len(eq))
     malos = [e['nombre'] for e in por['foco'] if esf is not None and sm.foco_alcanza(e, esf['pos'], 0.5 * esf['tam'])]
-    t.check('ningun foco de bano apunta a la esfera', not malos, ' '.join(malos))
+    t.check('v52, el rider: un foco a cada lado de la proyeccion (en la pared del fondo, hacia el publico) y otro '
+            'encima de la entrada (al suelo, no a la proyeccion)',
+            [e['nombre'] for e in por['foco']] == ['foco1', 'foco2', 'foco3']
+            and por['foco'][0]['x'] < -0.5 * c['ancho'] + 1.0 and por['foco'][1]['x'] > 0.5 * c['ancho'] - 1.0
+            and all(e['z'] < -hz + 1.0 and e['eje'][2] > 0.0 for e in por['foco'][:2])
+            and abs(por['foco'][2]['x']) < 1e-6 and por['foco'][2]['z'] > hz - 0.5
+            and not sm.foco_alcanza(por['foco'][2], (0.0, 1.5, -hz), 0.0),
+            ' '.join('%s (%.1f, %.1f, %.1f)' % (e['nombre'], e['x'], e['y'], e['z']) for e in por['foco']))
+    t.check('con la esfera de Soporte, ningun foco de bano le apunta (con la proyeccion, la esfera no esta: '
+            'el de la izquierda de la proyeccion pasa por su esquina)',
+            sm.SOPORTES[c['soporte'] % len(sm.SOPORTES)] != 'esfera' or not malos, ' '.join(malos))
     mic = por['micro'][0]['pos']
     t.check('el micro, lejos del estrobo y del sub (mas de 3 m)',
             sm.distancia(mic, por['estrobo'][0]['pos']) > 3.0 and sm.distancia(mic, por['sub'][0]['pos']) > 3.0)
