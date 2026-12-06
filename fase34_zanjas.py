@@ -62,7 +62,7 @@ COMO USARLO
 CARPETA = 'C:/Users/DareDave/Downloads/est'
 exec(open(CARPETA + '/estratos_comun.py', encoding='utf-8').read())
 
-VERSION = 'fase34 v1  (el devorador: zanjas de las filas, caida del monstruo y agua)'
+VERSION = 'fase34 v3  (motor v162: la excavacion y su agua; v2: una fila cava como mucho 3 conchas; v1: el devorador: zanjas de las filas, caida del monstruo y agua)'
 banner(VERSION)
 
 base = require_base(34)
@@ -194,9 +194,9 @@ def _prueba(t, m):
     libres = [x for x in nuevas if x not in bloq]
     ya = [x for x in nuevas if x in bloq]
     t.check('al moverse alguien la zanja queda fijada: sus celdas, bloqueadas; una fila nueva de 5 que la '
-            'cruza solo cava (a 5 conchas) en sus celdas libres',
+            'cruza solo cava (como mucho 3 conchas, motor v161) en sus celdas libres',
             bloq == sorted(celdas) and libres and ya and all(J['zanjas'][x] == 3 and len(W['cols'][x]) == 5 for x in ya)
-            and all(J['zanjas'][x] == 5 for x in libres), 'bloqueadas %s, libres %s' % (bloq, libres))
+            and all(J['zanjas'][x] == m.ZANJA_MAX for x in libres), 'bloqueadas %s, libres %s' % (bloq, libres))
     m.on_pulse('Forzarciclo')
     W = m.world()
     t.check('Forzarciclo: el ciclo siguiente, sin bloqueadas ni zanjas de juego (las tapiza la concha nueva)',
@@ -305,6 +305,33 @@ def _prueba(t, m):
             len(inst.get('agua_juego', [])) == len(sz) and base.op('agua_juego') is not None
             and leg.startswith('  ZANJA    %d celdas   prof 4   agua ' % len(sz)) and 'monstruo dentro' in leg,
             leg.strip())
+
+
+    # 9. motor v162: la excavacion y su agua, igual para la erosion y para las filas
+    W, c = S.nuevo(8, juego=False)
+    c = dict(c, inundacion=0.5)
+    sx = m.n_shells(W)
+    x = celdas[0]
+    m.cut(W, c, x, sx + 1, 1, S.now)                # un corte de la erosion hasta el nucleo
+    for _ in range(80):
+        m.inundar(W, c, 0.25)
+    S_ = tuple(round(m.suelo(W, c, i), 4) for i in range(m.N))
+    bo = m.bordes_excavacion(S_, m.excavaciones(W, c))
+    llena = bool(bo) and all(abs(W['agua'].get(i, -1.0) - b) < 1e-6 for i, b in bo.items())
+    r = next(i for i in bo if i != x)
+    W['occ'][r] = 2                                 # se construye encima de una
+    m.inundar(W, c, 0.25)
+    seca = r not in W['agua'] and x in W['agua']
+    W2, c2 = S.nuevo(8, juego=False)
+    c2 = dict(c2, inundacion=0.5)
+    m.cut(W2, c2, x, 1, 0, S.now)                   # un corte de una concha, lejos del agua
+    for _ in range(40):
+        m.inundar(W2, c2, 0.25)
+    t.check('motor v162: un corte que llega al nucleo se inunda poco a poco hasta cubrirse (el borde del '
+            'hueco); lo construido encima se seca; un corte poco hondo lejos del agua sigue seco',
+            sx > 0 and llena and seca and x not in W2['agua'],
+            '%d conchas, %d celdas de hueco, llena %s, seca %s, corte de 1: %s' % (
+                sx, len(bo), llena, seca, W2['agua'].get(x)))
 
 
 run_test(base, prueba)

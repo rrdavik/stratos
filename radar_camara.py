@@ -27,14 +27,16 @@ QUE ENSENA (abajo a la izquierda)
                distancia, azul lejos (bandas cada 0,5 m); rayado granate,
                sin dato. Si aqui no hay nada, el problema es el aparato.
   EL TEXTO     encima, una linea por paso de la cadena, OK o !!:
-                 Fuente     simulada = no mira la camara (y si la pone asi
-                            la sala virtual con Alimentar, lo dice)
+                 Fuente     simulada = no mira la camara (y dice quien la
+                            pone asi: la sala virtual por el enlace, con
+                            Publicosala, o la demo de FASE1)
                  aparato    kinect1 512 x 424, o su error
                  suelo vacio  el fondo (Capturarfondo): sin el, todo a 0
                  alturas    la mas alta y cuanto suelo tiene cuerpo
                  vision     lo que ve a Alturacamara frente al suelo cubierto
                  personas   cada una: donde esta, casilla y celda del globo
-                 micro      Fuentemic, el microfono y sus onsets
+                 micro      Fuentemic, el microfono y sus onsets (y si
+                            oye a la sala virtual, con Oirsala)
 
 PARAMETROS (pagina Fase22)
 --------------------------
@@ -52,8 +54,9 @@ OPERADORES (en /project1/FASE1)
 
 PARA LA KINECT V2 (lo que mirar, en orden)
 ------------------------------------------
-  1. Fuente = Camara y Sensor = Kinect v2 (pagina Fase22). Si la sala virtual
-     esta activa con Alimentar, vuelve a poner Fuente = simulada: apagala.
+  1. Fuente = Camara y Sensor = Kinect v2 (pagina Fase22). Si Sala.toe esta
+     abierta, la sala virtual vuelve a poner Fuente = simulada (y Fuentemic =
+     chop): cierrala o apaga Publicosala y Oirsala (pagina Salavirtual).
   2. La imagen de la derecha: si esta rayada entera, la Kinect no da
      profundidad (SDK 2.0, USB 3, Kinect Studio).
   3. La Kinect en el techo mirando al suelo. Con la sala vacia, Capturarfondo.
@@ -353,6 +356,18 @@ def _prueba(t, m, tb):
         t.check('Fuente = camara sin aparato: "!! aparato", "!! alturas: sin imagen" y la cruz roja en la planta',
                 'OK Fuente = camara' in txt and '!! aparato' in txt and '!! alturas: sin imagen' in txt and cruz,
                 txt[:400])
+
+    # con la sala separada (fase 44): si el enlace toma el publico, el radar dice que es ella
+    e = base.op('enlace_sala')
+    if e is not None:
+        E = e.module
+        E.tomar_publico()
+        try:
+            txt = m.radar_texto()
+        finally:
+            E.soltar_publico('prueba del radar')
+        t.check('la sala virtual toma la Fuente por el enlace: el radar dice que apagues Publicosala',
+                '!! Fuente = simulada' in txt and 'Publicosala' in txt, txt[:300])
 
     # Radarcamara apagado: sin texto y radar_si en la entrada 0 (con_rotulo)
     base.par.Radarcamara = False

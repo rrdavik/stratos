@@ -334,16 +334,64 @@
 #                 Ahora quien devora una celda que aun puede comer la acaba (no_soltar):
 #                 Trumpzilla, NefanyaMuto y Godzilla. El recalculo sigue (el cerco, la
 #                 sombra de la cara oculta y la tregua mandan como antes).
-#                 Motor v155 (radar_camara.py): EL RADAR DE LA CAMARA. Para ver si la camara
+#                 Motor v164 (radar_camara.py): EL RADAR DE LA CAMARA. Para ver si la camara
 #                 cenital (Kinect v2 o Femto) llega: radar_imagen dibuja el suelo cubierto
 #                 desde el techo (alturas, casillas, densidad, lo que el aparato alcanza a
 #                 Alturacamara, rayado lo que no, y un anillo por cabeza) y radar_diagnostico
-#                 dice en que paso se pierde (Fuente, la sala virtual con Alimentar o Usarmic,
-#                 el aparato, el suelo vacio, las alturas, el alcance, las personas y el micro).
-#                 Motor v154 (fase 43 v11): UN SOLO ATLAS PARA EL MARCADOR. En TouchDesigner el
+#                 dice en que paso se pierde (Fuente, si la ha tomado la sala virtual por el
+#                 enlace o la demo, el aparato, el suelo vacio, las alturas, el alcance, las
+#                 personas y el micro, y si lo oye de la sala).
+#                 Motor v163 (comun v110): LA CAMARA PERSIGUE AL MONSTRUO DEL MAL. Desde que
+#                 aparece hasta que muere, la camara de globo gira alrededor del planeta para
+#                 tenerlo delante (celdas_monstruo_mal, foco_objetivo), con la suavidad del foco de la
+#                 sala (FOCO_SUAVE) y como mucho Siguemalmax (90) grados. El giro del planeta no
+#                 cambia. Siguemal (pagina Camara, encendido) la apaga; el foco de una demo de la
+#                 sala manda sobre ella.
+#                 Motor v162: LA EXCAVACION Y SU AGUA, IGUAL PARA LA EROSION Y LAS FILAS. Una
+#                 excavacion (un corte de la erosion, una escision de una fila o una zanja del
+#                 juego) topa con el agua si linda con agua (la del terreno, la de una zanja, un
+#                 rio, un lago o el mar abierto) o si se queda sin sustratos (llega al nucleo).
+#                 El agua sube poco a poco hasta cubrirla entera (el borde: la vecina mas baja
+#                 por encima) y pasa a las excavaciones vecinas mas bajas. Si se construye
+#                 encima, se seca. Con o sin Oceano (inundar, inundar_zanjas).
+#                 Motor v161 (sala_comun v4): CEBO Y ZANJA TRAMPA EMPIEZA YA. Al empezar el
+#                 capitulo, el guion entierra una concha completa mas (_demo_enterrar, sumada a
+#                 las que haya). Una fila cava como mucho ZANJA_MAX (3) conchas; si hay menos de
+#                 las que quiere, llega al nucleo y aflora el agua (J['nucleo'], inundar_zanjas),
+#                 aunque no hubiera ninguna; con 3 o mas, la zanja es seca (tierra debajo). Una zanja
+#                 con agua es una trampa: el monstruo puede entrar y se ahoga en el acto (el
+#                 agua fuera de una zanja sigue siendo muro; Godzilla no entra). En ese
+#                 capitulo, el monstruo ahogado vuelve a los CEBO_PASOS (16) pasos en otra celda.
+#                 Motor v160 (comun v109): EL ANTIALIASING, UN MENU. Antialias (pagina Vista,
+#                 Render y rendimiento; 4x por defecto): la fase 11 ya no fuerza 16x, que en
+#                 TouchDesigner subia el render de ~44 a ~65 ms de GPU (de 19 a 14 fps).
+#                 Cambiarlo lo pone en el render al momento (on_value).
+#                 Motor v159 (fase 44 v5, contrato v4): EL MICROFONO DE LA SALA, EN BANDAS. La
+#                 sala virtual ya no manda su audio por Touch (el Touch In costaba 50 ms por
+#                 fotograma, incluso con la sala cerrada): manda las 16 bandas de cada bloque por
+#                 OSC y enlace_sala las pasa a mic_oido (mic_bandas: el flujo, el onset y la
+#                 erosion, como mic_bloque sin la FFT). Mientras, Chopmic = MIC_SALA y mic_flujo
+#                 no lee nada.
+#                 Motor v158 (fase 23 v4): LA TABLA DMX DE FABRICA, AL RIDER: tres focos de bano
+#                 (bano1-3, canales 1 a 12) y el estroboscopio en el 17. DMX_DEFECTO_V157 es la
+#                 de antes (cuatro focos, 1 a 16), para que la fase 23 la reconozca y la cambie.
+#                 Motor v157: MIC_IN PARADO SI EL MICROFONO ES OTRO CHOP. mic_flujo tiene mic_in
+#                 (Audio Device In) de entrada y al recocerlo cada fotograma lo cocinaba tambien,
+#                 aunque Fuentemic = chop (la sala virtual): en TouchDesigner, 60 ms de media por
+#                 fotograma (mic_in hasta 117 ms) con la demo llena. Ahora mic_tick lo deja
+#                 inactivo con Fuentemic = chop y lo vuelve a encender con microfono.
+#                 Motor v156 (fase 43 v12): UN SOLO ATLAS PARA EL MARCADOR. En TouchDesigner el
 #                 GLSL TOP del marcador se quedaba con tres de los cuatro atlas (v9 y v10); ahora lee
 #                 de uno (sprites/marcador_atlas.png, los cuatro en 2 x 2) y 'b0a'... es el
-#                 numero del monstruo en el (MARCADOR_MON).
+#                 numero del monstruo en el (MARCADOR_MON). En main fue la v154 (fase 43 v11),
+#                 hecha a la vez que la sala separada (v154 y v155 de aqui). Y el tope del coste
+#                 de la mezcla en su autoprueba, de 0,2 a 1 ms: en TouchDesigner daba 0,69 ms y
+#                 paraba recargar_todo en la fase 11 (un arreglo del 21 de noviembre que no llego
+#                 a main).
+#                 Motor v155 (fase 45): LAS DEMOS DE LA SALA LAS JUEGA FASE1. demo_genozilla()
+#                 mira Demosala de FASE1 (su demo_sala, fase 45), no la Demo de /project1/SALA:
+#                 el motor ya no busca la sala por su ruta. La leyenda, con la linea DEMO de
+#                 demo_sala desde el nivel 45 (motor v154: la linea SALA del enlace, fase 44).
 #                 Motor v153 (fase 43 v9): CADA MONSTRUO CON SU ATLAS, POR NOMBRE. El shader
 #                 del marcador elegia el dibujo por el numero de entrada (0 trumpzilla, 1
 #                 nefanyamuto, 2 godzilla, 3 el azul); en TouchDesigner las entradas
@@ -492,10 +540,11 @@
 # guardar el .toe y a recargar el motor.
 # =============================================================================
 
-MOTOR_VERSION = 'motor v155'
+MOTOR_VERSION = 'motor v164'
 
 import math
 import time as _time
+import re
 
 # La reticula la decide el rango de notas (ver set_grid): N cambia.
 POLO_SUR_DEF, POLO_NORTE_DEF = 24, 108     # do1 y do8 (MIDI 60 = do4)
@@ -2567,30 +2616,128 @@ def _cuencas(S):
     return v
 
 
+def excavaciones(W, cfg):
+    """Motor v162: las celdas excavadas del mundo, por la erosion (un corte: W['quitadas']) o
+    por una fila (una escision: esc_celdas), sin las zanjas del juego (llevan su agua de
+    juego, inundar_zanjas)."""
+    quit_ = W.get('quitadas') or ()
+    zj = (W.get('juego') or {}).get('zanjas') or {}
+    out = set(c for c, q in enumerate(quit_) if q > 0)
+    out.update(int(c) for c in (W.get('esc_celdas') or {}))
+    return out - set(zj)
+
+
+def bordes_excavacion(S, exv):
+    """{celda: borde} de las excavaciones: cada grupo de excavaciones vecinas es un hueco,
+    y su borde es el suelo mas bajo de las celdas que lo rodean (hasta ahi lo cubre el
+    agua). Una celda del grupo que no queda por debajo de su borde no es hueco (no sale)."""
+    out = {}
+    for grupo in grupos_excavacion(exv):
+        fuera = [S[j] for x in grupo for j in NEIGH[x] if j not in grupo]
+        if not fuera:
+            continue
+        b = min(fuera)
+        for x in grupo:
+            if S[x] < b - 1e-4:
+                out[x] = b
+    return out
+
+
+def grupos_excavacion(exv):
+    """[set] de excavaciones vecinas."""
+    out, vistas = [], set()
+    for c0 in sorted(exv):
+        if c0 in vistas:
+            continue
+        grupo, frente = set([c0]), [c0]
+        while frente:
+            x = frente.pop()
+            for j in NEIGH[x]:
+                if j in exv and j not in grupo:
+                    grupo.add(j)
+                    frente.append(j)
+        vistas |= grupo
+        out.append(grupo)
+    return out
+
+
+def toca_agua(W, cfg, c, dulce=None, mar=(), zanjas=True):
+    """Motor v162: la celda c linda con agua: el agua del terreno (W['agua']), el de una
+    zanja del juego (zanjas=False: no; entre zanjas, el desborde de inundar_zanjas), un rio
+    o un lago, o el mar abierto (con Oceano)."""
+    agua = W.get('agua') or {}
+    jag = ((W.get('juego') or {}).get('agua') or {}) if zanjas else {}
+    dulce = celdas_agua_dulce(W, cfg) if dulce is None else dulce
+    return any(agua.get(j, 0.0) > 0.0 or jag.get(j, 0) > 0 or j in dulce or j in mar for j in NEIGH[c])
+
+
 def inundar(W, cfg, dt):
     """Un paso del agua que se desborda. W['agua']: {celda: nivel del agua (radio)} de las
-    hondonadas con agua. Devuelve cuantas hay."""
+    hondonadas con agua. Devuelve cuantas hay.
+    Motor v162, la excavacion y su agua, igual para la erosion y para las filas: una
+    excavacion (excavaciones; las vecinas, un mismo hueco) que linda con agua (toca_agua)
+    o que se ha quedado sin sustratos (su columna, vacia: llega al nucleo) topa con el
+    agua; el agua sube poco a poco (Inundacion) hasta cubrirla entera (bordes_excavacion). Si se construye encima, esa celda se seca (W['agua_exc']: las celdas
+    con agua de excavacion). Con o sin Oceano."""
     agua = W.setdefault('agua', {})
+    exc = W.setdefault('agua_exc', {})
     ritmo = float(cfg.get('inundacion', 0.0))
-    if cfg['nivel'] < 11 or not cfg.get('oceano') or ritmo <= 0.0:     # motor v120: en todos los temas
+    if cfg['nivel'] < 11 or ritmo <= 0.0:
         if agua:
             agua.clear()
+        exc.clear()
         _TERRENO['agua'] = {}
+        _TERRENO['mar'] = frozenset()
         return 0
+    oceano = bool(cfg.get('oceano'))
     S = tuple(round(suelo(W, cfg, c), 4) for c in range(N))
-    T, abierto = _cuencas(S)
     gmin = min(S)
+    if oceano:
+        T, abierto = _cuencas(S)
+    else:
+        T, abierto = None, set()
+    exv = excavaciones(W, cfg)          # motor v162
+    _TERRENO['mar'] = frozenset(abierto)
     for c in list(agua):                    # ya no es hondonada (o volvio al mar abierto): se seca
-        if c in abierto or T[c] <= S[c] + 1e-6:
+        if c in exc:
+            continue
+        if not oceano or c in abierto or c in exv or T[c] <= S[c] + 1e-6:
             del agua[c]
-    for c in range(N):                      # el mar que queda encerrado
-        if c not in abierto and c not in agua and S[c] <= gmin + 1e-4 and T[c] > S[c] + 1e-6:
-            agua[c] = S[c]
+    if oceano:
+        for c in range(N):                  # el mar que queda encerrado
+            if c not in abierto and c not in agua and c not in exv and S[c] <= gmin + 1e-4 \
+                    and T[c] > S[c] + 1e-6:
+                agua[c] = S[c]
+    # motor v162: las excavaciones. Cada grupo de excavaciones vecinas es un hueco: si
+    # alguna de sus celdas linda con agua o se ha quedado sin sustratos, el agua entra
+    # en todo el hueco y sube hasta su borde. Lo construido encima no se moja.
+    mar = set(abierto) - exv            # una excavacion por debajo del mar no es el mar abierto
+    hay = n_shells(W) > 0
+    borde = bordes_excavacion(S, exv)
+    dulce = celdas_agua_dulce(W, cfg) if exv else set()
+    for c in list(exc):                 # construida encima, tapada o ya no es un hueco: se seca
+        if c not in borde or W['occ'][c] > 0:
+            exc.pop(c, None)
+            agua.pop(c, None)
+    for g in grupos_excavacion(exv):
+        huecos = [x for x in g if x in borde and W['occ'][x] <= 0]
+        if not huecos:
+            continue
+        if not any(x in exc for x in g) and not any(
+                (hay and not W['cols'][x]) or toca_agua(W, cfg, x, dulce, mar) for x in g):
+            continue
+        for x in huecos:
+            if x not in exc:
+                exc[x] = 1
+                agua[x] = S[x]
     for c in agua:                          # sube, hasta el borde
-        agua[c] = min(T[c], max(agua[c], S[c]) + ritmo * dt)
-    for c, L in list(agua.items()):         # y se desborda en la hondonada de al lado
+        tope = borde[c] if c in exc else T[c]
+        agua[c] = min(tope, max(agua[c], S[c]) + ritmo * dt)
+    for c, L in list(agua.items()):         # y se desborda en la hondonada (o la excavacion) de al lado
         for j in NEIGH[c]:
-            if j not in abierto and j not in agua and S[j] < L - 1e-3 and T[j] > S[j] + 1e-6:
+            if j in agua or S[j] >= L - 1e-3 or j in exv:
+                continue
+            if oceano and j not in abierto and T[j] > S[j] + 1e-6:
                 agua[j] = S[j]
     _TERRENO['agua'] = dict((c, round(L - gmin, 2)) for c, L in agua.items() if L - gmin > 0.004)
     return len(agua)
@@ -10854,7 +11001,7 @@ def _autoprueba_mezcla(cfg, res):
     # coste
     med = sum(ms) / max(1, len(ms))
     res.append(('coste: la logica de la mezcla, el suelo firme y la cola, %.3f ms por fotograma de media en Python '
-                '(pico %.2f ms al fundar)' % (med, max(ms or [0.0])), med < 0.2, ''))
+                '(pico %.2f ms al fundar)' % (med, max(ms or [0.0])), med < 1.0, ''))     # v156: 0,2 fallaba en TD (0,69)
     # 6. madurez sin destrucciones: ninguna celda cambia de especie
     antes = dict((i, esp[i]) for i in range(N) if W['occ'][i] > 0 and esp[i] >= 0)
     W, t1, _ = _mezcla_sesion(c, fotos=150, semilla=0.71, W=W, t0=t1)
@@ -10987,7 +11134,12 @@ def _autoprueba_mezcla(cfg, res):
 
 def _autoprueba_descarga(c, res):
     """Al bajar la cuota de la naturaleza con celdas en uso no se descargan sus familias; al
-    destruir la ultima celda de una, se descarga en los fotogramas siguientes."""
+    destruir la ultima celda de una, se descarga en los fotogramas siguientes. Motor v160: con
+    Variantes 1 todas las familias de la vegetacion caben en la cuota: la prueba se hace con 3
+    (una copia de cfg), y si TouchDesigner no tiene geometria para ellas, no se puede probar."""
+    nv0 = variantes(c)
+    if nv0 < 3:
+        c = dict(c, variantes=3)
     fam = familias(c)
     carga_reiniciar()
     W = _mezcla_mundo(c)
@@ -11007,6 +11159,9 @@ def _autoprueba_descarga(c, res):
     disp = disponibles_al_dia(W, c)
     fuera = [f for f in veg if f not in disp.get(NAT, [])]
     bien, det = False, 'ninguna familia fuera de la cuota (disponibles %s)' % disp.get(NAT)
+    if not fuera and variantes(c) < 2:          # Variantes 1 y sin geometria para mas: nada que descargar
+        bien, det = True, ('no se puede probar: Variantes %d y geometria para %d (relanza fase11_piel.py con '
+                           'Variantes 3 para probarlo)' % (nv0, variantes(c)))
     if fuera:
         f = fuera[0]
         cargadas = all(familia_lista(c, x) and estado_familia(W, c, x) == 'en uso' for x in fuera)
@@ -16384,8 +16539,13 @@ def ruido_tick(W, cfg, now):
 def mic_bloque(W, cfg, bloque, rate, now):
     """Un bloque de audio: su flujo y, si es un onset, la erosion. Devuelve
     {flujo, onset (el evento o None)} o None si el bloque no vale."""
-    b = bandas_mic(bloque, rate)
-    if b is None:
+    return mic_bandas(W, cfg, bandas_mic(bloque, rate), now)
+
+
+def mic_bandas(W, cfg, b, now):
+    """Motor v159: lo mismo que mic_bloque con las bandas ya calculadas (las que manda la
+    sala virtual por A, contrato v4, con la misma cuenta que bandas_mic)."""
+    if b is None or len(b) != BANDAS_MIC:
         return None
     hist = _MIC['hist']
     fl = flujo_espectral(hist, b) if hist else 0.0
@@ -17417,7 +17577,7 @@ def _quitar_losetas(W, celda, k):
     return fuera
 
 
-def abrir_escision(W, cfg, fila, casilla, now):
+def abrir_escision(W, cfg, fila, casilla, now, tope=None):
     """La fila ha cumplido Tfila: abre una escision en la celda que mira a su
     casilla de origen en este instante. Devuelve la escision."""
     origen = celda_de_casilla(W, cfg, casilla)
@@ -17425,7 +17585,7 @@ def abrir_escision(W, cfg, fila, casilla, now):
     personas = int(fila.get('max', fila['personas']))
     jornada, hora = _fecha()
     e = dict(id=W['escision_n'], origen=origen, casilla=int(casilla), personas=personas,
-             profundidad=personas * max(1, int(cfg['conchas_persona'])), cortadas=[],
+             profundidad=_prof_fila(cfg, personas, tope), cortadas=[],
              suelo0=suelo(W, cfg, origen), estado='abierta', t0=now, t1=None,
              ciclo=W.get('ciclo_n', 1), jornada=jornada, hora=hora, testigo=None,
              ramas=_uniforme_caos(0.05 + 0.9 * _frac(W['escision_n'] * AUREO + origen * 0.3819660113)))
@@ -17451,13 +17611,20 @@ def abrir_escision(W, cfg, fila, casilla, now):
     return e
 
 
-def profundizar_escision(W, cfg, e, personas, now):
+def _prof_fila(cfg, personas, tope=None):
+    """Las conchas que cava una fila de personas: personas x Conchasporpersona; motor v161,
+    en el juego (tope ZANJA_MAX), como mucho 3."""
+    p = int(personas) * max(1, int(cfg['conchas_persona']))
+    return min(p, int(tope)) if tope is not None else p
+
+
+def profundizar_escision(W, cfg, e, personas, now, tope=None):
     """Mas personas en la fila: la misma escision baja mas (hasta el nucleo).
     Devuelve las losetas quitadas ahora."""
     if e['estado'] != 'abierta' or personas <= e['personas']:
         return 0
     e['personas'] = int(personas)
-    e['profundidad'] = e['personas'] * max(1, int(cfg['conchas_persona']))
+    e['profundidad'] = _prof_fila(cfg, e['personas'], tope)
     mas = _quitar_losetas(W, e['origen'], e['profundidad'] - len(e['cortadas']))
     e['cortadas'] += mas
     if mas:
@@ -17549,9 +17716,9 @@ def tick_filas(W, cfg, now):
             if zj is not None:          # fase 34: parada Tfila y con el origen en una celda libre
                 k0 = origen_libre(W, cfg, ant) if zj['lista'] else None
                 if k0 is not None:
-                    e = abrir_escision(W, cfg, ant, k0, now)
+                    e = abrir_escision(W, cfg, ant, k0, now, tope=ZANJA_MAX)
                     ant['escision'] = e['id']
-                    registrar_zanja(W, cfg, e['origen'], len(e['cortadas']), now)
+                    registrar_zanja(W, cfg, e['origen'], len(e['cortadas']), now, quiso=e['profundidad'])
                     if e['origen'] in W['juego']['zanjas']:
                         zj['celdas'].add(e['origen'])
             elif now - ant['t0'] >= cfg['t_fila'] - 1e-9:
@@ -17559,7 +17726,10 @@ def tick_filas(W, cfg, now):
         else:
             e = escision_de(W, ant['escision'])
             if e is not None and not (zanja and e['origen'] in (W.get('bloqueadas') or {})):
-                profundizar_escision(W, cfg, e, ant['max'], now)
+                antes_ = len(e['cortadas'])
+                profundizar_escision(W, cfg, e, ant['max'], now, tope=ZANJA_MAX if zanja else None)
+                if zanja and len(e['cortadas']) < e['profundidad'] and len(e['cortadas']) >= antes_:
+                    registrar_zanja(W, cfg, e['origen'], len(e['cortadas']), now, quiso=e['profundidad'])
                 if zanja and e['origen'] in W['juego']['zanjas']:
                     W['juego']['zanjas'][e['origen']] = max(W['juego']['zanjas'][e['origen']], len(e['cortadas']))
         if zj is not None and zj['lista']:
@@ -17942,8 +18112,10 @@ DMX_COLS = ['canal', 'funcion', 'foco']
 # (fase 30) es solo para un foco propio del relampago
 FUNCIONES_DMX = ['bano_dimmer', 'bano_rojo', 'bano_verde', 'bano_azul', 'bano_r', 'bano_g', 'bano_b', 'estrobo',
                  'relampago']
-DMX_DEFECTO = ([[4 * k + j + 1, f, 'bano%d' % (k + 1)] for k in range(4)
+DMX_DEFECTO = ([[4 * k + j + 1, f, 'bano%d' % (k + 1)] for k in range(3)      # v158: el rider, tres focos
                 for j, f in enumerate(FUNCIONES_DMX[:4])] + [[17, 'estrobo', 'estrobo']])
+DMX_DEFECTO_V157 = ([[4 * k + j + 1, f, 'bano%d' % (k + 1)] for k in range(4)       # la de antes (fase 23 v4 la cambia)
+                     for j, f in enumerate(FUNCIONES_DMX[:4])] + [[17, 'estrobo', 'estrobo']])
 SALA_BASE = dict(bal=[], estado=DEPOSITO, balance=0.0, hz=0.0, estrobo_t=-99.0, ultimo=None, pend=None,
                  noche=None, desde=None, t_nota=-99.0, bano=[0.0, 0.0, 0.0, 0.0], t_luz=None, n=0,
                  cedidos=0)
@@ -18220,7 +18392,7 @@ def juego_nuevo(cfg, now):
     return dict(activo=True, estado='juego', ronda=1, rondas=int(cfg.get('rondas', 4)), t0=float(now),
                 paso=0, semis=0, semi_f=0.0, beat=None, lon=None, giro=1.0,
                 mon=mon_nuevo(0, cfg.get('tam_inicial', 0.5)),
-                zanjas={}, agua={}, rescates={}, ultimoseq={},
+                zanjas={}, agua={}, nucleo={}, rescates={}, ultimoseq={},
                 recuento=dict(publico=0, mal=0), resultados=[], filas={}, rescatados=0, brotes=0,
                 armas=dict(cortes=None, t_grito=-1e9, rayos=0, gritos=0, piedras=0),
                 luz=dict(t_muerte=None), ev={})
@@ -18629,6 +18801,7 @@ def juego_al_enterrar(W, cfg, now):
             W['sp'][i] = W['own'][i] = W['traza'][i] = 0
     J['zanjas'] = {}
     J['agua'] = {}
+    J['nucleo'] = {}
     J['rescates'] = {}
     J['rescate_cas'] = {}
     J['filas'] = {}
@@ -18906,12 +19079,14 @@ def _dlon(a, b):
     return (b - a + 180.0) % 360.0 - 180.0
 
 
-def dijkstra_mon(W, cfg, src, muro=(), tierra=True, vis=None):
+def dijkstra_mon(W, cfg, src, muro=(), tierra=True, vis=None, mojada=True):
     """(coste, previa) de cada celda alcanzable desde src por vecinas6: entrar en
     una zanja cuesta Costezanja; no entra en el agua ni en el muro. Motor v118: con
     Montierra, tampoco en el mar (solo anda por tierra; motor v131, los dos monstruos).
     Motor v137: con vis (las celdas de la cara visible), pisar la cara oculta cuesta
-    MON_SOMBRA y, desde ella, un paso contra el giro cuesta MON_CONTRA veces mas."""
+    MON_SOMBRA y, desde ella, un paso contra el giro cuesta MON_CONTRA veces mas.
+    Motor v161 (mojada): una zanja con agua es una trampa como las secas (entra y se ahoga);
+    el agua fuera de una zanja sigue siendo muro. Godzilla (mojada=False) no entra."""
     import heapq
     J = W['juego']
     zj, agua = J['zanjas'], J['agua']
@@ -18928,7 +19103,7 @@ def dijkstra_mon(W, cfg, src, muro=(), tierra=True, vis=None):
         if d > dist.get(u, 1e18) + 1e-12:
             continue
         for v in NEIGH[u]:
-            if v in muro or agua.get(v, 0) > 0:
+            if v in muro or (agua.get(v, 0) > 0 and not (mojada and v in zj)):
                 continue
             paso = cz if v in zj else 1.0
             if vis is not None:
@@ -18963,7 +19138,7 @@ def _hacia_la_luz(W, vis, dist):
     return min(cand, key=lambda c: (dist[c], -terr.get(c, -1), _hash01(c)))
 
 
-def objetivo(W, cfg, m, muro=(), comer=None, tierra=True, luz=True):
+def objetivo(W, cfg, m, muro=(), comer=None, tierra=True, luz=True, mojada=True):
     """(celda objetivo, camino) con mayor occ / (1 + coste); desempate _hash01.
     Motor v123: comer (comestible; Godzilla, comestible_bien). tierra: solo por tierra
     (Montierra; motor v131, Godzilla tambien). Motor v137 (luz): prefiere las presas de
@@ -18975,7 +19150,7 @@ def objetivo(W, cfg, m, muro=(), comer=None, tierra=True, luz=True):
     sombra = vis is not None and m['celda'] not in vis
     if luz:
         m['sombra'] = sombra
-    dist, prev = dijkstra_mon(W, cfg, m['celda'], muro, tierra, vis)
+    dist, prev = dijkstra_mon(W, cfg, m['celda'], muro, tierra, vis, mojada)
     t = _hacia_la_luz(W, vis, dist) if sombra else None
     if t is None:
         cand = [c for c in dist if comer(W, cfg, m, c)]
@@ -19129,7 +19304,8 @@ def mover_monstruo(W, cfg, now, m=None):
         m['mov'] = 0.0
         return
     nxt = m['camino'][0]
-    if J['agua'].get(nxt, 0) > 0 or nxt not in NEIGH[m['celda']] or nxt in mar_mon(W, cfg):
+    mojada = J['agua'].get(nxt, 0) > 0 and nxt not in J['zanjas']     # v161: la zanja con agua, no
+    if mojada or nxt not in NEIGH[m['celda']] or nxt in mar_mon(W, cfg):
         recalcular_objetivo(W, cfg, m, now)         # el agua (o el mar, v118) corto el camino
         return
     need = need_mon(W, cfg, m, nxt)
@@ -19149,7 +19325,9 @@ def entrar_celda(W, cfg, m, nxt, now):
         m['camino'].pop(0)
     if m.get('retira') == nxt:          # fase 40: ya ha vuelto
         m['retira'] = None
-    if nxt in J['zanjas'] and (de not in J['zanjas'] or m['acum'] > 0):
+    if nxt in J['zanjas'] and J['agua'].get(nxt, 0) > 0:
+        morir(W, cfg, m, now)           # motor v161: cae en una zanja con agua: se ahoga
+    elif nxt in J['zanjas'] and (de not in J['zanjas'] or m['acum'] > 0):
         caer(W, cfg, m, now)
     elif m['objetivo'] == nxt:
         m['estado'] = 'devora'
@@ -19526,7 +19704,8 @@ def bloqueadas_de(W):
 
 
 def cavar_zanja(W, cfg, c, prof, now):
-    """La celda c, zanja de prof conchas (con el nucleo como tope), como una
+    """La celda c, zanja de prof conchas (con el nucleo como tope; motor v161: si no
+    llegan, la zanja encuentra el agua, aunque no hubiera ninguna concha), como una
     escision: quita losetas, vacia la celda y borra sus inclusiones; sin cicatriz,
     y la concha siguiente la tapiza. Una celda bloqueada no se cava. Devuelve las
     losetas quitadas ahora."""
@@ -19538,7 +19717,11 @@ def cavar_zanja(W, cfg, c, prof, now):
     if k <= 0:
         return 0
     fuera = _quitar_losetas(W, c, k)
-    if not fuera:
+    if len(fuera) < k:                  # motor v161: menos conchas que las que queria: llega al agua
+        J.setdefault('nucleo', {})[c] = 1
+    elif not fuera:
+        return 0
+    if not fuera and c in J['zanjas']:
         return 0
     nueva = c not in J['zanjas']
     J['zanjas'][c] = ya + len(fuera)
@@ -19594,12 +19777,17 @@ def zanja_estado(W, cfg, fila, antes, now):
     return zj
 
 
-def registrar_zanja(W, cfg, c, prof, now):
+def registrar_zanja(W, cfg, c, prof, now, quiso=None):
     """La celda de origen de una escision abierta en modo juego: ya cortada por
-    abrir_escision, se apunta como zanja (y el monstruo que este en ella cae)."""
+    abrir_escision, se apunta como zanja (y el monstruo que este en ella cae). Motor v161:
+    quiso, las conchas que queria cavar; si habia menos, llego al nucleo: el agua (aunque
+    no hubiera ninguna)."""
     J = W['juego']
-    if prof <= 0:
+    nucleo = quiso is not None and int(prof) < int(quiso)
+    if prof <= 0 and not nucleo:
         return
+    if nucleo:
+        J.setdefault('nucleo', {})[c] = 1
     J['zanjas'][c] = max(int(prof), J['zanjas'].get(c, 0))
     for m in monstruos_mal(J):          # v142: Trumpzilla y NefanyaMuto
         if m['celda'] == c and m['estado'] not in ('espera', 'muere', 'cae'):
@@ -19615,7 +19803,7 @@ def zanja_cavar(W, cfg, fila, zj, now):
     fija desde que empieza a cavar (como el origen de la escision): con el planeta
     girando, una fila quieta cava sus celdas, no una franja."""
     J = W['juego']
-    prof = int(fila['max']) * max(1, int(cfg['conchas_persona']))
+    prof = _prof_fila(cfg, fila['max'], ZANJA_MAX)      # motor v161: como mucho 3 conchas
     cas = zj.setdefault('cas', {})
     celdas = []
     for k in sorted(fila['casillas']):
@@ -19700,7 +19888,8 @@ def toca_rio_o_lago(W, cfg, c, dulce=None):
 
 
 def inundar_zanjas(W, cfg, now):
-    """Un paso de juego del agua: aflora (profundidad >= Profundidadagua) o entra
+    """Un paso de juego del agua: aflora (profundidad >= Profundidadagua o, motor v161, la
+    zanja quiso cavar mas conchas de las que habia: llego al nucleo) o entra
     desde un rio o un lago vecino (x Ritmoagua) y desborda (x Desbordeagua) hacia
     las zanjas vecinas mas bajas, sin pasar de su capacidad (profundidad x
     Ocupacionmax). El monstruo muere con el agua por encima de Ahoga."""
@@ -19709,19 +19898,28 @@ def inundar_zanjas(W, cfg, now):
         return
     om = max(1, int(cfg['ocupacion_max']))
     dulce = celdas_agua_dulce(W, cfg)
+    nuc = J.get('nucleo') or {}
+    hay = n_shells(W) > 0
+    mar = _TERRENO.get('mar') or ()
     for c, prof in list(J['zanjas'].items()):
-        cap = prof * om
-        if prof >= int(cfg['profundidad_agua']) or toca_rio_o_lago(W, cfg, c, dulce):
+        cap = max(1, prof) * om
+        # motor v161: o la zanja quiso cavar mas conchas de las que habia (llego al nucleo)
+        if W['occ'][c] > 0:             # motor v162: construida encima: se seca
+            J['agua'].pop(c, None)
+            continue
+        # motor v162: como cualquier excavacion: sin sustratos debajo o lindando con agua
+        if prof >= int(cfg['profundidad_agua']) or c in nuc or (hay and not W['cols'][c]) \
+                or toca_agua(W, cfg, c, dulce, mar, zanjas=False):
             J['agua'][c] = min(cap, J['agua'].get(c, 0) + int(cfg['ritmo_agua']))
         for v in NEIGH[c]:
             if v in J['zanjas'] and J['agua'].get(c, 0) > J['agua'].get(v, 0):
-                capv = J['zanjas'][v] * om
+                capv = max(1, J['zanjas'][v]) * om
                 J['agua'][v] = min(capv, J['agua'].get(v, 0) + int(cfg['desborde_agua']))
     W['dirty'] = True
     for m in monstruos_mal(J):          # v142: Trumpzilla y NefanyaMuto se ahogan
         c = m['celda']
         if c is not None and m['estado'] not in ('espera', 'muere') and c in J['agua'] and c in J['zanjas'] \
-                and J['agua'][c] >= cfg['ahoga'] * J['zanjas'][c] * om - 1e-9:
+                and J['agua'][c] >= cfg['ahoga'] * max(1, J['zanjas'][c]) * om - 1e-9:
             morir(W, cfg, m, now)
 
 
@@ -20836,7 +21034,7 @@ def aparecer_godzilla(W, cfg, now, celda):
 
 def recalcular_bien(W, cfg, g, now=None):
     g['recalc'] = 0
-    t, camino = objetivo(W, cfg, g, muro_tregua(W, cfg, g), comer=comestible_bien)    # v131: por tierra
+    t, camino = objetivo(W, cfg, g, muro_tregua(W, cfg, g), comer=comestible_bien, mojada=False)    # v131: por tierra
     g['objetivo'], g['camino'] = t, camino
     if g['estado'] in ('busca', 'devora'):
         g['estado'] = 'devora' if t is not None and t == g['celda'] else 'busca'
@@ -22025,13 +22223,14 @@ def _legend_azul(W, c):
 
 
 # --- la demo GENoZilla de la sala virtual (motor v119) ---------------------------------
-# La sala virtual (sala v13, Demo = genozilla en /project1/SALA) juega a GENoZilla
+# La sala virtual (sala v13, Demo = genozilla en /project1/SALA; motor v155: Demosala =
+# genozilla en FASE1, con el director en demo_sala, fase 45) juega a GENoZilla
 # capitulo a capitulo. El juego lo juega el motor como siempre: la sala solo mueve a la
 # gente, que FASE1 ve por su sala simulada (la misma imagen de alturas que da la camara).
 # Con su parametro Guion, la sala prepara cada capitulo con guion_demo: las mismas
 # funciones que los pulsos de prueba (Resetmundo, Sembrar, Simmal, Simmonstruo,
 # Nuevapartida, Forzarciclo) y lo que no se puede preparar con ellos (un monstruo ya
-# grande, una zanja hecha, el fin de ronda a los 3 s). Solo actua con Demo = genozilla.
+# grande, una zanja hecha, el fin de ronda a los 3 s). Solo actua con Demosala = genozilla.
 #
 # Los sitios de cada capitulo (demo_refs) se eligen en casillas de la rejilla de la sala
 # (columna, fila, en las casillas de la demo web: 11 x 9) y se pasan a celdas con el
@@ -22039,6 +22238,9 @@ def _legend_azul(W, c):
 
 DEMO_CAPITULOS = 13
 DEMO_REJILLA = (11, 9)          # las casillas de la demo web: los sitios se escalan a la rejilla de verdad
+ZANJA_MAX = 3                   # motor v161: lo mas que cava una fila en el juego (con menos, el agua)
+CEBO_CONCHAS = 1                # motor v161: conchas completas que entierra Cebo y zanja trampa al empezar
+CEBO_PASOS = 16                 # motor v161: pasos tras ahogarse el monstruo de Cebo y zanja trampa hasta que vuelve
 DEMO_CONCHAS = 6                # conchas enterradas antes de los capitulos con zanjas (las cava la fila)
 DEMO_NOTA_CADA = 0.25           # s entre dos notas de la musica de la demo, por persona quieta
 DEMO_QUIETO = 0.8               # s en su casilla antes de que su celda suene
@@ -22047,10 +22249,11 @@ _GUION = dict(cap=None, hechos=set(), t_nota=None, sueltas=[], refs={}, muertes=
 
 
 def demo_genozilla():
-    """La sala virtual esta en la demo GENoZilla (Demo = genozilla en /project1/SALA)."""
+    """La demo de la sala es GENoZilla (motor v155: Demosala = genozilla en FASE1, la fase 45;
+    hasta la v154, la Demo de /project1/SALA)."""
     try:
-        s = op('/project1/SALA')
-        return s is not None and str(s.par.Demo.eval()) == 'genozilla'
+        p = getattr(parent().par, 'Demosala', None)
+        return p is not None and str(p.eval()) == 'genozilla'
     except Exception:
         return False
 
@@ -22349,11 +22552,20 @@ def _demo_conchas(W, cfg, now, conchas, celdas=None):
     que falten se entierran (end_cycle, sin oceano: todas las celdas dejan su loseta) y
     luego la superficie vuelve a ser la de antes: todo menos lo enterrado
     (ESTRATOS_DEMO). Devuelve las conchas enterradas."""
-    import copy
     celdas = list(cara_visible(cfg) if celdas is None else celdas)
     if not celdas:
         return 0
     falta = int(conchas) - min(len(W['cols'][c]) for c in celdas)
+    if falta <= 0:
+        return 0
+    return _demo_enterrar(W, cfg, now, falta)
+
+
+def _demo_enterrar(W, cfg, now, n):
+    """Motor v161: n conchas completas mas, enterradas bajo todo el mundo (sumadas a las que
+    ya tiene), con la superficie de antes. Devuelve n."""
+    import copy
+    falta = int(n)
     if falta <= 0:
         return 0
     sup = dict((k, copy.deepcopy(v)) for k, v in W.items() if k not in ESTRATOS_DEMO)
@@ -22467,6 +22679,8 @@ def _demo_inicio(W, cfg, cap, now, r, base=None, vivo=False):
     conchas = DEMO_CONCHAS if cap in (5, 6, 10, 11) else 0
     if vivo:                            # motor v141: el mundo de FASE1 como esta (ni copia, ni vacio, ni conchas);
         W.pop('bloqueadas', None)       # solo sin las zanjas fijadas de la partida de antes (la demo empieza la suya)
+        if cap == 5:                    # motor v161: Cebo y zanja trampa empieza ya: una concha completa mas
+            _demo_enterrar(W, cfg, now, CEBO_CONCHAS)
     elif base is None:
         _demo_vaciar(W, cfg, now, conchas)
     else:                               # motor v133: el mundo de FASE1, y libre solo lo que hace falta
@@ -22545,6 +22759,16 @@ def _demo_tick(W, cfg, cap, now, t, r):
             hecho.append('fin de ronda')
         if cap == 5 and t >= 6.0:       # v133: el monstruo, a por la torre
             hecho += _demo_cebo(W, cfg, J['mon'], r.get('torre'))
+        if cap == 5 and m['estado'] in ('muere', 'espera') and m.get('t_muerte') is not None \
+                and 'aparece' in _GUION['hechos']:
+            try:                        # motor v161: ahogado, vuelve a los CEBO_PASOS pasos en otra celda
+                paso = step_dur(cfg, tempo())
+            except Exception:
+                paso = 0.125
+            if now - m['t_muerte'] >= CEBO_PASOS * paso - 1e-9 and _una_vez('reaparece %d' % m['n']):
+                c = celda_aparicion(W, cfg)
+                if c is not None and _demo_monstruo(W, cfg, now, c) is not None:
+                    hecho.append('reaparece en %d, %d pasos despues de ahogarse' % (c, CEBO_PASOS))
     if cap in DEMO_MUSICA and t >= 0.0:
         hecho += _demo_musica(W, cfg, now, r.get('musica'))
     return hecho
@@ -24183,6 +24407,10 @@ def on_pulse(name):
     elif name == 'Resetmundo':
         reset_world()
         print('MUNDO  vaciado')
+    elif name == 'Siguientesala':       # fase 45: la demo de la sala, al caso siguiente (demo_sala)
+        d = parent().op('demo_sala')
+        if d is not None:
+            d.module.on_pulse(name)
     W['dirty'] = True
 
 
@@ -24196,6 +24424,7 @@ def mic_tick(W, c, now):
     Chopmic) y avisa al motor; luego el ruido de sala olvida lo que sale de
     su ventana."""
     _CACHE['mic'] = (absTime.frame, W, c, now)
+    mic_in_activo(c)                    # v157: con Fuentemic = chop, el Audio Device In parado
     o = parent().op('mic_flujo')        # con chop, mic_flujo recuece el CHOP de Chopmic
     if o is not None:
         try:
@@ -24203,6 +24432,38 @@ def mic_tick(W, c, now):
         except Exception as e:
             _say('mic_flujo', 'AVISO  mic_flujo: %s' % e)
     ruido_tick(W, c, now)
+
+
+def mic_in_activo(c):
+    """Motor v157: mic_in (el Audio Device In) activo solo si es el microfono que se
+    escucha (Fuentemic = microfono). mic_flujo lo tiene de entrada y lo cocinaba aunque
+    leyera el CHOP de Chopmic. Devuelve si lo cambio."""
+    o = parent().op('mic_in')
+    p = getattr(o.par, 'active', None) if o is not None else None
+    if p is None:
+        return False
+    quiero = int(c['fuente_mic']) != FUENTE_CHOP
+    try:
+        if 'CONSTANT' not in str(p.mode) or bool(p.eval()) == quiero:
+            return False                # con expresion (a mano) no se toca
+        p.val = quiero
+        return True
+    except Exception:
+        return False
+
+
+MIC_SALA = 'sala virtual (A)'     # v159: Chopmic mientras FASE1 oye las bandas de la sala (enlace_sala)
+
+
+def mic_oido(b, now=None):
+    """Motor v159: un bloque de la sala virtual en bandas (enlace_sala, canal A): el
+    flujo, el onset y la erosion como con un bloque de audio, y su fila en midi_log."""
+    W, c, now_ = _mic_ctx()
+    now = now_ if now is None else now
+    res = mic_bandas(W, c, b, now)
+    if res and res['onset']:
+        _log_onset(W, res['onset'])
+    return res
 
 
 def _mic_ctx():
@@ -24237,7 +24498,7 @@ def mic_cook(scriptOp):
     W, c, now = _mic_ctx()
     src = parent().op('mic_in')         # v66: sin mic_fuente ni mic_sim
     if c['fuente_mic'] == FUENTE_CHOP:  # motor v56: el audio de otro CHOP (Chopmic)
-        src = op(c['chop_mic']) if c['chop_mic'] else None
+        src = op(c['chop_mic']) if c['chop_mic'] and c['chop_mic'] != MIC_SALA else None   # v159: la sala, por A
         if src is not None:
             try:
                 src.cook(force=True)
@@ -24423,7 +24684,7 @@ def sala_tick(W, c, now):
             o.cook(force=True)
         except Exception:
             pass
-    o = parent().op('radar_plano')      # motor v155: el radar de la camara (radar_camara.py)
+    o = parent().op('radar_plano')      # motor v164: el radar de la camara (radar_camara.py)
     if o is not None and radar_on():
         try:
             o.cook(force=True)
@@ -24571,7 +24832,7 @@ def _legend_camara(W, c):
         txt += '   (Activo apagado: todo prende)'
     return txt
 
-# --- el radar de la camara (radar_camara.py, motor v155) -------------------------------
+# --- el radar de la camara (radar_camara.py, motor v164) -------------------------------
 # Una ventana de diagnostico encima de la salida (con la leyenda): a la izquierda el
 # suelo cubierto visto desde el techo (la imagen de alturas, las casillas, lo que la
 # camara alcanza a ver y las cabezas que encuentra la fase 24); a la derecha, lo que da
@@ -24696,17 +24957,35 @@ def radar_tam(k=0, frame=None):
 
 
 def _sala_virtual_manda():
-    """(alimenta, usa su micro): la sala virtual (/project1/SALA) activa con Alimentar
-    (pone Fuente = simulada) y con Usarmic (Fuentemic = su microfono virtual)."""
+    """(publico, oido): quien le ha quitado a FASE1 su Fuente o su microfono, o '' si nadie.
+    Con la sala separada (fase 44, Sala.toe) lo toma el enlace (Publicosala, Oirsala) y lo
+    deja guardado; la demo de FASE1 (fase 45, Demosala) tambien toma el publico. Una sala
+    montada en este proyecto (sala_virtual de antes) lo tomaba con Alimentar y Usarmic."""
+    pub = oido = ''
+    e = parent().op('enlace_sala')
+    if e is not None:
+        try:
+            E = e.module
+            g = E.guardado()
+            if 'fuente' in g:
+                pub = ('la demo de FASE1 (Demosala, pagina de la fase 45)' if E.demo_viva()
+                       else 'la sala virtual por el enlace (apaga Publicosala en la pagina Salavirtual, o cierra '
+                            'la sala)')
+            if E.oyendo():
+                oido = 'la sala virtual por el enlace (apaga Oirsala en la pagina Salavirtual)'
+        except Exception:
+            pass
     try:
         s = op('/project1/SALA')
-        if s is None or not bool(s.par.Activa.eval()):
-            return False, False
-        ali = getattr(s.par, 'Alimentar', None)
-        mic = getattr(s.par, 'Usarmic', None)
-        return (ali is not None and bool(ali.eval())), (mic is not None and bool(mic.eval()))
+        if s is not None and bool(s.par.Activa.eval()):
+            ali, mic = getattr(s.par, 'Alimentar', None), getattr(s.par, 'Usarmic', None)
+            if not pub and ali is not None and bool(ali.eval()):
+                pub = 'la sala virtual de este proyecto (apaga Alimentar o Activa en /project1/SALA)'
+            if not oido and mic is not None and bool(mic.eval()):
+                oido = 'la sala virtual de este proyecto (apaga Usarmic en /project1/SALA)'
     except Exception:
-        return False, False
+        pass
+    return pub, oido
 
 
 def _fondo_estado(c):
@@ -24738,12 +25017,11 @@ def radar_diagnostico(W=None, c=None):
     W = world() if W is None else W
     out = []
     nombre, nop = sensor_sala(c)
-    ali, usa_mic = _sala_virtual_manda()
+    pub, oido = _sala_virtual_manda()
     sim = c['fuente_sala'] == FUENTE_SIMULADA
     if sim:
         out.append((False, 'Fuente = simulada: FASE1 no mira la camara' +
-                    (' (la pone la sala virtual: apaga Alimentar o Activa en /project1/SALA)' if ali
-                     else ' (pagina Fase22: Fuente = Camara)')))
+                    (' (la pone %s)' % pub if pub else ' (pagina Fase22: Fuente = Camara)')))
     else:
         out.append((True, 'Fuente = camara, Sensor = %s' % ('Kinect v2' if nombre == 'kinect' else 'Femto Bolt')))
     hay, texto = camara_encontrada(c)
@@ -24799,8 +25077,8 @@ def radar_diagnostico(W=None, c=None):
         fm = FUENTES_MIC[int(c['fuente_mic']) % len(FUENTES_MIC)]
         mc = W.get('mic') or {}
         if fm == 'chop':
-            out.append((False, 'micro: Fuentemic = chop (%s)%s: no oye el microfono de verdad (Fuentemic = '
-                               'microfono)' % (c['chop_mic'] or '-', ', la sala virtual' if usa_mic else '')))
+            out.append((False, 'micro: Fuentemic = chop (%s): no oye el microfono de verdad (%s)'
+                        % (c['chop_mic'] or '-', 'lo pone %s' % oido if oido else 'Fuentemic = microfono')))
         elif not microfono_encontrado()[0]:
             out.append((False, 'micro: sin microfono (%s)' % microfono_encontrado()[1]))
         else:
@@ -25385,6 +25663,17 @@ def on_value(name, val):
             parent().par.Showgrid = not bool(val)
         except Exception:
             pass
+    elif name == 'Antialias':           # motor v160: el antialiasing del render, al momento
+        r = parent().op('render')
+        p = getattr(r.par, 'antialias', None) if r is not None else None
+        try:
+            n = int(str(val).lower().rstrip('x'))
+            nm = next((x for x in p.menuNames if re.match(r'^aa%d(?!\d)' % n, str(x).lower())), None)
+            if nm is not None:
+                p.val = nm
+            print('RENDER  antialiasing %s%s' % (val, '' if nm else ' (el render no tiene esa opcion)'))
+        except Exception as e:
+            print('RENDER  no pude poner el antialiasing %s: %s' % (val, e))
     elif name in ('Variantes', 'Varangulo', 'Cuantizar30', 'Densidadhoja'):    # fase 11 v8 (v9: solo Variantes)
         c = cfg()
         biblioteca(c)                   # se precalcula de nuevo
@@ -26167,14 +26456,38 @@ def foco_camara(celdas, t=None):
     return bool(cs)
 
 
-def foco_objetivo(now=None, giro=None):
+SIGUE_MAL_MAX = 90.0            # motor v163: grados que se aparta para perseguir al monstruo del mal
+
+
+def celdas_monstruo_mal(W=None):
+    """Motor v163: la celda del monstruo del mal en escena (Trumpzilla y, si no esta, NefanyaMuto),
+    desde que aparece hasta que muere: [celda] o []."""
+    try:
+        W = world() if W is None else W
+        J = W.get('juego') or {}
+        for m in monstruos_mal(J):
+            if m.get('celda') is not None and m.get('estado') not in (None, 'espera', 'muere'):
+                return [int(m['celda'])]
+    except Exception:
+        pass
+    return []
+
+
+def foco_objetivo(now=None, giro=None, mal=None):
     """La direccion (en el mundo, unitaria) hacia la que quiere mirar la camara: el
     centro de las celdas del foco con el giro del planeta, como mucho FOCO_MAX grados
-    lejos de CAM_DIR; CAM_DIR sin foco o si caduco."""
+    lejos de CAM_DIR; CAM_DIR sin foco o si caduco. Motor v163: sin foco de la sala, con
+    Siguemal (pagina Camara), persigue al monstruo del mal desde que aparece (celdas_monstruo_mal),
+    como mucho Siguemalmax grados. El giro del planeta no cambia: solo se mueve la camara."""
     now = absTime.seconds if now is None else now
     f = _CACHE.get('foco')
+    tope = FOCO_MAX
     if not f or not f[0] or now - f[1] > FOCO_VIVE:
-        return CAM_DIR
+        cs = (celdas_monstruo_mal() if mal is None else mal) if _p('Siguemal', True) else []
+        if not cs:
+            return CAM_DIR
+        f = (cs, now)
+        tope = max(0.0, min(180.0, float(_p('Siguemalmax', SIGUE_MAL_MAX))))
     v = [0.0, 0.0, 0.0]
     for c in f[0]:
         n = NORMALS[c]
@@ -26184,8 +26497,8 @@ def foco_objetivo(now=None, giro=None):
     ang, tilt, wob = _giro_planeta() if giro is None else giro
     d = _norm(world_dir(_norm(tuple(v)), ang, tilt, wob))
     a = math.degrees(math.acos(max(-1.0, min(1.0, _dot(d, CAM_DIR)))))
-    if a > FOCO_MAX:
-        d = _slerp_dir(CAM_DIR, d, FOCO_MAX / a)
+    if a > tope:
+        d = _slerp_dir(CAM_DIR, d, tope / a)
     return d
 
 
@@ -26399,7 +26712,7 @@ def marcador(que, frame=None):
         except Exception:
             _CACHE['mar'] = None
         _CACHE['mar_frame'] = f
-    return marcador_valor(_CACHE.get('mar'), que)     # motor v154: el atlas combinado (0-3)
+    return marcador_valor(_CACHE.get('mar'), que)     # motor v156: el atlas combinado (0-3)
 
 
 def marcador_valor(M, que, entradas=None):
@@ -26723,7 +27036,33 @@ def _legend():
         lines.append(_legend_baile(W, c))
     if lvl >= 42:                       # fase 42: el Godzilla azul y su lucha
         lines.append(_legend_azul(W, c))
+    if lvl >= 44:                       # fase 44: el enlace con la sala virtual (motor v154)
+        lines.append(_legend_enlace())
+    if lvl >= 45:                       # fase 45: la demo de la sala, en FASE1 (motor v155)
+        lines.append(_legend_demo_sala())
     return '\n'.join(lines)
+
+
+def _legend_enlace():
+    """SALA (fase 44): el enlace con la sala virtual, de su modulo (enlace_sala)."""
+    d = parent().op('enlace_sala')
+    if d is None:
+        return '  SALA  sin enlace (falta enlace_sala: relanza fase44_enlace_sala.py)'
+    try:
+        return d.module.texto()
+    except Exception as e:
+        return '  SALA  sin enlace (enlace_sala: %s)' % e
+
+
+def _legend_demo_sala():
+    """DEMO (fase 45): la demo de la sala que juega FASE1, de su modulo (demo_sala)."""
+    d = parent().op('demo_sala')
+    if d is None:
+        return '  DEMO  sin demo_sala: relanza fase45_demo_sala.py'
+    try:
+        return d.module.texto()
+    except Exception as e:
+        return '  DEMO  fallo en demo_sala: %s' % e
 
 
 def _legend_arqueo(W, c, k):

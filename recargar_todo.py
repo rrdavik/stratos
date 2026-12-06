@@ -17,13 +17,18 @@ QUE HACE
   - Lanza fase3 ... fase43 en orden, las que haya en la carpeta (las que no
     existan todavia se saltan en silencio), y despues cualquier faseNN_*.py
     posterior que encuentre en la carpeta (una fase nueva entra sola).
-  - Relanza /project1/SALA con sala_virtual.py solo si ya estaba montada
-    (poner SALA = True para montarla tambien si no lo estaba). Tambien si esta
-    montada con otro nombre (SALA1, salap...): sala_virtual.py la renombra a SALA.
+  - La sala virtual va en su propio proyecto (Sala.toe, paso M4): en el de
+    Estratos (con /project1/FASE1) no se monta; si queda una sala de antes, la
+    fase 44 la deja parada y dice como llevarla a Sala.toe.
+  - En Sala.toe (sin FASE1, con /project1/SALA o una sala con otro nombre) solo
+    relanza sala_virtual.py. Para montar la sala en un proyecto nuevo y vacio,
+    SALA = True (si no, un proyecto vacio empieza Estratos: fase12_base.py).
+  - En Estratos.toe relanza /project1/PROYECTOR con proyector.py si ya estaba
+    montado (la salida del proyector va con FASE1, no en Sala.toe).
+  - En Estratos.toe relanza el radar de la camara (radar_camara.py) si ya estaba
+    montado (o con RADAR = True), al final: relanzar la fase 10 lo desenchufa.
   - Para en la primera fase que falle (excepcion o linea FALLO / AUTOPRUEBA
     FALLIDA): las siguientes dependen de ella.
-  - Relanza el radar de la camara (radar_camara.py) solo si ya estaba montado
-    (o con RADAR = True), al final: relanzar la fase 10 lo desenchufa.
   - No lanza ajuste_vista.py (pisa lo ajustado a mano) ni nada que no sea
     una fase.
   - Al final, un resumen: OK o FALLO por fase, con su version.
@@ -37,7 +42,7 @@ todo al dia de una vez.
 import sys
 
 CARPETA = 'C:/Users/DareDave/Downloads/est'
-SALA = False        # True: montar la sala virtual aunque no exista todavia
+SALA = False        # True: este proyecto es Sala.toe: montar la sala virtual aunque no exista todavia
 RADAR = False       # True: montar el radar de la camara (radar_camara.py) aunque no este
 
 FASES_ORDEN = ['fase3_semilla.py', 'fase4_desborde.py', 'fase5_especies.py',
@@ -51,7 +56,8 @@ FASES_ORDEN = ['fase3_semilla.py', 'fase4_desborde.py', 'fase5_especies.py',
                'fase30_relampago.py', 'fase31_historico.py', 'fase32_juego.py', 'fase33_monstruo.py',
                'fase34_zanjas.py', 'fase35_rescate.py', 'fase36_luzjuego.py', 'fase37_armas.py',
                'fase38_trumpzilla.py', 'fase39_mal.py', 'fase40_godzilla.py',
-               'fase41_nefanyamuto.py', 'fase42_godzilla_azul.py', 'fase43_ronda_genozilla.py']
+               'fase41_nefanyamuto.py', 'fase42_godzilla_azul.py', 'fase43_ronda_genozilla.py',
+               'fase44_enlace_sala.py', 'fase45_demo_sala.py']
 
 
 def _fases_nuevas():
@@ -143,13 +149,17 @@ def _hay_sala():
 
 def _recargar():
     plan = []
-    if op('/project1/FASE1') is None:
-        plan.append('fase12_base.py')
-    plan += FASES_ORDEN + _fases_nuevas()
-    if SALA or op('/project1/SALA') is not None or _hay_sala():
-        plan.append('sala_virtual.py')
-    if RADAR or op('/project1/FASE1/radar_plano') is not None:
-        plan.append('radar_camara.py')     # al final: la fase 10 rehace modo y lo desenchufaba
+    if op('/project1/FASE1') is not None:
+        plan += FASES_ORDEN + _fases_nuevas()       # Estratos.toe: sin la sala (va en Sala.toe)
+    elif SALA or op('/project1/SALA') is not None or _hay_sala():
+        plan.append('sala_virtual.py')               # Sala.toe: solo la sala
+    else:
+        plan.append('fase12_base.py')                # un proyecto nuevo: Estratos desde cero
+        plan += FASES_ORDEN + _fases_nuevas()
+    if op('/project1/FASE1') is not None and op('/project1/PROYECTOR') is not None:
+        plan.append('proyector.py')                  # Estratos.toe: la salida del proyector, si estaba
+    if op('/project1/FASE1') is not None and (RADAR or op('/project1/FASE1/radar_plano') is not None):
+        plan.append('radar_camara.py')               # al final: la fase 10 rehace modo y lo desenchufaba
 
     resumen = []
     faltan = []
@@ -179,7 +189,12 @@ def _recargar():
         print('RECARGAR TODO PARADO en %s: arregla eso y vuelve a lanzar.'
               % (resumen[-1][1] if resumen else '(nada que lanzar)'))
     try:
-        print('NIVEL de FASE1: %d (la ultima fase aplicada)' % int(op('/project1/FASE1').par.Nivel.eval()))
+        if op('/project1/FASE1') is not None:
+            print('NIVEL de FASE1: %d (la ultima fase aplicada)' % int(op('/project1/FASE1').par.Nivel.eval()))
+            if _hay_sala():
+                print('HAY UNA SALA DE ANTES en este proyecto (parada por la fase 44): llevala a Sala.toe')
+        else:
+            print('SALA.TOE: la sala virtual al dia; Estratos.toe, abierto a la vez (fases 44 y 45)')
     except Exception:
         pass
     print('=' * 70)
