@@ -334,7 +334,7 @@ import math
 CARPETA = 'C:/Users/DareDave/Downloads/est'
 exec(open(CARPETA + '/estratos_comun.py', encoding='utf-8').read())
 
-VERSION = 'sala_virtual v50  (v50: la direccion del OSC Out es address en TD; sala v33: M4 y M5, la sala en su propio proyecto, Sala.toe; solo el contrato)'
+VERSION = 'sala_virtual v51  (v51: Sala.toe a Fpssala, sin sombras salvo con Sombras, la miniatura sin focos; v50: la direccion del OSC Out es address en TD; sala v33: M4 y M5, la sala en su propio proyecto, Sala.toe; solo el contrato)'
 banner(VERSION)
 SALA_PATH = '/project1/SALA'
 
@@ -585,6 +585,10 @@ try:                    # v46: una vez por proyecto, la luz de la fase 23 por DM
 except Exception as e:
     info('Modoluz: no pude ponerla en dmx (%s); ponla a mano' % e)
 add_par(sala, page, 'float', 'Hzprueba', 'Prueba: destellos por segundo del estrobo (tope 3)', 2.5, 0.0, 3.0, clamp=True)
+add_par(sala, page, 'int', 'Fpssala', 'Fotogramas por segundo de Sala.toe (la maqueta: deja la GPU a Estratos)',
+        sm.FPS_SALA, 10, 60, clamp=True)        # v51
+add_par(sala, page, 'toggle', 'Sombras', 'Los focos dan sombra (cuesta GPU: cada foco dibuja la sala otra vez)',
+        False)                                  # v51
 add_par(sala, page, 'float', 'Luzcasa', 'Luz de casa (para ver la sala a oscuras)', 0.06, 0.0, 1.0, clamp=True)
 renew_default(sala, 'Luzcasa', 0.25, 0.06)          # v2: la sala, a oscuras como la de verdad
 add_par(sala, page, 'float', 'Luzesfera', 'Luz de la esfera sobre la sala (0 = apagada)', 0.0, 0.0, 1.0,
@@ -1216,8 +1220,9 @@ for k, e in enumerate(x for x in eqs if x['tipo'] in ('foco', 'estrobo')):
     setp(l, 'conedelta', 10.0)
     color_luz_expr(l, ["%s.valor('%s', '%s', absTime.frame)" % (SM, e['nombre'], ch) for ch in 'rgb'])
     setexpr(l, 'dimmer', "%s.valor('%s', 'd', absTime.frame)" % (SM, e['nombre']))
-    if setmenu(l, ['shadowtype'], ['soft', 'soft2d', 'hard', 'hard2d'], None):   # v2: el publico da sombra
+    if has_par(l, 'shadowtype'):        # v2: el publico da sombra; v51: solo con Sombras (cuesta GPU)
         sombras += 1
+        sm.poner_sombra(l, bool(sala.par.Sombras.eval()))
     luces.append(l.name)
 le = mk(sala, 'lightCOMP', 'luz_esfera', 220, 360)
 setmenu(le, ['lighttype'], ['point'], 0)
@@ -1288,7 +1293,7 @@ setp(luz_plano, 'dimmer', 0.5)
 rp = get_or_make(sala, 'renderTOP', 'render_plano', 660, 120)
 setp(rp, 'camera', 'vista_cenital')
 setp(rp, 'geometry', 'sala_caja lineas equipos_geo %s arcos esfera pantalla' % PUBLICO)
-setexpr(rp, 'lights', "%s.luces_render('plano_luz')" % SM)
+setexpr(rp, 'lights', "'plano_luz luz_casa'")      # v51: sin los focos (ni sus sombras): la miniatura se lee igual
 setp_any(rp, ['resolutionw'], MINI_W)
 setp_any(rp, ['resolutionh'], MINI_H)
 setp_any(rp, ['bgcolora', 'bgalpha'], 1.0)      # v7: el plano, un recuadro negro que se lee
@@ -2058,6 +2063,12 @@ def _prueba(t):
             'luz_esfera' not in sin and 'luz_esfera' in con and 'luz_foco1' in sin)
     t.check('v6: el color de la esfera por esfera_color (TOP to CHOP), sin numpyArray',
             sala.op('esfera_color') is not None)
+    # v51: la maqueta deja la GPU a Estratos: Fpssala, sin sombras salvo con Sombras, la miniatura sin focos
+    luz_p = str(sala.op('render_plano').par.lights.eval()).split() if sala.op('render_plano') is not None else []
+    t.check('v51: Fpssala (%d por defecto) y Sombras (apagado); render_plano solo con plano_luz y luz_casa (sin las '
+            'sombras de los focos)' % sm.FPS_SALA,
+            has_par(sala, 'Fpssala') and has_par(sala, 'Sombras') and sm.rendimiento_tick() == int(sala.par.Fpssala.eval())
+            and sorted(luz_p) == ['luz_casa', 'plano_luz'], ' '.join(luz_p))
     sm._SALA['rotulo'] = None
     r0 = sm.texto_monitor()
     t.check('v6: el rotulo se rehace cada %d fotogramas' % sm.ROTULO_CADA,

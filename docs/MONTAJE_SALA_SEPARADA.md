@@ -1,6 +1,6 @@
 # Estratos · La sala virtual en su propio proyecto (Sala.toe)
 
-*Pasos M4 y M5 del requerimiento «La sala virtual en su propio proyecto de TouchDesigner». sala_virtual v50 (sala v33), fase 44 v4, fase 45 v3, fase 43 v12, motor v156.*
+*Pasos M4 y M5 del requerimiento «La sala virtual en su propio proyecto de TouchDesigner». sala_virtual v51 (sala v34), fase 44 v4, fase 45 v3, fase 43 v12, motor v157.*
 
 ## En una frase
 
@@ -51,6 +51,17 @@ Los dos cargan los scripts de la misma carpeta (`C:/Users/DareDave/Downloads/est
 | K órdenes | sala → FASE1 | OSC | `demo`, `caso`, `siguiente`, `salir` y la geometría de la sala (cada 2 s) |
 
 Con la sala cerrada, en 2 s FASE1 vuelve a su `Fuente` y a su micrófono; al abrirla, se enlaza sola y vuelve a tomar lo de la sala.
+
+## Rendimiento: la sala no le quita la GPU a Estratos
+
+Los dos proyectos comparten la tarjeta. Sala.toe es la maqueta, así que se aligera ella:
+
+- **`Fpssala`** (30 por defecto): los fotogramas por segundo de Sala.toe (`project.cookRate`). Su micrófono manda bloques más largos, no menos audio.
+- **`Sombras`** (apagado por defecto): con sombras, cada foco vuelve a dibujar la sala para su mapa de sombras; en TouchDesigner, con los cinco, Sala.toe no pasaba de 17 fps y FASE1 se quedaba en 8.
+- **La miniatura** (`render_plano`) se ilumina solo con `plano_luz` y `luz_casa`, sin los focos.
+- **En FASE1** (motor v157), con `Fuentemic` = chop el Audio Device In `mic_in` se queda parado: `mic_flujo` lo cocinaba igualmente.
+
+Para medir: `pruebas/diagnostico_fps.py` dos veces (unos 10 s entre una y otra) en cada proyecto; en Estratos.toe dice también lo que tarda el director de las demos.
 
 ## Recargar
 

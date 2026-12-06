@@ -224,7 +224,8 @@
 #               fuera imagen_indice (el Switch TOP imagen_fase1 y la imagen local, el
 #               Select TOP del out_render de FASE1). alimentar_tick sin FASE1 (F).
 # =============================================================================
-SALA_VERSION = 'sala v33'
+SALA_VERSION = 'sala v34'
+FPS_SALA = 30               # v34: Sala.toe es una maqueta: dibuja a esto y deja la GPU a Estratos
 
 import math
 
@@ -1241,10 +1242,48 @@ def texto_enlace():
     return 'ENLACE  ' + k.enlace_texto(_enl(), absTime.seconds, 'FASE1')
 
 
+def poner_sombra(luz, si):
+    """v34: la sombra de una Light COMP: suave con si, ninguna sin (la primera opcion del
+    menu). Devuelve si la cambio."""
+    p = getattr(luz.par, 'shadowtype', None) if luz is not None else None
+    if p is None:
+        return False
+    try:
+        nombres = list(p.menuNames)
+        quiero = next((n for n in ('soft', 'soft2d', 'hard', 'hard2d') if n in nombres), None) if si else \
+            next((n for n in ('off', 'none') if n in nombres), nombres[0] if nombres else None)
+        if quiero is None or str(p.eval()) == quiero:
+            return False
+        p.val = quiero
+        return True
+    except Exception:
+        return False
+
+
+def rendimiento_tick():
+    """v34: Sala.toe a Fpssala fotogramas por segundo (project.cookRate) y las sombras de
+    los focos solo con Sombras: la sala y Estratos comparten la GPU. Devuelve los fps."""
+    fps = int(_p('Fpssala', FPS_SALA))
+    try:
+        if fps > 0 and abs(float(project.cookRate) - fps) > 0.5:
+            project.cookRate = fps
+    except Exception:
+        pass
+    si = bool(_p('Sombras', False))
+    for o in parent().children:
+        if o.name.startswith('luz_') and o.OPType == 'lightCOMP':
+            poner_sombra(o, si)
+    return fps
+
+
 def frame_tick():
     """Cada fotograma (latido_sala): v30, el enlace con FASE1; la demo (v13; v32: el
     espejo de la de FASE1 y las ordenes K), el publico a FASE1 (v15), y las personas y los
-    aparatos se redibujan."""
+    aparatos se redibujan. v34: Fpssala y Sombras."""
+    try:
+        rendimiento_tick()
+    except Exception:
+        pass
     try:
         enlace_tick()
     except Exception as e:
