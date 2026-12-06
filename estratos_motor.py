@@ -334,6 +334,13 @@
 #                 Ahora quien devora una celda que aun puede comer la acaba (no_soltar):
 #                 Trumpzilla, NefanyaMuto y Godzilla. El recalculo sigue (el cerco, la
 #                 sombra de la cara oculta y la tregua mandan como antes).
+#                 Motor v164 (radar_camara.py): EL RADAR DE LA CAMARA. Para ver si la camara
+#                 cenital (Kinect v2 o Femto) llega: radar_imagen dibuja el suelo cubierto
+#                 desde el techo (alturas, casillas, densidad, lo que el aparato alcanza a
+#                 Alturacamara, rayado lo que no, y un anillo por cabeza) y radar_diagnostico
+#                 dice en que paso se pierde (Fuente, si la ha tomado la sala virtual por el
+#                 enlace o la demo, el aparato, el suelo vacio, las alturas, el alcance, las
+#                 personas y el micro, y si lo oye de la sala).
 #                 Motor v163 (comun v110): LA CAMARA PERSIGUE AL MONSTRUO DEL MAL. Desde que
 #                 aparece hasta que muere, la camara de globo gira alrededor del planeta para
 #                 tenerlo delante (celdas_monstruo_mal, foco_objetivo), con la suavidad del foco de la
@@ -533,7 +540,7 @@
 # guardar el .toe y a recargar el motor.
 # =============================================================================
 
-MOTOR_VERSION = 'motor v163'
+MOTOR_VERSION = 'motor v164'
 
 import math
 import time as _time
@@ -24677,6 +24684,12 @@ def sala_tick(W, c, now):
             o.cook(force=True)
         except Exception:
             pass
+    o = parent().op('radar_plano')      # motor v164: el radar de la camara (radar_camara.py)
+    if o is not None and radar_on():
+        try:
+            o.cook(force=True)
+        except Exception:
+            pass
     return d
 
 
@@ -24818,6 +24831,265 @@ def _legend_camara(W, c):
     if not c['presencia_activa']:
         txt += '   (Activo apagado: todo prende)'
     return txt
+
+# --- el radar de la camara (radar_camara.py, motor v164) -------------------------------
+# Una ventana de diagnostico encima de la salida (con la leyenda): a la izquierda el
+# suelo cubierto visto desde el techo (la imagen de alturas, las casillas, lo que la
+# camara alcanza a ver y las cabezas que encuentra la fase 24); a la derecha, lo que da
+# el aparato antes de enderezar (radar_profundidad, en la GPU); encima, un texto que
+# dice en que paso de la cadena se pierde la senal (Fuente, aparato, suelo vacio,
+# alturas, alcance, personas y microfono).
+
+RADAR_ANCHO = 330               # px que quiere ocupar la planta (se escala por pixeles enteros)
+RADAR_FOV = dict(kinect=(70.6, 60.0), femto=(75.0, 65.0))      # grados de vision: ancho x fondo
+RADAR_ALCANCE = dict(kinect=(0.5, 4.5), femto=(0.5, 3.86))     # m de profundidad que mide
+RADAR_ALTURA_CAM = 3.0          # m del suelo a la camara, si no hay Alturacamara
+RADAR_COLORES = ((0.30, 0.95, 1.00), (1.00, 0.40, 0.85), (0.55, 1.00, 0.35), (1.00, 0.90, 0.25),
+                 (0.60, 0.55, 1.00), (1.00, 0.55, 0.30))
+
+
+def radar_on():
+    return bool(_p('Radarcamara', True))
+
+
+def radar_huella(c):
+    """(ancho, fondo) en metros del suelo que ve el aparato colgado a Alturacamara."""
+    nombre = sensor_sala(c)[0]
+    fx, fy = RADAR_FOV.get(nombre, RADAR_FOV['kinect'])
+    h = max(0.1, float(_p('Alturacamara', RADAR_ALTURA_CAM)))
+    return (2.0 * h * math.tan(math.radians(fx) / 2.0), 2.0 * h * math.tan(math.radians(fy) / 2.0))
+
+
+def radar_imagen(c=None):
+    """La planta del radar (filas x columnas x RGBA), con la fila 0 arriba (la pared
+    de la pantalla). None sin numpy."""
+    np = _np()
+    if np is None:
+        return None
+    c = cfg_foto() if c is None else c
+    cols, filas = rejilla_sala(c)
+    h, w = filas * PX_CASILLA, cols * PX_CASILLA
+    s = max(1, int(RADAR_ANCHO // w))
+    H, A = h * s, w * s
+    img = np.zeros((H, A, 4), dtype=np.float32)
+    img[..., 0], img[..., 1], img[..., 2], img[..., 3] = 0.03, 0.05, 0.09, 0.88
+    alt = _SALA.get('alt')
+    if alt is not None:
+        a = imagen_sala(np, c, alt)
+        a = np.repeat(np.repeat(a, s, axis=0), s, axis=1)
+        g = np.clip(a / max(0.1, float(c['altura_max'])), 0.0, 1.0)
+        algo = a > 0.05                 # algo mas alto que el suelo vacio
+        cuerpo = (a > c['altura_min']) & (a <= c['altura_max'])
+        gris = 0.18 + 0.5 * g
+        for k in range(3):
+            img[..., k] = np.where(algo, gris, img[..., k])
+        for k, v in enumerate((1.0, 0.62, 0.15)):
+            img[..., k] = np.where(cuerpo, v * (0.55 + 0.45 * g), img[..., k])
+    d = _SALA.get('dens')
+    if d is not None and getattr(d, 'shape', None) == (filas, cols):
+        D = np.repeat(np.repeat(np.asarray(d, dtype=np.float32), PX_CASILLA * s, axis=0), PX_CASILLA * s, axis=1)
+        img[..., 1] = np.minimum(1.0, img[..., 1] + 0.35 * D)
+    # las casillas
+    paso = PX_CASILLA * s
+    rej = np.array((0.22, 0.32, 0.42), dtype=np.float32)
+    img[::paso, :, :3] = 0.5 * img[::paso, :, :3] + 0.5 * rej
+    img[:, ::paso, :3] = 0.5 * img[:, ::paso, :3] + 0.5 * rej
+    # lo que la camara no alcanza: oscuro y rayado en rojo
+    fw, fh = radar_huella(c)
+    px, py = A / max(1e-6, float(c['ancho_sala'])), H / max(1e-6, float(c['fondo_sala']))
+    x0, x1 = int(round((c['ancho_sala'] - fw) / 2.0 * px)), int(round((c['ancho_sala'] + fw) / 2.0 * px))
+    y0, y1 = int(round((c['fondo_sala'] - fh) / 2.0 * py)), int(round((c['fondo_sala'] + fh) / 2.0 * py))
+    yy, xx = np.mgrid[0:H, 0:A]
+    fuera = (xx < x0) | (xx >= x1) | (yy < y0) | (yy >= y1)
+    if fuera.any():
+        raya = ((xx + yy) // 6) % 2 == 0
+        img[..., :3] = np.where(fuera[..., None], img[..., :3] * 0.4, img[..., :3])
+        img[..., 0] = np.where(fuera & raya, np.maximum(img[..., 0], 0.45), img[..., 0])
+    cx0, cx1, cy0, cy1 = max(0, x0), min(A, x1), max(0, y0), min(H, y1)
+    if cx0 < cx1 and cy0 < cy1:         # el borde de la vision, en cian
+        cian = np.array((0.2, 0.9, 1.0), dtype=np.float32)
+        for f in (cy0, cy0 + 1, cy1 - 2, cy1 - 1):
+            if 0 <= f < H:
+                img[f, cx0:cx1, :3] = cian
+        for k in (cx0, cx0 + 1, cx1 - 2, cx1 - 1):
+            if 0 <= k < A:
+                img[cy0:cy1, k, :3] = cian
+    img[0:3, :, :3] = (0.95, 0.95, 1.0)     # la pared de la pantalla, arriba
+    if alt is None:                     # sin imagen: una cruz roja
+        for t in range(-2, 3):
+            f = np.arange(H)
+            for k in (np.clip((f * A) // max(1, H) + t, 0, A - 1), np.clip(A - 1 - (f * A) // max(1, H) + t, 0, A - 1)):
+                img[f, k, :3] = (1.0, 0.2, 0.2)
+    # las cabezas: un anillo por persona (su color por su numero) y un punto en el centro
+    r = max(3.0, 0.25 * px)
+    for p in personas_en_sala():
+        col = RADAR_COLORES[int(p.get('id', 0)) % len(RADAR_COLORES)]
+        cx, cy = float(p['x']) * px, float(p['y']) * py
+        a0, a1 = max(0, int(cx - r - 2)), min(A, int(cx + r + 3))
+        b0, b1 = max(0, int(cy - r - 2)), min(H, int(cy + r + 3))
+        if a0 >= a1 or b0 >= b1:
+            continue
+        dx = np.arange(a0, a1)[None, :] + 0.5 - cx
+        dy = np.arange(b0, b1)[:, None] + 0.5 - cy
+        dd = np.sqrt(dx * dx + dy * dy)
+        m = (np.abs(dd - r) < 1.5) | (dd < 2.5)
+        for k in range(3):
+            img[b0:b1, a0:a1, k] = np.where(m, col[k], img[b0:b1, a0:a1, k])
+    return img
+
+
+def radar_cook(scriptOp):
+    """onCook del Script TOP radar_plano: la planta del radar."""
+    img = radar_imagen()
+    if img is not None:
+        scriptOp.copyNumpyArray(img[::-1].copy())
+
+
+def radar_tam(k=0, frame=None):
+    """Ancho (k = 0) o alto (1) en pixeles de la planta del radar."""
+    try:
+        cols, filas = rejilla_sala(cfg_foto())
+        w = cols * PX_CASILLA
+        s = max(1, int(RADAR_ANCHO // w))
+        return (w * s, filas * PX_CASILLA * s)[int(k)]
+    except Exception:
+        return (330, 270)[int(k)]
+
+
+def _sala_virtual_manda():
+    """(publico, oido): quien le ha quitado a FASE1 su Fuente o su microfono, o '' si nadie.
+    Con la sala separada (fase 44, Sala.toe) lo toma el enlace (Publicosala, Oirsala) y lo
+    deja guardado; la demo de FASE1 (fase 45, Demosala) tambien toma el publico. FASE1 no
+    busca la sala en el proyecto (fase 45): una de antes la para la fase 44."""
+    pub = oido = ''
+    e = parent().op('enlace_sala')
+    if e is not None:
+        try:
+            E = e.module
+            g = E.guardado()
+            if 'fuente' in g:
+                pub = ('la demo de FASE1 (Demosala, pagina de la fase 45)' if E.demo_viva()
+                       else 'la sala virtual por el enlace (apaga Publicosala en la pagina Salavirtual, o cierra '
+                            'la sala)')
+            if E.oyendo():
+                oido = 'la sala virtual por el enlace (apaga Oirsala en la pagina Salavirtual)'
+        except Exception:
+            pass
+    return pub, oido
+
+
+def _fondo_estado(c):
+    """(si, texto) del suelo vacio (Movie File In fondo)."""
+    o = parent().op('fondo')
+    if o is None:
+        return False, 'no esta el operador fondo (relanza fase22_camara.py)'
+    err = ''
+    for f in ('errors', 'warnings'):
+        try:
+            err = err or str(getattr(o, f)() or '').strip()
+        except Exception:
+            pass
+    if err:
+        return False, err.splitlines()[0]
+    try:
+        w, h = int(o.width), int(o.height)
+    except Exception:
+        w = h = 0
+    if w <= 1:
+        return False, 'sin imagen'
+    return True, '%s %d x %d' % (c['archivo_fondo'] or 'fondo_suelo.exr', w, h)
+
+
+def radar_diagnostico(W=None, c=None):
+    """Las lineas del radar: [(bien, texto)], de la Fuente a las personas; bien None
+    para las que solo informan."""
+    c = cfg_foto() if c is None else c
+    W = world() if W is None else W
+    out = []
+    nombre, nop = sensor_sala(c)
+    pub, oido = _sala_virtual_manda()
+    sim = c['fuente_sala'] == FUENTE_SIMULADA
+    if sim:
+        out.append((False, 'Fuente = simulada: FASE1 no mira la camara' +
+                    (' (la pone %s)' % pub if pub else ' (pagina Fase22: Fuente = Camara)')))
+    else:
+        out.append((True, 'Fuente = camara, Sensor = %s' % ('Kinect v2' if nombre == 'kinect' else 'Femto Bolt')))
+    hay, texto = camara_encontrada(c)
+    if hay:
+        out.append((True, 'aparato: %s' % texto))
+    else:
+        pista = ('  (Kinect for Windows SDK 2.0 y su adaptador USB 3; prueba antes con Kinect Studio)'
+                 if nombre == 'kinect' else '  (Orbbec SDK; mira orbbec1)')
+        out.append((False, 'aparato: %s%s' % (texto, pista)))
+    fb, ft = _fondo_estado(c)
+    out.append((True, 'suelo vacio: %s' % ft) if fb else
+               (False, 'sin suelo vacio (%s): con la sala vacia, Capturarfondo (pagina Fase22)' % ft))
+    alt = _SALA.get('alt')
+    np = _np()
+    if alt is None or np is None:
+        out.append((False, 'alturas: sin imagen' + ('' if sim or hay else ' (no hay aparato)')))
+    else:
+        a = np.asarray(alt, dtype=float)
+        mx = float(a.max()) if a.size else 0.0
+        cuerpo = float(((a > c['altura_min']) & (a <= c['altura_max'])).mean()) if a.size else 0.0
+        if mx < 0.05:
+            out.append((False, 'alturas: todo a 0 (sin suelo vacio, o la camara no da profundidad: mira la '
+                               'imagen de la derecha)'))
+        elif cuerpo > 0.5:
+            out.append((False, 'alturas: cuerpo en el %d%% del suelo: captura otra vez el suelo vacio (se ha '
+                               'movido la camara?)' % int(100 * cuerpo)))
+        else:
+            out.append((True, 'alturas: max %.2f m, cuerpo (%.1f-%.1f m) en el %d%% del suelo'
+                        % (mx, c['altura_min'], c['altura_max'], int(round(100 * cuerpo)))))
+    fw, fh = radar_huella(c)
+    hcam = float(_p('Alturacamara', RADAR_ALTURA_CAM))
+    lejos = RADAR_ALCANCE.get(nombre, RADAR_ALCANCE['kinect'])[1]
+    cabe = c['ancho_sala'] <= fw + 0.05 and c['fondo_sala'] <= fh + 0.05
+    txt = 'vision a %.1f m: %.1f x %.1f m; suelo cubierto %.1f x %.1f m' % (hcam, fw, fh, c['ancho_sala'],
+                                                                         c['fondo_sala'])
+    if hcam > lejos:
+        out.append((False, txt + ' (el suelo queda a mas de %.1f m: fuera de alcance)' % lejos))
+    elif not cabe:
+        out.append((False, txt + ' (lo rayado no lo ve: baja Anchosala y Fondosala o sube la camara)'))
+    else:
+        out.append((True, txt))
+    ps = personas_en_sala()
+    linea = 'personas %d' % len(ps)
+    for p in ps[:4]:
+        k = p.get('casilla')
+        linea += '   #%s (%.1f, %.1f m, %.2f) %s' % (
+            p.get('id', '?'), p['x'], p['y'], p.get('alt', 0.0),
+            'casilla %d -> celda %s' % (k, celda_de_casilla(W, c, k)) if k is not None else 'fuera')
+    if len(ps) > 4:
+        linea += '   ...'
+    out.append((None, linea))
+    if c['nivel'] >= 21:
+        fm = FUENTES_MIC[int(c['fuente_mic']) % len(FUENTES_MIC)]
+        mc = W.get('mic') or {}
+        if fm == 'chop':
+            out.append((False, 'micro: Fuentemic = chop (%s): no oye el microfono de verdad (%s)'
+                        % (c['chop_mic'] or '-', 'lo pone %s' % oido if oido else 'Fuentemic = microfono')))
+        elif not microfono_encontrado()[0]:
+            out.append((False, 'micro: sin microfono (%s)' % microfono_encontrado()[1]))
+        else:
+            out.append((True, 'micro: flujo %.2f/%.2f   onsets %d' % (mc.get('flujo', 0.0), c['umbral_onset'],
+                                                                     mc.get('n', 0))))
+    return out
+
+
+def radar_texto(frame=None):
+    """El texto del radar (Text TOP radar_texto)."""
+    if not radar_on():
+        return ''
+    try:
+        lineas = radar_diagnostico()
+    except Exception as e:
+        return 'RADAR  error: %s' % e
+    marca = {True: 'OK ', False: '!! ', None: '   '}
+    txt = ['RADAR DE LA CAMARA   (izquierda: el suelo desde el techo, la pantalla arriba; '
+           'derecha: lo que da el aparato)']
+    txt += [marca[b] + t for b, t in lineas]
+    return '\n'.join(txt)
 
 
 # --- la luz de la sala (fase 23) -------------------------------------------------

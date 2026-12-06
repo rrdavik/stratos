@@ -62,6 +62,7 @@ FASES = ['fase12_base.py', 'fase3_semilla.py', 'fase4_desborde.py', 'fase5_espec
          'fase41_nefanyamuto.py', 'fase42_godzilla_azul.py', 'fase43_ronda_genozilla.py',
          'fase44_enlace_sala.py', 'fase45_demo_sala.py']
 SALA = 'sala_virtual.py'           # no es una fase: la maqueta de la instalacion
+RADAR = 'radar_camara.py'          # tampoco: el radar de la camara (desde la fase 24), en Estratos
 # con --hasta, la sala se monta tras las fases si el corte llega a esta (sus demos juegan a
 # GENoZilla con lo de las fases 32 a 40); antes no, y sin ella no se juega la partida simulada
 SALA_DESDE = 'fase40_godzilla.py'
@@ -749,6 +750,10 @@ def main():
     if os.path.exists(os.path.join(REPO, PROYECTOR)):
         bien, _ = correr(sim, PROYECTOR, verbose)
         todo = todo and bien
+    con_radar = os.path.exists(os.path.join(REPO, RADAR)) and 'fase24_personas.py' in corridas
+    if con_radar:                       # el radar, en el proyecto de Estratos (con FASE1)
+        bien, _ = correr(sim, RADAR, verbose)
+        todo = todo and bien
     with contextlib.redirect_stdout(io.StringIO()):
         malas = sesion(sim)
     m = sim.op('/project1/FASE1/motor').module
@@ -862,6 +867,9 @@ def main():
         todo = todo and bien
     if os.path.exists(os.path.join(REPO, PROYECTOR)):        # el proyector, en Estratos
         bien, _ = correr(sim, PROYECTOR, verbose)
+        todo = todo and bien
+    if con_radar:                       # el radar, al final (relanzar la fase 10 rehace modo)
+        bien, _ = correr(sim, RADAR, verbose)
         todo = todo and bien
     if con_sala:
         hay = [o_.path for o_ in sim.op('/project1').children if o_.isCOMP and o_.op('sala_motor') is not None]

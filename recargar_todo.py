@@ -25,6 +25,8 @@ QUE HACE
     SALA = True (si no, un proyecto vacio empieza Estratos: fase12_base.py).
   - En Estratos.toe relanza /project1/PROYECTOR con proyector.py si ya estaba
     montado (la salida del proyector va con FASE1, no en Sala.toe).
+  - En Estratos.toe relanza el radar de la camara (radar_camara.py) si ya estaba
+    montado (o con RADAR = True), al final: relanzar la fase 10 lo desenchufa.
   - Para en la primera fase que falle (excepcion o linea FALLO / AUTOPRUEBA
     FALLIDA): las siguientes dependen de ella.
   - No lanza ajuste_vista.py (pisa lo ajustado a mano) ni nada que no sea
@@ -41,6 +43,7 @@ import sys
 
 CARPETA = 'C:/Users/DareDave/Downloads/est'
 SALA = False        # True: este proyecto es Sala.toe: montar la sala virtual aunque no exista todavia
+RADAR = False       # True: montar el radar de la camara (radar_camara.py) aunque no este
 
 FASES_ORDEN = ['fase3_semilla.py', 'fase4_desborde.py', 'fase5_especies.py',
                'fase6_ciclo.py', 'fase7_erosion.py', 'fase8_conchas.py',
@@ -155,6 +158,8 @@ def _recargar():
         plan += FASES_ORDEN + _fases_nuevas()
     if op('/project1/FASE1') is not None and op('/project1/PROYECTOR') is not None:
         plan.append('proyector.py')                  # Estratos.toe: la salida del proyector, si estaba
+    if op('/project1/FASE1') is not None and (RADAR or op('/project1/FASE1/radar_plano') is not None):
+        plan.append('radar_camara.py')               # al final: la fase 10 rehace modo y lo desenchufaba
 
     resumen = []
     faltan = []
