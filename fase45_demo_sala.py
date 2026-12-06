@@ -481,7 +481,7 @@ def prueba_publico(t, m, e, dm):
 COMPRUEBA = ['marca de jugador en la celda de cada persona', 'ocupacion en las celdas con gente y una corona',
              'un brote del mal y el monstruo en forma grande', 'el brote crece y desborda a sus vecinas',
              'rescatado: geologia o arquitectura con su ocupacion', 'cae (acum 0) y la zanja queda fijada',
-             'muere ahogado y aparece otro', 'acorralado pierde acum; si alguien se va, se escapa',
+             'con agua se ahoga y aparece otro; con 3 conchas o mas, zanja seca', 'acorralado pierde acum; si alguien se va, se escapa',
              'el pisoton le baja acum de 8', 'petrificado', 'el grito abre un pozo en su celda y cae',
              'aturdido y un relampago', 'un resultado de ronda y la noche']
 

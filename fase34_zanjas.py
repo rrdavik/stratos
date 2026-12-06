@@ -62,7 +62,7 @@ COMO USARLO
 CARPETA = 'C:/Users/DareDave/Downloads/est'
 exec(open(CARPETA + '/estratos_comun.py', encoding='utf-8').read())
 
-VERSION = 'fase34 v1  (el devorador: zanjas de las filas, caida del monstruo y agua)'
+VERSION = 'fase34 v2  (una fila cava como mucho 3 conchas; v1: el devorador: zanjas de las filas, caida del monstruo y agua)'
 banner(VERSION)
 
 base = require_base(34)
@@ -194,9 +194,9 @@ def _prueba(t, m):
     libres = [x for x in nuevas if x not in bloq]
     ya = [x for x in nuevas if x in bloq]
     t.check('al moverse alguien la zanja queda fijada: sus celdas, bloqueadas; una fila nueva de 5 que la '
-            'cruza solo cava (a 5 conchas) en sus celdas libres',
+            'cruza solo cava (como mucho 3 conchas, motor v161) en sus celdas libres',
             bloq == sorted(celdas) and libres and ya and all(J['zanjas'][x] == 3 and len(W['cols'][x]) == 5 for x in ya)
-            and all(J['zanjas'][x] == 5 for x in libres), 'bloqueadas %s, libres %s' % (bloq, libres))
+            and all(J['zanjas'][x] == m.ZANJA_MAX for x in libres), 'bloqueadas %s, libres %s' % (bloq, libres))
     m.on_pulse('Forzarciclo')
     W = m.world()
     t.check('Forzarciclo: el ciclo siguiente, sin bloqueadas ni zanjas de juego (las tapiza la concha nueva)',
