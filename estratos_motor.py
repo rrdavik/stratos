@@ -24959,8 +24959,8 @@ def radar_tam(k=0, frame=None):
 def _sala_virtual_manda():
     """(publico, oido): quien le ha quitado a FASE1 su Fuente o su microfono, o '' si nadie.
     Con la sala separada (fase 44, Sala.toe) lo toma el enlace (Publicosala, Oirsala) y lo
-    deja guardado; la demo de FASE1 (fase 45, Demosala) tambien toma el publico. Una sala
-    montada en este proyecto (sala_virtual de antes) lo tomaba con Alimentar y Usarmic."""
+    deja guardado; la demo de FASE1 (fase 45, Demosala) tambien toma el publico. FASE1 no
+    busca la sala en el proyecto (fase 45): una de antes la para la fase 44."""
     pub = oido = ''
     e = parent().op('enlace_sala')
     if e is not None:
@@ -24975,16 +24975,6 @@ def _sala_virtual_manda():
                 oido = 'la sala virtual por el enlace (apaga Oirsala en la pagina Salavirtual)'
         except Exception:
             pass
-    try:
-        s = op('/project1/SALA')
-        if s is not None and bool(s.par.Activa.eval()):
-            ali, mic = getattr(s.par, 'Alimentar', None), getattr(s.par, 'Usarmic', None)
-            if not pub and ali is not None and bool(ali.eval()):
-                pub = 'la sala virtual de este proyecto (apaga Alimentar o Activa en /project1/SALA)'
-            if not oido and mic is not None and bool(mic.eval()):
-                oido = 'la sala virtual de este proyecto (apaga Usarmic en /project1/SALA)'
-    except Exception:
-        pass
     return pub, oido
 
 
