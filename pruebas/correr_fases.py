@@ -752,7 +752,9 @@ def main():
         rs = h['resultados']
         bien = (h['estado'] == 'espera' and len(rs) == 2 and h['tres'] and h['cuatro'] and h['caidas'] >= 1
                 and h['muertes'] >= 1 and h['rescates'] >= 1 and h['crece'] >= 1 and len(h['conchas_mal']) == 2
-                and all(len(x) == r['mal'] > 0 for x, r in zip(h['conchas_mal'], rs)))
+                # motor v162: que una ronda acabe sin mal depende de la partida (el agua de las
+                # excavaciones la cambia): basta con que alguna lo tenga y cada concha guarde el suyo
+                and all(len(x) == r['mal'] for x, r in zip(h['conchas_mal'], rs)) and any(r['mal'] > 0 for r in rs))
         todo = todo and bien
         print('%-6s partida simulada: %s   caidas %d, ahogados %d, rescates %d, brote +%d, conchas con mal %s'
               % ('OK' if bien else 'FALLO', '  '.join('ronda %d publico %d mal %d (%s)' % (
