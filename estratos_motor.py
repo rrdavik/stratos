@@ -334,6 +334,11 @@
 #                 Ahora quien devora una celda que aun puede comer la acaba (no_soltar):
 #                 Trumpzilla, NefanyaMuto y Godzilla. El recalculo sigue (el cerco, la
 #                 sombra de la cara oculta y la tregua mandan como antes).
+#                 Motor v165 (fase 43 v13, proyector v2): EL MARCADOR RENOMBRADO. Los
+#                 equipos se llaman SPROUTS OF LIFE (antes NATURAL EVOLUTION) y EVIL
+#                 OUTBREAKS (antes OUTBREAKS OF EVIL); el marcador, un cuarto mas pequeno
+#                 y con los equipos uno debajo del otro, va en su propia capa para que la
+#                 mascara del proyector no lo corte.
 #                 Motor v164 (radar_camara.py): EL RADAR DE LA CAMARA. Para ver si la camara
 #                 cenital (Kinect v2 o Femto) llega: radar_imagen dibuja el suelo cubierto
 #                 desde el techo (alturas, casillas, densidad, lo que el aparato alcanza a
@@ -540,7 +545,7 @@
 # guardar el .toe y a recargar el motor.
 # =============================================================================
 
-MOTOR_VERSION = 'motor v164'
+MOTOR_VERSION = 'motor v165'
 
 import math
 import time as _time
@@ -26690,7 +26695,7 @@ def _legend_piel(c):
 
 def marcador(que, frame=None):
     """Motor v149 (fase 43 v3): el marcador para los operadores de FASE1. que: 'on',
-    'bien', 'mal' (textos: NATURAL EVOLUTION n, OUTBREAKS OF EVIL n), 'b0' 'b1' (el bien) y
+    'bien', 'mal' (textos: SPROUTS OF LIFE n, EVIL OUTBREAKS n; motor v165), 'b0' 'b1' (el bien) y
     'e0' 'e1' (el mal) + 'a' 'c' 'g' (atlas, cara, animacion; motor v150), 'ronda', 'reloj', 'final' (1 en los 5 s finales), 'n' (monstruos
     en pie) o 'm0' ... 'm3' + 'a' (atlas, -1 vacia), 'c' (cara), 'g' (animacion), 'b'
     (bando: 0 mal, 1 bien). Una vez por fotograma."""
@@ -26717,9 +26722,9 @@ def marcador_valor(M, que, entradas=None):
             return -1.0 if que[2] == 'a' else 0.0
         return 0.0 if que in ('final', 'n') else ''
     if que == 'bien':
-        return 'NATURAL EVOLUTION   %d' % M['publico']
+        return 'SPROUTS OF LIFE   %d' % M['publico']        # motor v165 (antes NATURAL EVOLUTION)
     if que == 'mal':
-        return 'OUTBREAKS OF EVIL   %d' % M['mal']
+        return 'EVIL OUTBREAKS   %d' % M['mal']           # motor v165 (antes OUTBREAKS OF EVIL)
     if casilla and que[0] in 'be':      # motor v152: los de cada bando que estan, en su orden
         orden = MARCADOR_ORDEN['bien' if que[0] == 'b' else 'mal']
         lista = sorted((x for x in M['monstruos'] if x[0] in orden), key=lambda x: orden.index(x[0]))

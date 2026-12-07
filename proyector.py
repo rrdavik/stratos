@@ -6,19 +6,36 @@ No es una fase: no cambia el nivel ni el mundo. Monta /project1/PROYECTOR, al
 lado de FASE1, con la salida para el proyector: la imagen de FASE1 recortada
 por una mascara circular que sigue al planeta, de modo que fuera del disco
 todo es negro absoluto (0, 0, 0). Lo que se salga del planeta (haces de la
-discoteca, sprites, titulos, marcador) queda fuera.
+discoteca, sprites) queda fuera.
+
+v2: el cuerpo 3D, separado en su mascara, se alinea a la derecha del cuadro
+(Alinear), y ENCIMA de la mascara van el marcador de la partida (arriba a la
+izquierda) y los titulos del juego, centrados en el cuerpo como en FASE1: ya
+no los corta el disco. Lo toma de FASE1 por separado (fase 43 v13): el render
+(render), el marcador (con_marcador) y los titulos (con_titulo_capa), los dos
+ultimos en capas transparentes. Con una FASE1 de antes de la fase 43 v13, la
+imagen entera (salida), como en la v1.
 
 QUE MONTA
 ---------
-  imagen       Select TOP: la salida de FASE1 (FASE1/salida).
+  imagen       Select TOP: el render de FASE1 (FASE1/render; v1 y FASE1 sin la
+               fase 43 v13: FASE1/salida).
+  capa_marcador, capa_titulos   Select TOP (v2): FASE1/con_marcador y
+               FASE1/con_titulo_capa, transparentes (sin ellos, capa_vacia).
   mascara      Script TOP: un disco blanco del tamano del planeta en pantalla,
                mas Margen, con el borde suavizado (Suavidad). Lo calcula
                proyector_mod con la camara del motor, fotograma a fotograma:
                si una concha nueva engorda el planeta y la camara se aleja, la
                mascara le sigue. Solo se recalcula cuando cambia.
   recorte      Multiply TOP: imagen x mascara.
-  patron       Script TOP: el patron de calibracion (Patron).
-  con_patron   Switch TOP: el recorte o el patron.
+  cuerpo       Transform TOP (v2): el recorte movido a su sitio (Alinear):
+               Desplazcuerpo, que pone proyector_mod, con negro fuera.
+  patron       Script TOP: el patron de calibracion (Patron), ya en su sitio.
+  con_patron   Switch TOP: el cuerpo o el patron.
+  titulos      Transform TOP (v2): capa_titulos movida igual que el cuerpo
+               (los titulos, centrados en el cuerpo).
+  con_titulos, con_capas  Over TOP (v2): los titulos y el marcador encima.
+  capas_si     Switch TOP (v2): con las capas (Capas y sin Patron) o sin ellas.
   encaje       Transform TOP: Desplazx, Desplazy y Escala, con negro fuera.
   espejo       Flip TOP: Espejo (horizontal) y Volteo (vertical), para
                proyectar desde detras de una gasa o con el proyector colgado.
@@ -39,6 +56,14 @@ PARAMETROS (pagina Proyector)
   Suavidad 0,06         ancho del borde suave, en fraccion del radio. Es el
                         «poco mas» alrededor del planeta: 0 = corte duro.
   Brillo 1              tope de la mascara (1 = la imagen tal cual).
+  Alinear derecha       v2: donde va el cuerpo con su mascara: derecha (el
+                        borde del disco a un 1 % del alto del borde derecho),
+                        centro (como en la v1) o izquierda. Con la camara de
+                        superficie o rasante (la mascara abierta) vuelve al
+                        centro.
+  Capas (encendido)     v2: el marcador y los titulos encima de la mascara.
+  Desplazcuerpo         lo pone el proyector: cuanto se mueve el cuerpo
+                        (fraccion del ancho). No lo toques.
   Abrirfueraglobo (encendido)  con la camara de superficie o rasante, que
                         llenan el cuadro, la mascara se abre entera durante la
                         transicion (20 s). Apagado, el disco se queda.
@@ -79,7 +104,7 @@ Relanzar es seguro: conserva los parametros que hayas tocado.
 CARPETA = 'C:/Users/DareDave/Downloads/est'
 exec(open(CARPETA + '/estratos_comun.py', encoding='utf-8').read())
 
-VERSION = 'proyector v1  (el planeta solo, flotando en la oscuridad: mascara que sigue a la camara)'
+VERSION = 'proyector v2  (el cuerpo a la derecha en su mascara; el marcador y los titulos encima de ella)'
 banner(VERSION)
 PROY_PATH = '/project1/PROYECTOR'
 
@@ -97,7 +122,7 @@ if nivel < 10:
 # EL MODULO: la geometria de la mascara, la mascara y el patron
 # -----------------------------------------------------------------------------
 
-PROYECTOR_MOD = r'''# proyector_mod (proyector v1): la mascara del planeta y el patron de calibracion.
+PROYECTOR_MOD = r'''# proyector_mod (proyector v2): la mascara del planeta y el patron de calibracion.
 # tick() corre cada fotograma (latido_proyector): mira la camara del motor de FASE1
 # y, solo si algo cambio, recalcula la mascara y el patron y recuece sus Script TOP.
 
@@ -174,24 +199,45 @@ def geometria():
     margen = float(_p('Margen', 0.25))
     suavidad = float(_p('Suavidad', 0.06))
     ro, suave = radio_mascara(r, w, h, margen, suavidad, abrir)
+    mascara = bool(_p('Mascara', True))
+    dx = desplazamiento(w, h, ro, suave, abrir, str(_p('Alinear', 'derecha')), mascara)
     return dict(w=w, h=h, r=r, lim=lim, alto=alto, ro=ro, suave=suave, abrir=abrir,
-                modo=cs.get('modo', 'globo'), mascara=bool(_p('Mascara', True)),
+                modo=cs.get('modo', 'globo'), mascara=mascara, dx=dx,
                 brillo=max(0.0, min(1.0, float(_p('Brillo', 1.0)))),
                 patron=str(_p('Patron', 'apagado')))
 
 
-def _distancias(w, h):
+AIRE = 0.01                             # v2: el disco alineado, a un 1 % del alto del borde
+
+
+def desplazamiento(w, h, ro, suave, abrir, alinear, mascara=True):
+    """v2: cuantos pixeles se mueve el cuerpo (+ a la derecha) para que el disco entero
+    (hasta el final del borde suave) quede a AIRE x h del borde: alinear 'derecha' o
+    'izquierda'; 'centro', sin mascara o si el disco no cabe, 0. Con la mascara abierta
+    (camara de superficie o rasante, abrir 0..1) vuelve al centro."""
+    if not mascara or alinear not in ('derecha', 'izquierda'):
+        return 0.0
+    libre = w / 2.0 - (ro + suave) - AIRE * h
+    if not (libre > 0.0):
+        return 0.0
+    d = libre * (1.0 - min(1.0, max(0.0, abrir)))
+    return float(round(d if alinear == 'derecha' else -d))
+
+
+def _distancias(w, h, dx=0.0):
     rj = ESTADO['rejilla']
-    if rj is None or rj[0] != (w, h):
+    if rj is None or rj[0] != (w, h, dx):
         y, x = numpy.mgrid[0:h, 0:w].astype(numpy.float32)
-        d = numpy.hypot(x + 0.5 - w / 2.0, y + 0.5 - h / 2.0).astype(numpy.float32)
-        rj = ESTADO['rejilla'] = ((w, h), d, x, y)
+        d = numpy.hypot(x + 0.5 - w / 2.0 - dx, y + 0.5 - h / 2.0).astype(numpy.float32)
+        rj = ESTADO['rejilla'] = ((w, h, dx), d, x, y)
     return rj[1], rj[2], rj[3]
 
 
-def disco(g):
-    """El disco (h x w, 0..1): 1 dentro de ro, borde suave (smoothstep) hasta ro + suave."""
-    d, _, _ = _distancias(g['w'], g['h'])
+def disco(g, dx=0.0):
+    """El disco (h x w, 0..1): 1 dentro de ro, borde suave (smoothstep) hasta ro + suave.
+    v2: centrado en el cuadro (la mascara: el render llega centrado y se mueve despues);
+    con dx, movido dx pixeles (el patron, que ya va en su sitio)."""
+    d, _, _ = _distancias(g['w'], g['h'], dx)
     if not g['mascara']:
         return numpy.ones_like(d)
     if g['suave'] <= 0.5:
@@ -217,16 +263,17 @@ def patron_array(g):
     encima, en lineas de 2 px, el planeta (blanco), el limite de las formaciones
     (amarillo), lo mas alto posible (naranja), la mascara y su borde (cian), la cruz del
     centro y el marco del cuadro (rojo)."""
+    dx = g.get('dx', 0.0)
     if g['patron'] == 'disco':
-        return mascara_array(g)
-    d, x, y = _distancias(g['w'], g['h'])
-    img = rgba(disco(g) * 0.12)
+        return rgba(disco(g, dx) * g['brillo'])
+    d, x, y = _distancias(g['w'], g['h'], dx)
+    img = rgba(disco(g, dx) * 0.12)
 
     def linea(sel, rgb):
         for k in range(3):
             img[..., k][sel] = rgb[k]
     w, h = g['w'], g['h']
-    linea((numpy.abs(x + 0.5 - w / 2.0) < 1.0) | (numpy.abs(y + 0.5 - h / 2.0) < 1.0), (0.35, 0.35, 0.35))
+    linea((numpy.abs(x + 0.5 - w / 2.0 - dx) < 1.0) | (numpy.abs(y + 0.5 - h / 2.0) < 1.0), (0.35, 0.35, 0.35))
     for r, col in ((g['alto'], (1.0, 0.45, 0.0)), (g['lim'], (1.0, 0.9, 0.0)),
                    (g['ro'] + g['suave'], (0.0, 0.35, 0.45)), (g['ro'], (0.0, 0.9, 1.0)),
                    (g['r'], (1.0, 1.0, 1.0))):
@@ -238,7 +285,7 @@ def patron_array(g):
 
 def clave(g):
     return (g['w'], g['h'], round(g['ro'] * 4) / 4.0, round(g['suave'] * 4) / 4.0, g['mascara'],
-            round(g['brillo'], 3), g['patron'],
+            round(g['brillo'], 3), g['patron'], g['dx'],
             round(min(g['r'], 1e9), 1), round(min(g['lim'], 1e9), 1), round(min(g['alto'], 1e9), 1))
 
 
@@ -257,6 +304,7 @@ def tick(forzar=False):
     if k == ESTADO['clave'] and not forzar:
         return False
     ESTADO['clave'] = k
+    poner_desplazamiento(g)
     ESTADO['mascara'] = mascara_array(g)
     ESTADO['patron'] = patron_array(g) if g['patron'] != 'apagado' else None
     for nm in ('mascara', 'patron'):
@@ -267,6 +315,16 @@ def tick(forzar=False):
             except Exception:
                 pass
     return True
+
+
+def poner_desplazamiento(g):
+    """v2: Desplazcuerpo (fraccion del ancho), del que tiran cuerpo y titulos."""
+    try:
+        v = g['dx'] / float(g['w'])
+        if abs(float(parent().par.Desplazcuerpo.eval()) - v) > 1e-9:
+            parent().par.Desplazcuerpo.val = v
+    except Exception:
+        pass
 
 
 def cocinar(scriptOp, nombre):
@@ -326,7 +384,7 @@ def preparar_fase1():
     return hecho
 '''
 
-MASCARA_CB = r'''# Script TOP 'mascara' (proyector v1): el disco del planeta, de proyector_mod.
+MASCARA_CB = r'''# Script TOP 'mascara' (proyector v2): el disco del planeta, de proyector_mod.
 
 def onSetupParameters(scriptOp):
     return
@@ -337,7 +395,7 @@ def onCook(scriptOp):
     return
 '''
 
-PATRON_CB = r'''# Script TOP 'patron' (proyector v1): el patron de calibracion, de proyector_mod.
+PATRON_CB = r'''# Script TOP 'patron' (proyector v2): el patron de calibracion, de proyector_mod.
 
 def onSetupParameters(scriptOp):
     return
@@ -348,14 +406,14 @@ def onCook(scriptOp):
     return
 '''
 
-LATIDO_PROYECTOR = r'''# latido_proyector (proyector v1): la mascara sigue a la camara de FASE1.
+LATIDO_PROYECTOR = r'''# latido_proyector (proyector v2): la mascara sigue a la camara de FASE1.
 
 def onFrameStart(frame):
     op('proyector_mod').module.tick()
     return
 '''
 
-PULSOS_PROYECTOR = r'''# pulsos_proyector (proyector v1): los botones de la pagina Proyector.
+PULSOS_PROYECTOR = r'''# pulsos_proyector (proyector v2): los botones de la pagina Proyector.
 
 def onPulse(par):
     m = op('proyector_mod').module
@@ -386,6 +444,10 @@ add_par(pr, page, 'float', 'Margen', 'Margen', 0.25, 0.0, 1.0, clamp=True)
 add_par(pr, page, 'float', 'Suavidad', 'Suavidad', 0.06, 0.0, 0.5, clamp=True)
 add_par(pr, page, 'float', 'Brillo', 'Brillo', 1.0, 0.0, 1.0, clamp=True)
 add_par(pr, page, 'toggle', 'Abrirfueraglobo', 'Abrir fuera del globo', True)
+add_par(pr, page, 'menu', 'Alinear', 'Alinear el cuerpo', 'derecha', menu=['derecha', 'centro', 'izquierda'],
+        menu_labels=['Derecha', 'Centro', 'Izquierda'])
+add_par(pr, page, 'toggle', 'Capas', 'Marcador y titulos encima de la mascara', True)
+add_par(pr, page, 'float', 'Desplazcuerpo', 'Desplazamiento del cuerpo (lo pone el proyector)', 0.0, -0.5, 0.5)
 add_par(pr, page, 'menu', 'Patron', 'Patron', 'apagado', menu=['apagado', 'disco', 'reticula'],
         menu_labels=['Apagado', 'Disco (lo que ilumina)', 'Reticula (anillos y marco)'])
 add_par(pr, page, 'float', 'Desplazx', 'Desplazamiento X', 0.0, -0.5, 0.5)
@@ -400,7 +462,8 @@ add_par(pr, page, 'pulse', 'Abrirventana', 'Abrir ventana')
 add_par(pr, page, 'pulse', 'Cerrarventana', 'Cerrar ventana')
 add_par(pr, page, 'pulse', 'Prepararfase1', 'Preparar FASE1')
 add_par(pr, page, 'str', 'Fase1', 'FASE1', COMP_PATH)
-ok('pagina Proyector: Mascara, Margen 0,25, Suavidad 0,06, Brillo, Abrirfueraglobo, Patron, '
+ok('pagina Proyector: Mascara, Margen 0,25, Suavidad 0,06, Brillo, Abrirfueraglobo, Alinear (derecha), Capas, '
+   'Patron, '
    'encaje (Desplazx/y, Escala, Espejo, Volteo), tamano del proyector, Monitor y botones')
 
 mod = get_or_make(pr, 'textDAT', 'proyector_mod', -400, 200)
@@ -410,8 +473,24 @@ cbm.text = MASCARA_CB
 cbp = get_or_make(pr, 'textDAT', 'patron_callbacks', -400, -200)
 cbp.text = PATRON_CB
 
+# v2: con la fase 43 v13, el render solo y, aparte, el marcador y los titulos (transparentes)
+CAPAS_F1 = all(fase1.op(n) is not None for n in ('render', 'con_marcador', 'con_titulo_capa'))
 imagen = get_or_make(pr, 'selectTOP', 'imagen', -200, 100)
-setp_any(imagen, ['top'], fase1.op('salida').path)
+setp_any(imagen, ['top'], fase1.op('render' if CAPAS_F1 else 'salida').path)
+vacia = get_or_make(pr, 'constantTOP', 'capa_vacia', -200, 400)
+for ch in ('colorr', 'colorg', 'colorb'):
+    setp(vacia, ch, 0.0)
+setp_any(vacia, ['alpha', 'colora'], 0.0)
+capa_mar = get_or_make(pr, 'selectTOP', 'capa_marcador', 0, 400)
+capa_tit = get_or_make(pr, 'selectTOP', 'capa_titulos', 0, 300)
+for t_, n_ in ((capa_mar, 'con_marcador'), (capa_tit, 'con_titulo_capa')):
+    setp_any(t_, ['top'], fase1.op(n_).path if CAPAS_F1 else vacia.path)
+if CAPAS_F1:
+    ok('imagen: FASE1/render (el cuerpo); capa_marcador y capa_titulos: FASE1/con_marcador y '
+       'FASE1/con_titulo_capa, encima de la mascara')
+else:
+    info('FASE1 sin el marcador y los titulos en capas (fase 43 v13): la imagen entera (salida), recortada '
+         'por la mascara como en la v1. Relanza fase43_ronda_genozilla.py y despues este script')
 mascara = get_or_make(pr, 'scriptTOP', 'mascara', -200, 0)
 setp_any(mascara, ['callbacks', 'callbackdat', 'dat'], 'mascara_callbacks')
 patron = get_or_make(pr, 'scriptTOP', 'patron', -200, -200)
@@ -423,13 +502,39 @@ for t_ in (mascara, patron):
 recorte = get_or_make(pr, 'multiplyTOP', 'recorte', 0, 50)
 connect(recorte, imagen, 0)
 connect(recorte, mascara, 1)
+cuerpo = get_or_make(pr, 'transformTOP', 'cuerpo', 100, 50)     # v2: el cuerpo, a su sitio
+connect(cuerpo, recorte, 0)
+titulos = get_or_make(pr, 'transformTOP', 'titulos', 100, 300)  # los titulos, con el cuerpo
+connect(titulos, capa_tit, 0)
+sin_extend = []
+for t_ in (cuerpo, titulos):
+    setexpr(t_, 'tx', 'parent().par.Desplazcuerpo')
+    if not setmenu(t_, ['extend'], ['zero']):
+        sin_extend.append(t_.name)
+if sin_extend:
+    info('%s: pon a mano Extend = Zero en el Transform TOP (negro fuera de la imagen)' % ', '.join(sin_extend))
 con_patron = get_or_make(pr, 'switchTOP', 'con_patron', 200, 0)
-connect(con_patron, recorte, 0)
+connect(con_patron, cuerpo, 0)
 connect(con_patron, patron, 1)
 setexpr(con_patron, 'index', "0 if parent().par.Patron.eval() == 'apagado' else 1")
 
-encaje = get_or_make(pr, 'transformTOP', 'encaje', 400, 0)
-connect(encaje, con_patron, 0)
+
+def encima(nombre, arriba, abajo, x, y):
+    o = get_or_make(pr, 'overTOP', nombre, x, y)
+    connect(o, arriba, 0)               # la 0 encima de la 1 (como en la fase 43)
+    connect(o, abajo, 1)
+    return o
+
+
+con_titulos = encima('con_titulos', titulos, con_patron, 300, 200)
+con_capas = encima('con_capas', capa_mar, con_titulos, 400, 300)
+capas_si = get_or_make(pr, 'switchTOP', 'capas_si', 400, 100)
+connect(capas_si, con_patron, 0)
+connect(capas_si, con_capas, 1)
+setexpr(capas_si, 'index', "1 if (parent().par.Capas and parent().par.Patron.eval() == 'apagado') else 0")
+
+encaje = get_or_make(pr, 'transformTOP', 'encaje', 500, 0)
+connect(encaje, capas_si, 0)
 setexpr(encaje, 'tx', 'parent().par.Desplazx')
 setexpr(encaje, 'ty', 'parent().par.Desplazy')
 setexpr(encaje, 'sx', 'parent().par.Escala')
@@ -456,7 +561,8 @@ try:
     out.color = (0.1, 0.8, 0.9)
 except Exception:
     pass
-ok('cadena: imagen (FASE1/salida) x mascara -> con_patron -> encaje -> espejo -> ajuste -> salida_proyector')
+ok('cadena: imagen x mascara -> cuerpo (Alinear) -> con_patron -> titulos y marcador encima (capas_si) -> encaje '
+   '-> espejo -> ajuste -> salida_proyector')
 
 ventana = get_or_make(pr, 'windowCOMP', 'ventana', 1200, 0)
 if not setp_any(ventana, ['winop'], out.path):
@@ -500,8 +606,9 @@ for t_ in (mascara, patron):
         pass
 g = pm.ESTADO.get('geo')
 if g is not None:
-    ok('mascara: planeta de %.0f px de radio en %d x %d; opaca hasta %.0f px, borde hasta %.0f px'
-       % (g['r'], g['w'], g['h'], g['ro'], g['ro'] + g['suave']))
+    ok('mascara: planeta de %.0f px de radio en %d x %d; opaca hasta %.0f px, borde hasta %.0f px; el cuerpo '
+       'movido %+.0f px (Alinear %s)' % (g['r'], g['w'], g['h'], g['ro'], g['ro'] + g['suave'], g['dx'],
+                                          pr.par.Alinear.eval()))
 
 # como esta FASE1 para proyectar
 avisos = []
@@ -537,7 +644,7 @@ def prueba(t):
     m = t.m
     mo = pr.op('proyector_mod').module
     guardar = dict((nm, getattr(pr.par, nm).eval()) for nm in
-                   ('Mascara', 'Margen', 'Suavidad', 'Brillo', 'Patron', 'Abrirfueraglobo'))
+                   ('Mascara', 'Margen', 'Suavidad', 'Brillo', 'Patron', 'Abrirfueraglobo', 'Alinear', 'Capas'))
     try:
         _prueba(t, m, mo, _m)
     finally:
@@ -553,13 +660,25 @@ def _prueba(t, m, mo, _m):
     pr.par.Brillo = 1.0
     pr.par.Patron = 'apagado'
     pr.par.Abrirfueraglobo = True
+    pr.par.Alinear = 'derecha'
+    pr.par.Capas = True
 
     # 1. la cadena
-    t.check('la cadena: FASE1/salida x mascara, patron, encaje, espejo, ajuste y la ventana con salida_proyector',
-            nombre_op(pr.op('imagen').par.top.eval()) == 'salida'
+    t.check('la cadena: FASE1/render x mascara, cuerpo, patron, titulos y marcador encima, encaje, espejo, ajuste '
+            'y la ventana con salida_proyector',
+            nombre_op(pr.op('imagen').par.top.eval()) == 'render'
+            and nombre_op(pr.op('capa_marcador').par.top.eval()) == 'con_marcador'
+            and nombre_op(pr.op('capa_titulos').par.top.eval()) == 'con_titulo_capa'
             and pr.op('recorte').inputs[0] is pr.op('imagen') and pr.op('recorte').inputs[1] is pr.op('mascara')
+            and pr.op('cuerpo').inputs[0] is pr.op('recorte') and pr.op('con_patron').inputs[0] is pr.op('cuerpo')
+            and pr.op('titulos').inputs[0] is pr.op('capa_titulos')
+            and [x.name for x in pr.op('con_titulos').inputs] == ['titulos', 'con_patron']
+            and [x.name for x in pr.op('con_capas').inputs] == ['capa_marcador', 'con_titulos']
+            and pr.op('encaje').inputs[0] is pr.op('capas_si')
             and pr.op('salida_proyector').inputs[0] is pr.op('ajuste')
-            and str(pr.op('ventana').par.winop.eval()).endswith('salida_proyector'))
+            and str(pr.op('ventana').par.winop.eval()).endswith('salida_proyector'),
+            'imagen %s, capas %s y %s' % (pr.op('imagen').par.top.eval(), pr.op('capa_marcador').par.top.eval(),
+                                          pr.op('capa_titulos').par.top.eval()))
 
     # 2. el radio sale de la camara del motor
     mo.tick(forzar=True)
@@ -586,6 +705,35 @@ def _prueba(t, m, mo, _m):
             'opaca hasta %d px, negra desde %d px' % (dentro, fuera))
     t.check('Margen 0,2 y Suavidad 0,06: opaca hasta 1,2 radios y borde de 0,06 radios',
             abs(g['ro'] - 1.2 * g['r']) < 1e-6 and abs(g['suave'] - 0.06 * g['r']) < 1e-6)
+
+    # 3b. v2: el cuerpo a la derecha, y los titulos con el; el marcador, quieto
+    aire = mo.AIRE * g['h']
+    borde = g['w'] / 2.0 + g['dx'] + g['ro'] + g['suave']
+    tx = float(pr.op('cuerpo').par.tx.eval())
+    t.check('Alinear derecha: el cuerpo y su mascara se mueven a la derecha hasta que el disco queda a un 1 %% del '
+            'alto del borde; los titulos se mueven igual; el marcador no',
+            g['dx'] > 0.0 and abs(borde - (g['w'] - aire)) <= 0.5
+            and abs(tx - g['dx'] / g['w']) < 1e-9 and abs(float(pr.op('titulos').par.tx.eval()) - tx) < 1e-9
+            and int(pr.op('capas_si').par.index.eval()) == 1,
+            'movido %+.0f px (%.3f del ancho), el disco acaba a %.1f px de %d' % (g['dx'], tx, borde, g['w']))
+    pr.par.Alinear = 'centro'
+    mo.tick()
+    centro = mo.ESTADO['geo']['dx'] == 0.0 and float(pr.par.Desplazcuerpo.eval()) == 0.0
+    pr.par.Alinear = 'izquierda'
+    mo.tick()
+    izq = mo.ESTADO['geo']['dx'] == -g['dx']
+    pr.par.Alinear = 'derecha'
+    mo.tick()
+    abierta = mo.desplazamiento(1280, 720, 300.0, 20.0, 1.0, 'derecha') == 0.0
+    media = mo.desplazamiento(1280, 720, 300.0, 20.0, 0.5, 'derecha')
+    entera = mo.desplazamiento(1280, 720, 300.0, 20.0, 0.0, 'derecha')
+    pr.par.Capas = False
+    sin_capas = int(pr.op('capas_si').par.index.eval()) == 0
+    pr.par.Capas = True
+    t.check('Alinear centro: quieto; izquierda: lo mismo al otro lado; con la mascara abierta vuelve al centro (a '
+            'medias en la transicion); Capas apagado: sin marcador ni titulos',
+            centro and izq and abierta and entera == round(640 - 320 - 7.2) and abs(media - entera / 2.0) <= 0.5
+            and sin_capas and mo.ESTADO['geo']['dx'] == g['dx'])
 
     # 4. sin recalcular si nada cambia; Brillo y Mascara apagada
     t.check('sin cambios, no se recalcula', mo.tick() is False)
@@ -619,16 +767,19 @@ def _prueba(t, m, mo, _m):
     pr.par.Patron = 'disco'
     mo.tick()
     p = mo.ESTADO['patron']
-    t.check('Patron disco: el disco blanco (lo que ilumina el proyector) y el switch en el patron',
-            p is not None and p[cy, cx, 0] == 1.0 and p[0, 0, 0] == 0.0
-            and int(pr.op('con_patron').par.index.eval()) == 1)
+    cxd = cx + int(g['dx'])             # v2: el patron, ya en su sitio (con el cuerpo)
+    t.check('Patron disco: el disco blanco (lo que ilumina el proyector), donde va el cuerpo; el switch en el '
+            'patron y sin capas',
+            p is not None and p[cy, cxd, 0] == 1.0 and p[0, 0, 0] == 0.0
+            and (g['dx'] == 0.0 or p[cy, cx - int(g['ro'] + g['suave']) + int(g['dx']) - 3, 0] == 0.0)
+            and int(pr.op('con_patron').par.index.eval()) == 1 and int(pr.op('capas_si').par.index.eval()) == 0)
     pr.par.Patron = 'reticula'
     mo.tick()
     p = mo.ESTADO['patron']
     rr = int(round(g['r']))
     t.check('Patron reticula: el marco rojo, el anillo blanco del planeta y el cian de la mascara',
-            tuple(p[0, cx // 2, :3]) == (1.0, 0.0, 0.0) and p[cy, cx + rr, 1] == 1.0
-            and (cx + int(round(g['ro'])) >= w or tuple(p[cy, cx + int(round(g['ro'])), :3]) == (0.0, 0.9, 1.0)),
+            tuple(p[0, cx // 2, :3]) == (1.0, 0.0, 0.0) and p[cy, cxd + rr, 1] == 1.0
+            and (cxd + int(round(g['ro'])) >= w or tuple(p[cy, cxd + int(round(g['ro'])), :3]) == (0.0, 0.9, 1.0)),
             'limite de las formaciones a %.0f px, lo mas alto a %.0f px' % (g['lim'], g['alto']))
     pr.par.Patron = 'apagado'
     mo.tick()
