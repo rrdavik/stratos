@@ -34,10 +34,10 @@ QUE HACE
                neutro y el mundo nuevo volvia al 100 % naturaleza. Apagado, como
                antes.
   MARCADOR     v3-v8 (motor v149-v152): con Marcador (encendido), en modo
-               juego, encima del mundo, en una linea arriba, pequeno y sin
-               recuadros (v8): NATURAL EVOLUTION n (celdas del publico) y sus
-               monstruos, OUTBREAKS OF EVIL n (celdas del mal) y los suyos, y a
-               la derecha RONDA n y el reloj (rojo en los 5 s finales). Los
+               juego, encima del mundo, arriba, pequeno y sin recuadros:
+               SPROUTS OF LIFE n (celdas del publico) y sus monstruos y, debajo
+               (v13), EVIL OUTBREAKS n (celdas del mal) y los suyos, y a la
+               derecha RONDA n y el reloj (rojo en los 5 s finales). Los
                monstruos salen cuando aparecen en el planeta, en el orden de su
                bando (primero Godzilla verde y Trumpzilla, luego el azul y
                NefanyaMuto), con la cara y la animacion de su sprite del mundo.
@@ -45,6 +45,9 @@ QUE HACE
                v11: el shader lee los cuatro monstruos de un solo atlas
                (sprites/marcador_atlas.png): el GLSL TOP se quedaba con tres de
                los cuatro atlas enchufados (v9 y v10, sin el Godzilla verde).
+               v13 (motor v165): un cuarto mas pequeno, los equipos uno debajo
+               del otro en la esquina de arriba a la izquierda, y renombrados
+               (antes NATURAL EVOLUTION y OUTBREAKS OF EVIL).
   APAGADO      Rondagenozilla apagado: las rondas de siempre (fase 32). La
                partida libre (Partidalibre) tampoco tiene rondas. La demo
                GENoZilla de la sala la apaga mientras dura.
@@ -55,16 +58,21 @@ QUE HACE
 OPERADORES (en /project1/FASE1)
 -------------------------------
   titulo_juego, titulo_juego_sombra, titulo_juego_sub   Text TOP (1280 x 720)
-  con_titulo_sombra, con_titulo_texto, con_titulo_juego Over TOP: el titulo
-               encima del render. con_rotulo (la leyenda) y spout_sala (la sala
-               virtual, fase 44) salen de con_titulo_juego. v12: sin out_render
-               (la sala esta en su propio proyecto y ve la imagen por Spout).
+  con_titulo_sombra, con_titulo_texto, con_titulo_capa  Over TOP: los titulos
+               solos, transparentes (v13). con_mundo_marcador (el render con el
+               marcador) y con_titulo_juego (los titulos encima): con_rotulo (la
+               leyenda) y spout_sala (la sala virtual, fase 44) salen de
+               con_titulo_juego. v12: sin out_render (la sala esta en su propio
+               proyecto y ve la imagen por Spout). v13: el proyector
+               (proyector.py) toma por separado render, con_marcador y
+               con_titulo_capa: la mascara recorta el planeta, no el marcador ni
+               los titulos.
   marcador_monstruos (GLSL TOP, marcador_pixel; v11: una entrada, marcador_atlas,
   el Movie File In de sprites/marcador_atlas.png con los cuatro atlas en uno),
   marcador_seguro (Switch TOP: transparente, marcador_vacio, si el shader
   falla), marcador_bien, marcador_mal, marcador_ronda, marcador_reloj (Text
-  TOP) y con_marcador_* (Over TOP): el marcador encima del render
-  (con_marcador), debajo de los titulos.
+  TOP) y con_marcador_* (Over TOP): el marcador en una capa transparente
+  (con_marcador; v13: sobre marcador_vacio, no sobre el render).
 
 PARAMETROS (Juego: Partida; Herenciareparto en Crecimiento: Especies y mezcla)
 -----------------------------------------------------------------------------
@@ -88,7 +96,7 @@ COMO USARLO
 CARPETA = 'C:/Users/DareDave/Downloads/est'
 exec(open(CARPETA + '/estratos_comun.py', encoding='utf-8').read())
 
-VERSION = 'fase43 v12  (sin out_render: la sala virtual ve el titulo por Spout; v11: el marcador de un solo atlas)'
+VERSION = 'fase43 v13  (el marcador un cuarto mas pequeno, los equipos uno debajo del otro; marcador y titulos en capas para el proyector)'
 banner(VERSION)
 
 base = require_base(43)
@@ -174,8 +182,8 @@ def over(nombre, arriba, abajo, x, y):
 # -----------------------------------------------------------------------------
 # OPERADORES (v4): el marcador encima del mundo
 # -----------------------------------------------------------------------------
-# v8: una linea arriba, sin recuadros: NATURAL EVOLUTION n y los monstruos del bien que
-# estan (Godzilla, el azul), OUTBREAKS OF EVIL n y los del mal (Trumpzilla, NefanyaMuto),
+# v8: arriba, sin recuadros: SPROUTS OF LIFE n y los monstruos del bien que estan
+# (Godzilla, el azul) y, debajo (v13), EVIL OUTBREAKS n y los del mal (Trumpzilla, NefanyaMuto),
 # cada uno con la cara y la animacion de su sprite del mundo (las mismas cuentas que
 # sprite_vertex); a la derecha, la ronda y su reloj. Los monstruos, en un GLSL TOP
 # (marcador_monstruos, con los atlas de entrada); los textos, Text TOP. v4: si el GLSL
@@ -183,25 +191,29 @@ def over(nombre, arriba, abajo, x, y):
 
 MAR = "parent().op('motor').module.marcador('%s', absTime.frame)"
 ANCHO, ALTO = 1280, 720
-MARGEN = 16
-# v8: todo en una linea arriba, mas pequeno y sin recuadros:
-#   NATURAL EVOLUTION n  [Godzilla][azul]   OUTBREAKS OF EVIL n  [Trumpzilla][NefanyaMuto]   ...   RONDA n  m:ss
+# v13: un cuarto mas pequeno (x 0,75) y los equipos uno debajo del otro, arriba a la
+# izquierda (con la mascara del proyector, en una linea se cortaba):
+#   SPROUTS OF LIFE n  [Godzilla][azul]                         RONDA n  m:ss
+#   EVIL OUTBREAKS n   [Trumpzilla][NefanyaMuto]
 # Los monstruos salen cuando aparecen en el planeta y en ese orden de bando (primero
 # Godzilla verde y Trumpzilla, luego el azul y NefanyaMuto); los que no estan, no salen.
-LINEA = 48                              # el alto de la linea (y de los monstruos)
-SPRITE_W, SPRITE_H = 36, 48             # un monstruo (el aspecto del atlas, 0,75)
-PAD = 6
-TEXTO_W = 270                           # lo que ocupa cada titulo con su numero (v9: Bahnschrift es ancha)
-BIEN_TXT_X = MARGEN
-BIEN_SPR_X = BIEN_TXT_X + TEXTO_W
-MAL_TXT_X = BIEN_SPR_X + 2 * (SPRITE_W + PAD) + 24
-MAL_SPR_X = MAL_TXT_X + TEXTO_W
-LINEA_Y = ALTO - MARGEN - LINEA         # abajo de la linea (y hacia arriba)
-CENTRO_Y = MARGEN + LINEA // 2          # el centro de la linea, desde arriba
+ESCALA_MAR = 0.75
+MARGEN = 12
+LINEA = 36                              # el alto de cada fila (y de los monstruos); v8-v12: 48
+SEPARA = 4                              # entre la fila del bien y la del mal
+SPRITE_W, SPRITE_H = 27, 36             # un monstruo (el aspecto del atlas, 0,75)
+PAD = 4
+TEXTO_W = 190                           # lo que ocupa cada titulo con su numero (Bahnschrift es ancha)
+BIEN_TXT_X = MAL_TXT_X = MARGEN
+BIEN_SPR_X = MAL_SPR_X = MARGEN + TEXTO_W
+CENTRO_Y = MARGEN + LINEA // 2          # el centro de la fila del bien, desde arriba
+CENTRO_MAL_Y = CENTRO_Y + LINEA + SEPARA    # el de la fila del mal, debajo
+LINEA_Y = ALTO - MARGEN - LINEA         # abajo de la fila del bien (y hacia arriba)
+LINEA_MAL_Y = LINEA_Y - LINEA - SEPARA  # abajo de la fila del mal
 
 MARCADOR_PIXEL = """// Estratos - el marcador de la partida (fase 43 v8): en una linea, sin recuadros, los
-// monstruos de cada bando que estan en el planeta (los del bien tras NATURAL EVOLUTION,
-// los del mal tras OUTBREAKS OF EVIL), cada uno con la cara del atlas (4 x 3 celdas) y la
+// monstruos de cada bando que estan en el planeta (los del bien tras SPROUTS OF LIFE,
+// los del mal tras EVIL OUTBREAKS, en la fila de debajo; v13), cada uno con la cara del atlas (4 x 3 celdas) y la
 // animacion de su sprite del mundo (sprite_vertex), con una sombra suave. Una entrada (v11):
 // marcador_atlas, los cuatro atlas en uno.
 uniform vec4 uMar;          // x encendido, y los 5 s finales, z el reloj (s)
@@ -425,7 +437,7 @@ uniforme(mon_top, 0, 'uMar', [MAR % 'on', MAR % 'final', 'absTime.seconds', 0])
 for k, nombre in enumerate(('b0', 'b1', 'e0', 'e1')):
     uniforme(mon_top, 1 + k, 'u' + nombre.upper(), [MAR % (nombre + x) for x in 'acg'] + [0])
 uniforme(mon_top, 5, 'uSprB', [BIEN_SPR_X, LINEA_Y, SPRITE_W, SPRITE_H])
-uniforme(mon_top, 6, 'uSprE', [MAL_SPR_X, LINEA_Y, SPRITE_W, SPRITE_H])
+uniforme(mon_top, 6, 'uSprE', [MAL_SPR_X, LINEA_MAL_Y, SPRITE_W, SPRITE_H])
 uniforme(mon_top, 7, 'uPad', [PAD, 0, 0, 0])
 for k in (8,):                          # v8: ya no hay uCasilla (v4-v7)
     setp_any(mon_top, ['vec%dname' % k], '')
@@ -477,25 +489,28 @@ def marcador_top(nombre, x, y, que, tam, color, alinea, dx, dy, color_expr=None)
     return o, bool(transp)
 
 
-TAM_TXT, TAM_RONDA, TAM_RELOJ = 17, 15, 30
+TAM_TXT, TAM_RONDA, TAM_RELOJ = 13, 11, 22          # v13: x 0,75 (v8-v12: 17, 15, 30)
 t_bien, b1 = marcador_top('marcador_bien', 300, -980, 'bien', TAM_TXT, (0.55, 1.0, 0.68), 'left', BIEN_TXT_X,
                           -(CENTRO_Y - TAM_TXT // 2 - 2))
 t_mal, b2 = marcador_top('marcador_mal', 300, -1060, 'mal', TAM_TXT, (1.0, 0.55, 0.48), 'left', MAL_TXT_X,
-                         -(CENTRO_Y - TAM_TXT // 2 - 2))
+                         -(CENTRO_MAL_Y - TAM_TXT // 2 - 2))
 t_ronda, b3 = marcador_top('marcador_ronda', 300, -1140, 'ronda', TAM_RONDA, (0.92, 0.92, 0.96), 'right',
-                           -(MARGEN + 86), -(CENTRO_Y - TAM_RONDA // 2 - 2))
+                           -(MARGEN + 64), -(CENTRO_Y - TAM_RONDA // 2 - 2))
 fin_rgb = ["1.0", "0.35 if %s else 1.0" % (MAR % 'final'), "0.30 if %s else 1.0" % (MAR % 'final')]
 t_reloj, b4 = marcador_top('marcador_reloj', 300, -1220, 'reloj', TAM_RELOJ, None, 'right', -MARGEN,
                            -(CENTRO_Y - TAM_RELOJ // 2 - 2), color_expr=fin_rgb)
-h1 = over('con_marcador_fondo', seguro, base.op('render'), 520, -800)
+# v13: el marcador y los titulos, en capas transparentes (con_marcador, con_titulo_capa): el
+# proyector las pone encima de su mascara; aqui, encima del render (con_titulo_juego)
+h1 = over('con_marcador_fondo', seguro, vacio, 520, -800)
 h2 = over('con_marcador_textos', t_bien, h1, 520, -980)
 h3 = over('con_marcador_textos2', t_mal, h2, 520, -1060)
 h4 = over('con_marcador_textos3', t_ronda, h3, 520, -1140)
 h5 = over('con_marcador', t_reloj, h4, 520, -1220)
 if not faltan and b1 and b2 and b3 and b4:
-    ok('marcador: NATURAL EVOLUTION y OUTBREAKS OF EVIL (arriba a la izquierda: sus celdas y sus monstruos en '
-       'accion; marcador_monstruos con el atlas de los cuatro, marcador_atlas) y el reloj de la ronda (arriba a la derecha), '
-       'encima del render (con_marcador); si el shader falla, transparente (marcador_seguro)')
+    ok('marcador: SPROUTS OF LIFE y, debajo, EVIL OUTBREAKS (arriba a la izquierda: sus celdas y sus monstruos '
+       'en accion; marcador_monstruos con el atlas de los cuatro, marcador_atlas) y el reloj de la ronda (arriba a '
+       'la derecha), un cuarto mas pequeno, en una capa transparente (con_marcador); si el shader falla, '
+       'transparente (marcador_seguro)')
 else:
     info('marcador: falta %s (el shader dibuja solo los de antes) o no pude hacer transparente algun Text TOP'
          % ', '.join(faltan))
@@ -504,9 +519,11 @@ render = base.op('render')
 sombra, t1 = titulo_top('titulo_juego_sombra', 520, -560, TAM_TIT, (0.0, 0.0, 0.0), LETRA_TIT, dx=7, dy=-7)
 texto, t2 = titulo_top('titulo_juego', 520, -640, TAM_TIT, None, LETRA_TIT)
 sub, t3 = titulo_top('titulo_juego_sub', 520, -720, TAM_SUB, (0.92, 0.92, 0.96), LETRA_SUB, dy=-120, sub=True)
-c1 = over('con_titulo_sombra', sombra, base.op('con_marcador') or render, 740, -560)
+c1 = over('con_titulo_sombra', sombra, vacio, 740, -560)
 c2 = over('con_titulo_texto', texto, c1, 740, -640)
-c3 = over('con_titulo_juego', sub, c2, 740, -720)
+capa = over('con_titulo_capa', sub, c2, 740, -720)          # v13: los titulos solos, transparentes
+mundo = over('con_mundo_marcador', h5, render, 960, -800)   # v13: el render con el marcador
+c3 = over('con_titulo_juego', capa, mundo, 960, -720)       # y encima los titulos
 rot = base.op('con_rotulo')
 if rot is not None:
     try:
@@ -518,7 +535,8 @@ if rot is not None:
 # la v11 se enchufaba aqui out_render, el Out TOP de una sala en este proyecto (lo quita la fase 44 v3)
 if t1 and t2 and t3:
     ok('titulo de la ronda en el centro del mundo: titulo_juego (%s %d, con sombra) y titulo_juego_sub (%s); '
-       'con_titulo_juego -> con_rotulo' % (LETRA_TIT, TAM_TIT, LETRA_SUB))
+       'con_titulo_capa (transparente) sobre render y marcador = con_titulo_juego -> con_rotulo'
+       % (LETRA_TIT, TAM_TIT, LETRA_SUB))
 else:
     info('titulo_juego: no pude hacer transparente el fondo de algun Text TOP; revisa bgalpha')
 
@@ -534,13 +552,15 @@ leeme(base, 43, """FASE 43 - LA RONDA GENOZILLA
   5 s finales, estroboscopio y 5 ... 1; al acabar, Stratos x GENoZilla Ends!!!
   v2: con Herenciareparto, lo heredado conserva su especie y cuenta en el
   reparto (construido, globo N/C/I y el tramo del mundo nuevo).
-  v3-v8: Marcador, en una linea arriba y sin recuadros: NATURAL EVOLUTION n y
-  sus monstruos, OUTBREAKS OF EVIL n y los suyos (los que estan, segun
-  aparecen, gesticulando como sus sprites) y a la derecha la ronda y su reloj.
+  v3-v8: Marcador, arriba y sin recuadros: SPROUTS OF LIFE n y sus monstruos,
+  debajo EVIL OUTBREAKS n y los suyos (los que estan, segun aparecen,
+  gesticulando como sus sprites) y a la derecha la ronda y su reloj.
   Si el shader falla, el marcador queda transparente. v11: los cuatro
   monstruos en un solo atlas (sprites/marcador_atlas.png): el Godzilla verde
   vuelve a salir. v12: sin out_render; la sala virtual (en Sala.toe) ve el
-  titulo por Spout.""")
+  titulo por Spout. v13: el marcador un cuarto mas pequeno, con los equipos
+  uno debajo del otro; marcador (con_marcador) y titulos (con_titulo_capa) en
+  capas transparentes, que el proyector pone encima de su mascara.""")
 
 print_report()
 
@@ -739,7 +759,10 @@ def _prueba(t, m):
                                                'con_marcador'))
     bajo_titulo = nombres_entradas(sh) if sh is not None else []
     entradas = nombres_entradas(base.op('marcador_monstruos'))
-    cable = len(bajo_titulo) > 1 and bajo_titulo[1] == 'con_marcador' and entradas == ['marcador_atlas']
+    cable = (len(bajo_titulo) > 1 and bajo_titulo[1] == 'marcador_vacio' and entradas == ['marcador_atlas']
+             and nombres_entradas(base.op('con_mundo_marcador')) == ['con_marcador', 'render']
+             and nombres_entradas(base.op('con_titulo_juego')) == ['con_titulo_capa', 'con_mundo_marcador']
+             and nombres_entradas(base.op('con_marcador_fondo')) == ['marcador_seguro', 'marcador_vacio'])
     vals = [m.marcador_valor(M1, q) for q in ('bien', 'mal', 'e0a', 'e0c', 'e0g', 'e0v', 'e1a', 'e1v', 'b1a',
                                                 'b1g', 'b1v')]
     # v8: en la linea, los de cada bando que estan y en su orden (verde y azul; Trumpzilla y NefanyaMuto)
@@ -753,15 +776,15 @@ def _prueba(t, m):
     base.par.Marcador = False
     apagado = m.marcador_gz(W, m.cfg(), S3.now)
     t.check('el marcador: construidas y mal (el recuento), ESPERANDO sin monstruo; con Trumpzilla, RONDA 1, su '
-            'reloj y su casilla con la cara y la animacion de su sprite; los operadores encima del render y '
-            'debajo de los titulos; Marcador apagado, nada',
+            'reloj y su casilla con la cara y la animacion de su sprite; el marcador y los titulos en capas '
+            'transparentes, encima del render en con_titulo_juego; Marcador apagado, nada',
             ops and cable and M0 is not None and M0['ronda'] == 'ESPERANDO' and M0['monstruos'] == []
             and M0['publico'] == rec0['publico'] and M0['mal'] == rec0['mal'] and M1['ronda'] == 'RONDA 1'
             and M1['reloj'] == '0:20' and len(M1['monstruos']) == 1 and M1['monstruos'][0][0] == 0
             and M1['monstruos'][0][1] == m.EMOCIONES_MON.index(cara)
             and M1['monstruos'][0][2] == m.ANIMS_MON.index(anim) and M1['monstruos'][0][3] == 'mal'
             and apagado is None
-            and vals == ['NATURAL EVOLUTION   %d' % M1['publico'], 'OUTBREAKS OF EVIL   %d' % M1['mal'], 0.0,
+            and vals == ['SPROUTS OF LIFE   %d' % M1['publico'], 'EVIL OUTBREAKS   %d' % M1['mal'], 0.0,
                          float(m.EMOCIONES_MON.index(cara)), float(m.ANIMS_MON.index(anim)), 1.0, -1.0, 0.0, -1.0,
                          0.0, 0.0]
             and orden == [2.0, 3.0, 0.0, 1.0] and solo_nefa == [1.0, -1.0, 3.0, -1.0]
