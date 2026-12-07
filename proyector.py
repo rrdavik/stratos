@@ -666,9 +666,8 @@ def _prueba(t, m, mo, _m):
     # 1. la cadena
     t.check('la cadena: FASE1/render x mascara, cuerpo, patron, titulos y marcador encima, encaje, espejo, ajuste '
             'y la ventana con salida_proyector',
-            nombre_op(pr.op('imagen').par.top.eval()) == 'render'
-            and nombre_op(pr.op('capa_marcador').par.top.eval()) == 'con_marcador'
-            and nombre_op(pr.op('capa_titulos').par.top.eval()) == 'con_titulo_capa'
+            ([nombre_op(pr.op(n).par.top.eval()) for n in ('imagen', 'capa_marcador', 'capa_titulos')]
+             == (['render', 'con_marcador', 'con_titulo_capa'] if CAPAS_F1 else ['salida', 'capa_vacia', 'capa_vacia']))
             and pr.op('recorte').inputs[0] is pr.op('imagen') and pr.op('recorte').inputs[1] is pr.op('mascara')
             and pr.op('cuerpo').inputs[0] is pr.op('recorte') and pr.op('con_patron').inputs[0] is pr.op('cuerpo')
             and pr.op('titulos').inputs[0] is pr.op('capa_titulos')
