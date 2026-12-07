@@ -55,7 +55,7 @@ COMO USARLO
 CARPETA = 'C:/Users/DareDave/Downloads/est'
 exec(open(CARPETA + '/estratos_comun.py', encoding='utf-8').read())
 
-VERSION = 'fase17 v5  (la autoprueba del dosel dice que parte falla; v4: la mezcla de especies: balanceo, trafico y trenes)'
+VERSION = 'fase17 v6  (autoprueba del dosel: un dibujo antes, para que el presupuesto de hojas sea el del mundo de la prueba)'
 banner(VERSION)
 
 base = require_base(17)
@@ -187,6 +187,9 @@ def _prueba(t, m):
     W, c = correr(3.0)                          # que crezcan (stop-motion)
     # motor v77: el vaiven lo pone el vertex shader de la piel con uViento (frame_u:
     # viento_amp = Swaymax y el pulso a saltos); las filas del dosel no cambian con el pulso
+    # v6: un dibujo antes, para que el presupuesto de hojas (Impostores) sea el de este mundo:
+    # el que dejo el mundo de FASE1 (grande, lleno) pasaba el primero a tarjetas (_lod)
+    m.build_instances(W, c, reloj[0])
     W['pulso']['beat'] = 0.5
     i0 = m.build_instances(W, c, reloj[0])
     r0 = m.viento_reloj()
