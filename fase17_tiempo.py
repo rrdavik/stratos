@@ -199,6 +199,17 @@ def _prueba(t, m):
     vaiven = [abs(m.vaiven(r0[0], r0[1], r0[2], lo)) for lo in lon]
     se_mueve = any(abs(m.vaiven(r0[0], r0[1], r0[2], lo) - m.vaiven(r1[0], r1[1], r1[2], lo)) > 0.5 for lo in lon)
     inc = [m.balanceo(W, c, x, 0.5)[0] for x in range(m.N)]
+    distinta = ''                       # v5: la primera fila del dosel que cambia con el pulso
+    for g in veg:
+        a_, b_ = i0[g], i1.get(g, [])
+        if [f[3:6] for f in a_] != [f[3:6] for f in b_]:
+            k_ = next((k for k in range(min(len(a_), len(b_))) if a_[k][3:6] != b_[k][3:6]), None)
+            distinta = ' | %s: %d -> %d filas%s; Detalle %s Ligero %s Impostores %s' % (
+                g, len(a_), len(b_), '' if k_ is None else ', la %d: giro %s -> %s, sitio %s -> %s' % (
+                    k_, [round(x, 2) for x in a_[k_][3:6]], [round(x, 2) for x in b_[k_][3:6]],
+                    [round(x, 3) for x in a_[k_][0:3]], [round(x, 3) for x in b_[k_][0:3]]),
+                c.get('detalle'), c.get('ligero'), c.get('impostores'))
+            break
     base.par.Swaymax = 0.0
     quieto = m.viento_reloj()[0] == 0.0
     base.par.Swaymax = 6.0
@@ -211,7 +222,7 @@ def _prueba(t, m):
             % (max(vaiven), len(veg), '' if veg else ' (sin dosel: no crecio)', filas_quietas,
                '' if filas_quietas else ' (cambian: %s)' % ', '.join(
                    g for g in veg if [f[3:6] for f in i0[g]] != [f[3:6] for f in i1.get(g, [])])[:120],
-               se_mueve, quieto, max(inc), r0[1], m.progreso_frente(W, c)))
+               se_mueve, quieto, max(inc), r0[1], m.progreso_frente(W, c)) + distinta)
     cr = dict(c, respaldo=1)               # Materialrespaldo: un Phong sin shader, el vaiven en las filas
     t.check('con Materialrespaldo el vaiven sigue en las filas; con el shader, en las filas solo el frente',
             all(m.balanceo_filas(W, cr, x, 0.5) == m.balanceo(W, cr, x, 0.5) for x in range(m.N))
