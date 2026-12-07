@@ -55,7 +55,7 @@ COMO USARLO
 CARPETA = 'C:/Users/DareDave/Downloads/est'
 exec(open(CARPETA + '/estratos_comun.py', encoding='utf-8').read())
 
-VERSION = 'fase17 v4  (la mezcla de especies: balanceo, trafico y trenes, cada uno en sus celdas)'
+VERSION = 'fase17 v5  (la autoprueba del dosel dice que parte falla; v4: la mezcla de especies: balanceo, trafico y trenes)'
 banner(VERSION)
 
 base = require_base(17)
@@ -205,7 +205,13 @@ def _prueba(t, m):
     t.check('naturaleza: el dosel se balancea en fase con el beat en la GPU (uViento: Swaymax %.0f, pulso %.2f -> '
             '%.2f; las filas no cambian con el pulso; Swaymax 0: quieto)' % (r0[0], r0[2], r1[2]),
             veg and filas_quietas and se_mueve and quieto and r0[0] == 6.0 and 0 < max(vaiven) <= 6.5
-            and abs(max(inc) - max(vaiven)) < 0.6, 'hasta %.1f grados' % max(vaiven))
+            and abs(max(inc) - max(vaiven)) < 0.6,
+            'hasta %.1f grados; dosel %d grupos%s; filas quietas %s%s; se mueve %s; Swaymax 0 quieto %s; '
+            'inclinacion de las filas hasta %.1f; viento %.2f; frente %s'
+            % (max(vaiven), len(veg), '' if veg else ' (sin dosel: no crecio)', filas_quietas,
+               '' if filas_quietas else ' (cambian: %s)' % ', '.join(
+                   g for g in veg if [f[3:6] for f in i0[g]] != [f[3:6] for f in i1.get(g, [])])[:120],
+               se_mueve, quieto, max(inc), r0[1], m.progreso_frente(W, c)))
     cr = dict(c, respaldo=1)               # Materialrespaldo: un Phong sin shader, el vaiven en las filas
     t.check('con Materialrespaldo el vaiven sigue en las filas; con el shader, en las filas solo el frente',
             all(m.balanceo_filas(W, cr, x, 0.5) == m.balanceo(W, cr, x, 0.5) for x in range(m.N))
