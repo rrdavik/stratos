@@ -25,7 +25,6 @@
 
 DEMO_SALA_VERSION = 'demo_sala v2  (lo que tarda el director cada fotograma, para diagnostico_fps.py; v1: M3)'
 
-import math
 import time as _time
 
 

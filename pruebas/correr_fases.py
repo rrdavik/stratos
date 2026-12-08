@@ -108,11 +108,6 @@ def sala_de(sim):
     return None
 
 
-def sim_de_sala(sim):
-    sala = sala_de(sim)
-    return sala.sim if sala is not None else None
-
-
 def sesion(sim, compases=48, fps=30.0):
     """SEQ1 en semicorcheas, SEQ2 cada 3 pasos y bateria en negras, por los
     bytes MIDI, fotograma a fotograma a 120 BPM. Con la sala virtual, una
@@ -310,12 +305,6 @@ def partida(sim, fps=30.0, ronda=60.0):
     m.sala_reset()                      # la sala, como estaba: sin densidad ni personas de la partida
     m._SALA['t_img'] = -99.0
     return hechos
-
-
-def firma_mundo(W):
-    """Lo que la demo no puede cambiar del mundo (el resto, W['t'] y lo del fotograma, si)."""
-    return (list(W['occ']), list(W['sp']), list(W['own']), len(W['shells']), len(W.get('escisiones', [])),
-            sorted(W.get('esc_celdas', {}).items()), 'juego' in W, W.get('ciclo_n'))
 
 
 def evolucionar(sim, conchas, fps=30.0):

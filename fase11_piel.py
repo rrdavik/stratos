@@ -717,7 +717,6 @@ print_report()
 # -----------------------------------------------------------------------------
 
 def prueba(t):
-    import math
     m = t.m
     guarda = {}
     for nm in ('Tema', 'Avance', 'Velprueba', 'Nota', 'Nota2', 'Simconstruido'):
@@ -1648,8 +1647,6 @@ def _prueba_natural_(t, m):
 def _prueba_ciudad(t, m):
     """Las pruebas de la ciudad legible (v10): edificios por etapa, lenguajes,
     obra y construcciones mutantes."""
-    import math
-    import time
     guarda = {}
     for nm in ('Tema', 'Lenguaje', 'Mutacion', 'Mutacionfuente', 'Fijartipo', 'Avance'):
         try:
@@ -1667,7 +1664,6 @@ def _prueba_ciudad(t, m):
 
 
 def _prueba_ciudad_(t, m):
-    import math
     import time
     base.par.Tema = 'ciudad'
     base.par.Lenguaje = 'latitud'

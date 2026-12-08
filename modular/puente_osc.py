@@ -22,7 +22,6 @@ import argparse
 import math
 import socket
 import struct
-import sys
 import time
 
 SLIP_END, SLIP_ESC, SLIP_ESC_END, SLIP_ESC_ESC = 0xC0, 0xDB, 0xDC, 0xDD

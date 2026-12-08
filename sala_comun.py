@@ -1654,15 +1654,6 @@ ESPERA_CADA = 2.0           # v21: s entre una mirada y otra a lo que necesita u
 ESPERA_TITULO = 'Esperando que el mundo evolucione'
 
 
-def _celdas_de_casillas(F, c1, W, ks):
-    out = []
-    for q in ks or ():
-        x = F.m.celda_de_casilla(W, c1, q) if q is not None else None
-        if x is not None and x not in out:
-            out.append(x)
-    return out
-
-
 def brote_vivo(F, c1, W, k, refs, libres):
     """v21: el brote de los capitulos 3 y 4 de GENoZilla, en una celda vacia bajo la sala (el
     guion no borra lo construido para plantarlo); en el 3, con al menos BROTE_VECINAS vecinas
@@ -2067,7 +2058,6 @@ def comprobar_caso(F, demo, k, reg, now):
 
 
 def _comprobar_caso(F, demo, k, reg, now):
-    m = F.m
     W, c1 = F.W(), F.cfg()
     occ0 = reg.get('occ0') or list(W['occ'])
     crece = [x for x in range(len(W['occ'])) if W['occ'][x] > occ0[x]]

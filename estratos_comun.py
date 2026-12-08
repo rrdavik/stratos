@@ -712,13 +712,6 @@ def pagina_de(nombre, defecto=None):
     return TEMA_DE.get(nombre, defecto)
 
 
-def _pagina_si_existe(base, nombre):
-    for pg in base.customPages:
-        if pg.name == nombre:
-            return pg
-    return None
-
-
 def _pars_de(base, nombre):
     """Los parametros con ese nombre: uno, o los tres de un RGB (nombre + r g b)."""
     if has_par(base, nombre):

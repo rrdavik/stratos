@@ -459,7 +459,7 @@ def pantalla_rect(c=None):
     alto es Altopantalla (como mucho el de la sala menos los margenes) y el ancho, 16:9;
     si no cabe a lo ancho, se encoge."""
     c = c or cfg()
-    hx, hz = 0.5 * c['ancho'], 0.5 * c['fondo']
+    hz = 0.5 * c['fondo']
     h = max(0.5, min(float(c.get('alto_pantalla', PANT_ALTO)), c['alto'] - 2.0 * PANT_MARGEN))
     w = h * PANT_ASPECTO
     if w > c['ancho'] - 2.0 * PANT_MARGEN:
