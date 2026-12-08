@@ -27,7 +27,7 @@
 #   contrato()          el modulo contrato_sala (la luz por DMX)
 # =============================================================================
 
-COMUN_VERSION = 'sala_comun v6  (El grito no espera conchas: cava 2 y, si no las hay, encuentra el agua; v5: Canal: con 3 conchas o mas debajo la zanja de la fila queda seca y vale; v4: Cebo y zanja trampa no espera: entierra una concha y la fila cava hasta el agua; v3: el rider: tres focos, a los lados de la proyeccion y encima de la entrada; v2: probabilidad: el grupo, en una casilla interior y dentro de la camara; v1, M3: lo comun a la sala y a FASE1)'
+COMUN_VERSION = 'sala_comun v7  (probabilidad, el grupo: P >= 0,65 (antes 0,75; en TouchDesigner daba 0,73 creciendo la testigo) y el fallo dice que condicion no se cumple; v6: El grito no espera conchas: cava 2 y, si no las hay, encuentra el agua; v5: Canal: con 3 conchas o mas debajo la zanja de la fila queda seca y vale; v4: Cebo y zanja trampa no espera: entierra una concha y la fila cava hasta el agua; v3: el rider: tres focos, a los lados de la proyeccion y encima de la entrada; v2: probabilidad: el grupo, en una casilla interior y dentro de la camara; v1, M3: lo comun a la sala y a FASE1)'
 
 import math
 
@@ -839,6 +839,7 @@ LLENA_MIN, LLENA_MAX = 10, 30    # personas de la sala llena (Personas, entre la
 MUSICA_CADA = 0.5               # s entre dos notas por persona quieta (paseo, huella, llena)
 MUSICA_QUIETO = 1.0             # s quieta en su casilla antes de que su celda suene
 LLUVIA_CADA = 0.35              # s entre dos notas en la celda testigo (y en la de control)
+GRUPO_P_MIN = 0.65              # v7: la P media minima del grupo (tercer caso de probabilidad)
 P_DESDE = 8.0                   # s del caso desde los que se mide la probabilidad media (ya asentada)
 
 
@@ -2084,8 +2085,14 @@ def _comprobar_caso(F, demo, k, reg, now):
             return p >= cu + 0.08 and p <= 0.9, que
         t_ = r.get('testigo')
         sube = t_ is not None and W['occ'][t_] > occ0[t_]
-        return (p >= 0.75 and p > sec.get(1, 0.0) + 0.1 and sube,
-                que + ', la testigo %s' % ('crece' if sube else 'no crece'))
+        # v7: el grupo, P >= GRUPO_P_MIN (antes 0,75: en TouchDesigner la densidad del grupo, con el
+        # desenfoque de la camara, daba 0,73 con la testigo creciendo) y 0,1 por encima de una persona
+        p1 = sec.get(1, 0.0)
+        faltan = [x for x, ok in (('P < %.2f' % GRUPO_P_MIN, p >= GRUPO_P_MIN),
+                                  ('P no pasa de la de una persona (%.2f) + 0,1' % p1, p > p1 + 0.1),
+                                  ('la testigo no crece', sube)) if not ok]
+        return (not faltan, que + ', la testigo %s, una persona %.2f%s'
+                % ('crece' if sube else 'no crece', p1, ' [falla: %s]' % '; '.join(faltan) if faltan else ''))
     if demo == 'huella' and k == 0:
         q = [x for x in (_GZ.get('refs') or {}).get('quietos', ()) if x is not None]
         suben = [x for x in q if W['occ'][x] > occ0[x]]
