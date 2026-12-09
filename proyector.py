@@ -19,6 +19,12 @@ imagen entera (salida), como en la v1.
 v3: el marcador, desplazado (Desplazmarcadorx 0,053 y Desplazmarcadory -0,05:
 un poco a la derecha y abajo, en fraccion del cuadro).
 
+v4: la ronda y su reloj (la parte derecha del marcador) ya no se cortan: el
+marcador se parte en dos mitades y la derecha se mueve al reves en x, asi que
+queda al mismo margen del borde derecho que el marcador del izquierdo. El
+cuerpo, maximizado en vertical (el disco entero, de arriba abajo del cuadro) y
+con Alinear derecha, al mismo margen del borde derecho. Fuera Desplazcuerpo.
+
 QUE MONTA
 ---------
   imagen       Select TOP: el render de FASE1 (FASE1/render; v1 y FASE1 sin la
@@ -31,15 +37,23 @@ QUE MONTA
                si una concha nueva engorda el planeta y la camara se aleja, la
                mascara le sigue. Solo se recalcula cuando cambia.
   recorte      Multiply TOP: imagen x mascara.
-  cuerpo       Transform TOP (v2): el recorte movido a su sitio (Alinear):
-               Desplazcuerpo, que pone proyector_mod, con negro fuera.
+  cuerpo       Transform TOP (v2): el recorte a su sitio (Alinear) y, v4,
+               maximizado en vertical: su escala y su x las pone
+               proyector_mod, con negro fuera.
   patron       Script TOP: el patron de calibracion (Patron), ya en su sitio.
   con_patron   Switch TOP: el cuerpo o el patron.
   titulos      Transform TOP (v2): capa_titulos movida igual que el cuerpo
                (los titulos, centrados en el cuerpo).
-  marcador     Transform TOP (v3): capa_marcador movida Desplazmarcadorx y
+  mitad_izq, mitad_der  Script TOP (v4): la mitad izquierda y la derecha del
+               cuadro (blancas, transparentes fuera).
+  marcador_izq, marcador_der  Multiply TOP (v4): capa_marcador partida en dos:
+               los equipos (izquierda) y la ronda con su reloj (derecha).
+  marcador     Transform TOP (v3): marcador_izq movido Desplazmarcadorx y
                Desplazmarcadory (fraccion del cuadro), transparente fuera.
-  con_titulos, con_capas  Over TOP (v2): los titulos y el marcador encima.
+  ronda        Transform TOP (v4): marcador_der movido -Desplazmarcadorx y
+               Desplazmarcadory: el mismo margen, por la derecha.
+  con_marcador, con_titulos, con_capas  Over TOP: el marcador (v4: sus dos
+               mitades), los titulos y el marcador encima.
   capas_si     Switch TOP (v2): con las capas (Capas y sin Patron) o sin ellas.
   encaje       Transform TOP: Desplazx, Desplazy y Escala, con negro fuera.
   espejo       Flip TOP: Espejo (horizontal) y Volteo (vertical), para
@@ -61,16 +75,17 @@ PARAMETROS (pagina Proyector)
   Suavidad 0,06         ancho del borde suave, en fraccion del radio. Es el
                         «poco mas» alrededor del planeta: 0 = corte duro.
   Brillo 1              tope de la mascara (1 = la imagen tal cual).
-  Alinear derecha       v2: donde va el cuerpo con su mascara: derecha (el
-                        borde del disco a un 1 % del alto del borde derecho),
-                        centro (como en la v1) o izquierda. Con la camara de
+  Alinear derecha       donde va el cuerpo con su mascara, maximizado en
+                        vertical (v4): derecha (el borde del disco al mismo
+                        margen del borde derecho que el marcador del
+                        izquierdo), centro o izquierda. Con la camara de
                         superficie o rasante (la mascara abierta) vuelve al
-                        centro.
+                        centro y a su tamano.
   Capas (encendido)     v2: el marcador y los titulos encima de la mascara.
   Desplazmarcadorx 0,053, Desplazmarcadory -0,05   v3: cuanto se mueve el
                         marcador (fraccion del cuadro; x a la derecha, y arriba).
-  Desplazcuerpo         lo pone el proyector: cuanto se mueve el cuerpo
-                        (fraccion del ancho). No lo toques.
+                        v4: la ronda, lo mismo en y y al reves en x; y el
+                        cuerpo toma de aqui su margen derecho.
   Abrirfueraglobo (encendido)  con la camara de superficie o rasante, que
                         llenan el cuadro, la mascara se abre entera durante la
                         transicion (20 s). Apagado, el disco se queda.
@@ -111,7 +126,7 @@ Relanzar es seguro: conserva los parametros que hayas tocado.
 CARPETA = 'C:/Users/DareDave/Downloads/est'
 exec(open(CARPETA + '/estratos_comun.py', encoding='utf-8').read())
 
-VERSION = 'proyector v3  (el marcador desplazado: Desplazmarcadorx 0,053, Desplazmarcadory -0,05)'
+VERSION = 'proyector v4  (la ronda al mismo margen que el marcador; el cuerpo maximizado en vertical, sin Desplazcuerpo)'
 banner(VERSION)
 PROY_PATH = '/project1/PROYECTOR'
 
@@ -129,7 +144,8 @@ if nivel < 10:
 # EL MODULO: la geometria de la mascara, la mascara y el patron
 # -----------------------------------------------------------------------------
 
-PROYECTOR_MOD = r'''# proyector_mod (proyector v2): la mascara del planeta y el patron de calibracion.
+PROYECTOR_MOD = r'''# proyector_mod (proyector v4): la mascara del planeta, el patron de calibracion, la
+# escala y el sitio del cuerpo y las dos mitades del marcador.
 # tick() corre cada fotograma (latido_proyector): mira la camara del motor de FASE1
 # y, solo si algo cambio, recalcula la mascara y el patron y recuece sus Script TOP.
 
@@ -207,28 +223,40 @@ def geometria():
     suavidad = float(_p('Suavidad', 0.06))
     ro, suave = radio_mascara(r, w, h, margen, suavidad, abrir)
     mascara = bool(_p('Mascara', True))
-    dx = desplazamiento(w, h, ro, suave, abrir, str(_p('Alinear', 'derecha')), mascara)
+    margen = margen_marcador(w)
+    s, dx = colocacion(w, h, ro, suave, abrir, str(_p('Alinear', 'derecha')), margen, mascara)
     return dict(w=w, h=h, r=r, lim=lim, alto=alto, ro=ro, suave=suave, abrir=abrir,
-                modo=cs.get('modo', 'globo'), mascara=mascara, dx=dx,
+                modo=cs.get('modo', 'globo'), mascara=mascara, dx=dx, s=s, margen=margen,
                 brillo=max(0.0, min(1.0, float(_p('Brillo', 1.0)))),
                 patron=str(_p('Patron', 'apagado')))
 
 
-AIRE = 0.01                             # v2: el disco alineado, a un 1 % del alto del borde
+MARGEN_MARCADOR = 12.0 / 1280.0         # v4: el margen del marcador en FASE1 (fase 43: 12 px de 1280)
 
 
-def desplazamiento(w, h, ro, suave, abrir, alinear, mascara=True):
-    """v2: cuantos pixeles se mueve el cuerpo (+ a la derecha) para que el disco entero
-    (hasta el final del borde suave) quede a AIRE x h del borde: alinear 'derecha' o
-    'izquierda'; 'centro', sin mascara o si el disco no cabe, 0. Con la mascara abierta
-    (camara de superficie o rasante, abrir 0..1) vuelve al centro."""
-    if not mascara or alinear not in ('derecha', 'izquierda'):
-        return 0.0
-    libre = w / 2.0 - (ro + suave) - AIRE * h
+def margen_marcador(w):
+    """v4: el margen del marcador al borde izquierdo en el proyector, en pixeles: el suyo
+    en FASE1 mas Desplazmarcadorx. La ronda y el cuerpo, a ese margen del borde derecho."""
+    return max(0.0, (MARGEN_MARCADOR + float(_p('Desplazmarcadorx', 0.053))) * w)
+
+
+def colocacion(w, h, ro, suave, abrir, alinear, margen, mascara=True):
+    """v4: (escala, dx) del cuerpo. Maximizado en vertical: el disco entero (hasta el final
+    del borde suave) de arriba abajo del cuadro. dx, en pixeles (+ a la derecha): con
+    'derecha', el disco a margen px del borde derecho; 'izquierda', lo mismo al otro lado;
+    'centro' o si no cabe, 0. Sin mascara, (1, 0). Con la mascara abierta (camara de
+    superficie o rasante, abrir 0..1) vuelve a (1, 0)."""
+    if not mascara or not (0.0 < ro + suave < 1e9):
+        return 1.0, 0.0
+    k = 1.0 - min(1.0, max(0.0, abrir))
+    s = 1.0 + ((h / 2.0) / (ro + suave) - 1.0) * k
+    if alinear not in ('derecha', 'izquierda'):
+        return s, 0.0
+    libre = w / 2.0 - s * (ro + suave) - margen
     if not (libre > 0.0):
-        return 0.0
-    d = libre * (1.0 - min(1.0, max(0.0, abrir)))
-    return float(round(d if alinear == 'derecha' else -d))
+        return s, 0.0
+    d = libre * k
+    return s, float(round(d if alinear == 'derecha' else -d))
 
 
 def _distancias(w, h, dx=0.0):
@@ -240,11 +268,13 @@ def _distancias(w, h, dx=0.0):
     return rj[1], rj[2], rj[3]
 
 
-def disco(g, dx=0.0):
+def disco(g, dx=0.0, s=1.0):
     """El disco (h x w, 0..1): 1 dentro de ro, borde suave (smoothstep) hasta ro + suave.
     v2: centrado en el cuadro (la mascara: el render llega centrado y se mueve despues);
-    con dx, movido dx pixeles (el patron, que ya va en su sitio)."""
+    con dx y s, movido dx pixeles y escalado s (el patron, que ya va en su sitio)."""
     d, _, _ = _distancias(g['w'], g['h'], dx)
+    if s != 1.0:
+        d = d / s
     if not g['mascara']:
         return numpy.ones_like(d)
     if g['suave'] <= 0.5:
@@ -270,11 +300,11 @@ def patron_array(g):
     encima, en lineas de 2 px, el planeta (blanco), el limite de las formaciones
     (amarillo), lo mas alto posible (naranja), la mascara y su borde (cian), la cruz del
     centro y el marco del cuadro (rojo)."""
-    dx = g.get('dx', 0.0)
+    dx, s = g.get('dx', 0.0), g.get('s', 1.0)
     if g['patron'] == 'disco':
-        return rgba(disco(g, dx) * g['brillo'])
+        return rgba(disco(g, dx, s) * g['brillo'])
     d, x, y = _distancias(g['w'], g['h'], dx)
-    img = rgba(disco(g, dx) * 0.12)
+    img = rgba(disco(g, dx, s) * 0.12)
 
     def linea(sel, rgb):
         for k in range(3):
@@ -285,7 +315,7 @@ def patron_array(g):
                    (g['ro'] + g['suave'], (0.0, 0.35, 0.45)), (g['ro'], (0.0, 0.9, 1.0)),
                    (g['r'], (1.0, 1.0, 1.0))):
         if r < 1e9:
-            linea(numpy.abs(d - r) < 1.0, col)
+            linea(numpy.abs(d - r * s) < 1.0, col)
     linea((x < 2) | (y < 2) | (x >= w - 2) | (y >= h - 2), (1.0, 0.0, 0.0))
     return img
 
@@ -293,7 +323,8 @@ def patron_array(g):
 def clave(g):
     return (g['w'], g['h'], round(g['ro'] * 4) / 4.0, round(g['suave'] * 4) / 4.0, g['mascara'],
             round(g['brillo'], 3), g['patron'], g['dx'],
-            round(min(g['r'], 1e9), 1), round(min(g['lim'], 1e9), 1), round(min(g['alto'], 1e9), 1))
+            round(min(g['r'], 1e9), 1), round(min(g['lim'], 1e9), 1), round(min(g['alto'], 1e9), 1),
+            round(g['s'], 5))
 
 
 def tick(forzar=False):
@@ -311,10 +342,10 @@ def tick(forzar=False):
     if k == ESTADO['clave'] and not forzar:
         return False
     ESTADO['clave'] = k
-    poner_desplazamiento(g)
+    poner_colocacion(g)
     ESTADO['mascara'] = mascara_array(g)
     ESTADO['patron'] = patron_array(g) if g['patron'] != 'apagado' else None
-    for nm in ('mascara', 'patron'):
+    for nm in ('mascara', 'patron', 'mitad_izq', 'mitad_der'):
         o = parent().op(nm)
         if o is not None:
             try:
@@ -324,17 +355,45 @@ def tick(forzar=False):
     return True
 
 
-def poner_desplazamiento(g):
-    """v2: Desplazcuerpo (fraccion del ancho), del que tiran cuerpo y titulos."""
-    try:
-        v = g['dx'] / float(g['w'])
-        if abs(float(parent().par.Desplazcuerpo.eval()) - v) > 1e-9:
-            parent().par.Desplazcuerpo.val = v
-    except Exception:
-        pass
+def poner_colocacion(g):
+    """v4: la escala y la x (fraccion del ancho) del cuerpo, y la x de los titulos, que le
+    siguen (sin escalar), directamente en sus Transform TOP (sin Desplazcuerpo)."""
+    tx = g['dx'] / float(g['w'])
+    for nm, vals in (('cuerpo', (('tx', tx), ('sx', g['s']), ('sy', g['s']))), ('titulos', (('tx', tx),))):
+        o = parent().op(nm)
+        if o is None:
+            continue
+        for pn, v in vals:
+            try:
+                p = getattr(o.par, pn)
+                if abs(float(p.eval()) - v) > 1e-9 or p.expr:
+                    p.expr = ''
+                    p.val = v
+            except Exception:
+                pass
+
+
+def mitad_array(nombre):
+    """v4: la mitad izquierda (mitad_izq) o derecha (mitad_der) del cuadro: 1 en los cuatro
+    canales (tambien el alfa) y 0 fuera, para partir el marcador en dos."""
+    w, h = resolucion()
+    clave_ = (nombre, w, h)
+    a = ESTADO.get(nombre)
+    if a is None or ESTADO.get(nombre + '_clave') != clave_:
+        a = numpy.zeros((h, w, 4), dtype=numpy.float32)
+        if nombre == 'mitad_izq':
+            a[:, :w // 2, :] = 1.0
+        else:
+            a[:, w // 2:, :] = 1.0
+        ESTADO[nombre] = a
+        ESTADO[nombre + '_clave'] = clave_
+    return a
 
 
 def cocinar(scriptOp, nombre):
+    if nombre in ('mitad_izq', 'mitad_der'):
+        scriptOp.copyNumpyArray(mitad_array(nombre))
+        return
     a = ESTADO.get(nombre)
     if a is None and nombre == 'mascara':
         tick(forzar=True)
@@ -413,6 +472,18 @@ def onCook(scriptOp):
     return
 '''
 
+MITADES_CB = r'''# Script TOP 'mitad_izq' y 'mitad_der' (proyector v4): las dos mitades del cuadro, para
+# partir el marcador (los equipos a la izquierda; la ronda y su reloj a la derecha).
+
+def onSetupParameters(scriptOp):
+    return
+
+
+def onCook(scriptOp):
+    op('proyector_mod').module.cocinar(scriptOp, scriptOp.name)
+    return
+'''
+
 LATIDO_PROYECTOR = r'''# latido_proyector (proyector v2): la mascara sigue a la camara de FASE1.
 
 def onFrameStart(frame):
@@ -456,7 +527,12 @@ add_par(pr, page, 'menu', 'Alinear', 'Alinear el cuerpo', 'derecha', menu=['dere
 add_par(pr, page, 'toggle', 'Capas', 'Marcador y titulos encima de la mascara', True)
 add_par(pr, page, 'float', 'Desplazmarcadorx', 'Desplazamiento del marcador X', 0.053, -0.5, 0.5)
 add_par(pr, page, 'float', 'Desplazmarcadory', 'Desplazamiento del marcador Y', -0.05, -0.5, 0.5)
-add_par(pr, page, 'float', 'Desplazcuerpo', 'Desplazamiento del cuerpo (lo pone el proyector)', 0.0, -0.5, 0.5)
+if has_par(pr, 'Desplazcuerpo'):            # v4: fuera; la escala y la x del cuerpo, en el Transform TOP
+    try:
+        pr.par.Desplazcuerpo.destroy()
+        ok('Desplazcuerpo: fuera (el cuerpo, maximizado en vertical: lo coloca proyector_mod)')
+    except Exception as e:
+        info('Desplazcuerpo: no pude quitarlo (%s); ya no se usa' % e)
 add_par(pr, page, 'menu', 'Patron', 'Patron', 'apagado', menu=['apagado', 'disco', 'reticula'],
         menu_labels=['Apagado', 'Disco (lo que ilumina)', 'Reticula (anillos y marco)'])
 add_par(pr, page, 'float', 'Desplazx', 'Desplazamiento X', 0.0, -0.5, 0.5)
@@ -481,6 +557,8 @@ cbm = get_or_make(pr, 'textDAT', 'mascara_callbacks', -400, 0)
 cbm.text = MASCARA_CB
 cbp = get_or_make(pr, 'textDAT', 'patron_callbacks', -400, -200)
 cbp.text = PATRON_CB
+cbh = get_or_make(pr, 'textDAT', 'mitades_callbacks', -400, 600)
+cbh.text = MITADES_CB
 
 # v2: con la fase 43 v13, el render solo y, aparte, el marcador y los titulos (transparentes)
 CAPAS_F1 = all(fase1.op(n) is not None for n in ('render', 'con_marcador', 'con_titulo_capa'))
@@ -504,7 +582,11 @@ mascara = get_or_make(pr, 'scriptTOP', 'mascara', -200, 0)
 setp_any(mascara, ['callbacks', 'callbackdat', 'dat'], 'mascara_callbacks')
 patron = get_or_make(pr, 'scriptTOP', 'patron', -200, -200)
 setp_any(patron, ['callbacks', 'callbackdat', 'dat'], 'patron_callbacks')
-for t_ in (mascara, patron):
+mitad_izq = get_or_make(pr, 'scriptTOP', 'mitad_izq', 0, 600)     # v4: las dos mitades del marcador
+mitad_der = get_or_make(pr, 'scriptTOP', 'mitad_der', 0, 700)
+for t_ in (mitad_izq, mitad_der):
+    setp_any(t_, ['callbacks', 'callbackdat', 'dat'], 'mitades_callbacks')
+for t_ in (mascara, patron, mitad_izq, mitad_der):
     if not setmenu(t_, ['format', 'pixelformat'], ['rgba32float', '32bit float (RGBA)']):
         setp_any(t_, ['format', 'pixelformat'], 'rgba32float')
 
@@ -515,14 +597,29 @@ cuerpo = get_or_make(pr, 'transformTOP', 'cuerpo', 100, 50)     # v2: el cuerpo,
 connect(cuerpo, recorte, 0)
 titulos = get_or_make(pr, 'transformTOP', 'titulos', 100, 300)  # los titulos, con el cuerpo
 connect(titulos, capa_tit, 0)
-marcador = get_or_make(pr, 'transformTOP', 'marcador', 100, 400)   # v3: el marcador, desplazado
-connect(marcador, capa_mar, 0)
+mar_izq = get_or_make(pr, 'multiplyTOP', 'marcador_izq', 100, 600)   # v4: el marcador, partido en dos
+connect(mar_izq, capa_mar, 0)
+connect(mar_izq, mitad_izq, 1)
+mar_der = get_or_make(pr, 'multiplyTOP', 'marcador_der', 100, 700)
+connect(mar_der, capa_mar, 0)
+connect(mar_der, mitad_der, 1)
+marcador = get_or_make(pr, 'transformTOP', 'marcador', 200, 600)   # v3: los equipos, desplazados
+connect(marcador, mar_izq, 0)
 setexpr(marcador, 'tx', 'parent().par.Desplazmarcadorx')
 setexpr(marcador, 'ty', 'parent().par.Desplazmarcadory')
+ronda = get_or_make(pr, 'transformTOP', 'ronda', 200, 700)         # v4: la ronda, al mismo margen por la derecha
+connect(ronda, mar_der, 0)
+setexpr(ronda, 'tx', '-parent().par.Desplazmarcadorx.eval()')
+setexpr(ronda, 'ty', 'parent().par.Desplazmarcadory')
+for t_, pars_ in ((cuerpo, ('tx', 'sx', 'sy')), (titulos, ('tx',))):   # v4: los pone proyector_mod
+    for pn_ in pars_:
+        try:
+            getattr(t_.par, pn_).expr = ''
+        except Exception:
+            pass
+        setp(t_, pn_, 0.0 if pn_ == 'tx' else 1.0)
 sin_extend = []
-for t_ in (cuerpo, titulos):
-    setexpr(t_, 'tx', 'parent().par.Desplazcuerpo')
-for t_ in (cuerpo, titulos, marcador):
+for t_ in (cuerpo, titulos, marcador, ronda):
     if not setmenu(t_, ['extend'], ['zero']):
         sin_extend.append(t_.name)
 if sin_extend:
@@ -541,7 +638,8 @@ def encima(nombre, arriba, abajo, x, y):
 
 
 con_titulos = encima('con_titulos', titulos, con_patron, 300, 200)
-con_capas = encima('con_capas', marcador, con_titulos, 400, 300)   # v3: el marcador desplazado
+con_marcador = encima('con_marcador', ronda, marcador, 300, 650)   # v4: las dos mitades del marcador
+con_capas = encima('con_capas', con_marcador, con_titulos, 400, 300)
 capas_si = get_or_make(pr, 'switchTOP', 'capas_si', 400, 100)
 connect(capas_si, con_patron, 0)
 connect(capas_si, con_capas, 1)
@@ -575,7 +673,8 @@ try:
     out.color = (0.1, 0.8, 0.9)
 except Exception:
     pass
-ok('cadena: imagen x mascara -> cuerpo (Alinear) -> con_patron -> titulos y marcador encima (capas_si) -> encaje '
+ok('cadena: imagen x mascara -> cuerpo (maximizado, Alinear) -> con_patron -> titulos y marcador (sus dos mitades) '
+   'encima (capas_si) -> encaje '
    '-> espejo -> ajuste -> salida_proyector')
 
 ventana = get_or_make(pr, 'windowCOMP', 'ventana', 1200, 0)
@@ -613,7 +712,7 @@ ok('latido_proyector: la mascara sigue a la camara cada fotograma (solo se recal
 pm = mod.module
 pm.ESTADO['clave'] = None
 pm.tick(forzar=True)
-for t_ in (mascara, patron):
+for t_ in (mascara, patron, mitad_izq, mitad_der):
     try:
         t_.cook(force=True)
     except Exception:
@@ -621,15 +720,12 @@ for t_ in (mascara, patron):
 g = pm.ESTADO.get('geo')
 if g is not None:
     ok('mascara: planeta de %.0f px de radio en %d x %d; opaca hasta %.0f px, borde hasta %.0f px; el cuerpo '
-       'movido %+.0f px (Alinear %s)' % (g['r'], g['w'], g['h'], g['ro'], g['ro'] + g['suave'], g['dx'],
-                                          pr.par.Alinear.eval()))
+       'x %.3f (maximizado en vertical) y movido %+.0f px (Alinear %s, %.0f px del borde)'
+       % (g['r'], g['w'], g['h'], g['ro'], g['ro'] + g['suave'], g['s'], g['dx'], pr.par.Alinear.eval(),
+          g['margen']))
 
 # como esta FASE1 para proyectar
-avisos = []
-if g is not None and not pm.cabe(g):
-    avisos.append('el disco (%.0f px de radio con el borde) no cabe en el alto del cuadro (%d px): saldria '
-                  'cortado arriba y abajo. Baja Encuadre a %.2f o menos (o Margen)'
-                  % (g['ro'] + g['suave'], min(g['w'], g['h']) // 2, pm.encuadre_max()))
+avisos = []                             # v4: el disco siempre cabe (el cuerpo se escala al alto)
 if nivel >= 10:
     try:
         if not bool(fase1.par.Modoactuacion.eval()):
@@ -644,7 +740,7 @@ if nivel >= 10:
 if avisos:
     info('FASE1 para proyectar: %s. Prepararfase1 lo arregla' % '; '.join(avisos))
 else:
-    ok('FASE1 lista para proyectar (Modoactuacion, camara de globo, el disco cabe en el cuadro)')
+    ok('FASE1 lista para proyectar (Modoactuacion y camara de globo)')
 
 print_report()
 
@@ -686,8 +782,11 @@ def _prueba(t, m, mo, _m):
             and pr.op('cuerpo').inputs[0] is pr.op('recorte') and pr.op('con_patron').inputs[0] is pr.op('cuerpo')
             and pr.op('titulos').inputs[0] is pr.op('capa_titulos')
             and [x.name for x in pr.op('con_titulos').inputs] == ['titulos', 'con_patron']
-            and pr.op('marcador').inputs[0] is pr.op('capa_marcador')
-            and [x.name for x in pr.op('con_capas').inputs] == ['marcador', 'con_titulos']
+            and [x.name for x in pr.op('marcador_izq').inputs] == ['capa_marcador', 'mitad_izq']
+            and [x.name for x in pr.op('marcador_der').inputs] == ['capa_marcador', 'mitad_der']
+            and pr.op('marcador').inputs[0] is pr.op('marcador_izq') and pr.op('ronda').inputs[0] is pr.op('marcador_der')
+            and [x.name for x in pr.op('con_marcador').inputs] == ['ronda', 'marcador']
+            and [x.name for x in pr.op('con_capas').inputs] == ['con_marcador', 'con_titulos']
             and pr.op('encaje').inputs[0] is pr.op('capas_si')
             and pr.op('salida_proyector').inputs[0] is pr.op('ajuste')
             and str(pr.op('ventana').par.winop.eval()).endswith('salida_proyector'),
@@ -720,35 +819,62 @@ def _prueba(t, m, mo, _m):
     t.check('Margen 0,2 y Suavidad 0,06: opaca hasta 1,2 radios y borde de 0,06 radios',
             abs(g['ro'] - 1.2 * g['r']) < 1e-6 and abs(g['suave'] - 0.06 * g['r']) < 1e-6)
 
-    # 3b. v2: el cuerpo a la derecha, y los titulos con el; el marcador, quieto (v3: solo su desplazamiento)
-    aire = mo.AIRE * g['h']
-    borde = g['w'] / 2.0 + g['dx'] + g['ro'] + g['suave']
-    tx = float(pr.op('cuerpo').par.tx.eval())
-    t.check('Alinear derecha: el cuerpo y su mascara se mueven a la derecha hasta que el disco queda a un 1 %% del '
-            'alto del borde; los titulos se mueven igual; el marcador no (v3: solo Desplazmarcadorx/y)',
-            g['dx'] > 0.0 and abs(borde - (g['w'] - aire)) <= 0.5
-            and abs(tx - g['dx'] / g['w']) < 1e-9 and abs(float(pr.op('titulos').par.tx.eval()) - tx) < 1e-9
-            and int(pr.op('capas_si').par.index.eval()) == 1
-            and float(pr.op('marcador').par.tx.eval()) == float(pr.par.Desplazmarcadorx.eval())
-            and float(pr.op('marcador').par.ty.eval()) == float(pr.par.Desplazmarcadory.eval()),
-            'movido %+.0f px (%.3f del ancho), el disco acaba a %.1f px de %d' % (g['dx'], tx, borde, g['w']))
+    # 3b. v4: el cuerpo maximizado en vertical y a la derecha, al margen del marcador; los titulos con el
+    margen = (mo.MARGEN_MARCADOR + float(pr.par.Desplazmarcadorx.eval())) * g['w']
+    borde = g['w'] / 2.0 + g['dx'] + g['s'] * (g['ro'] + g['suave'])
+    cu = pr.op('cuerpo')
+    tx = float(cu.par.tx.eval())
+    t.check('Alinear derecha: el cuerpo, maximizado en vertical (el disco de arriba abajo), con el disco al mismo '
+            'margen del borde derecho que el marcador del izquierdo; los titulos se mueven igual; sin Desplazcuerpo',
+            abs(g['s'] * (g['ro'] + g['suave']) - g['h'] / 2.0) < 1e-6 and g['dx'] > 0.0
+            and abs(borde - (g['w'] - margen)) <= 0.5 and abs(g['margen'] - margen) < 1e-9
+            and abs(tx - g['dx'] / g['w']) < 1e-9 and abs(float(cu.par.sx.eval()) - g['s']) < 1e-9
+            and abs(float(cu.par.sy.eval()) - g['s']) < 1e-9
+            and abs(float(pr.op('titulos').par.tx.eval()) - tx) < 1e-9
+            and int(pr.op('capas_si').par.index.eval()) == 1 and not has_par(pr, 'Desplazcuerpo'),
+            'x %.3f, movido %+.0f px (%.3f del ancho), el disco acaba a %.1f px de %d (margen %.1f px)'
+            % (g['s'], g['dx'], tx, borde, g['w'], margen))
+
+    # 3c. v4: el marcador partido: los equipos a la derecha y abajo; la ronda, al reves en x
+    mx, my = float(pr.par.Desplazmarcadorx.eval()), float(pr.par.Desplazmarcadory.eval())
+    iz, de = mo.mitad_array('mitad_izq'), mo.mitad_array('mitad_der')
+    hh, ww = iz.shape[:2]
+    mitades = (float(iz[:, :ww // 2].min()) == 1.0 and float(iz[:, ww // 2:].max()) == 0.0
+               and float(de[:, :ww // 2].max()) == 0.0 and float(de[:, ww // 2:].min()) == 1.0)
+
+    def alfa(nm, x0, x1):
+        try:
+            return float(pr.op(nm).numpyArray()[:, x0:x1, 3].max())
+        except Exception:
+            return None
+    w_ = int(pr.op('marcador_izq').width or ww)
+    a_izq, a_der = alfa('marcador_izq', w_ // 2 + 2, w_), alfa('marcador_der', 0, w_ // 2 - 2)
+    t.check('el marcador partido en dos: los equipos (izquierda) movidos Desplazmarcadorx/y; la ronda y su reloj '
+            '(derecha) movidos -Desplazmarcadorx y Desplazmarcadory, al mismo margen por la derecha; cada mitad, '
+            'transparente en la otra',
+            mitades and float(pr.op('marcador').par.tx.eval()) == mx and float(pr.op('marcador').par.ty.eval()) == my
+            and float(pr.op('ronda').par.tx.eval()) == -mx and float(pr.op('ronda').par.ty.eval()) == my
+            and a_izq in (None, 0.0) and a_der in (None, 0.0),
+            'alfa fuera de su mitad: %s y %s' % (a_izq, a_der))
+
     pr.par.Alinear = 'centro'
     mo.tick()
-    centro = mo.ESTADO['geo']['dx'] == 0.0 and float(pr.par.Desplazcuerpo.eval()) == 0.0
+    gc = mo.ESTADO['geo']
+    centro = gc['dx'] == 0.0 and gc['s'] == g['s'] and float(cu.par.tx.eval()) == 0.0
     pr.par.Alinear = 'izquierda'
     mo.tick()
     izq = mo.ESTADO['geo']['dx'] == -g['dx']
     pr.par.Alinear = 'derecha'
     mo.tick()
-    abierta = mo.desplazamiento(1280, 720, 300.0, 20.0, 1.0, 'derecha') == 0.0
-    media = mo.desplazamiento(1280, 720, 300.0, 20.0, 0.5, 'derecha')
-    entera = mo.desplazamiento(1280, 720, 300.0, 20.0, 0.0, 'derecha')
+    abierta = mo.colocacion(1280, 720, 300.0, 20.0, 1.0, 'derecha', 80.0) == (1.0, 0.0)
+    media = mo.colocacion(1280, 720, 300.0, 20.0, 0.5, 'derecha', 80.0)
+    entera = mo.colocacion(1280, 720, 300.0, 20.0, 0.0, 'derecha', 80.0)
     pr.par.Capas = False
     sin_capas = int(pr.op('capas_si').par.index.eval()) == 0
     pr.par.Capas = True
-    t.check('Alinear centro: quieto; izquierda: lo mismo al otro lado; con la mascara abierta vuelve al centro (a '
-            'medias en la transicion); Capas apagado: sin marcador ni titulos',
-            centro and izq and abierta and entera == round(640 - 320 - 7.2) and abs(media - entera / 2.0) <= 0.5
+    t.check('Alinear centro: centrado y maximizado; izquierda: lo mismo al otro lado; con la mascara abierta '
+            'vuelve al centro y a su tamano (a medias en la transicion); Capas apagado: sin marcador ni titulos',
+            centro and izq and abierta and entera == (1.125, 200.0) and media == (1.0625, 110.0)
             and sin_capas and mo.ESTADO['geo']['dx'] == g['dx'])
 
     # 4. sin recalcular si nada cambia; Brillo y Mascara apagada
@@ -783,19 +909,19 @@ def _prueba(t, m, mo, _m):
     pr.par.Patron = 'disco'
     mo.tick()
     p = mo.ESTADO['patron']
-    cxd = cx + int(g['dx'])             # v2: el patron, ya en su sitio (con el cuerpo)
+    cxd = cx + int(g['dx'])             # v2: el patron, ya en su sitio (con el cuerpo; v4: y su escala)
     t.check('Patron disco: el disco blanco (lo que ilumina el proyector), donde va el cuerpo; el switch en el '
             'patron y sin capas',
             p is not None and p[cy, cxd, 0] == 1.0 and p[0, 0, 0] == 0.0
-            and (g['dx'] == 0.0 or p[cy, cx - int(g['ro'] + g['suave']) + int(g['dx']) - 3, 0] == 0.0)
+            and (g['dx'] == 0.0 or p[cy, cxd - int(g['s'] * (g['ro'] + g['suave'])) - 3, 0] == 0.0)
             and int(pr.op('con_patron').par.index.eval()) == 1 and int(pr.op('capas_si').par.index.eval()) == 0)
     pr.par.Patron = 'reticula'
     mo.tick()
     p = mo.ESTADO['patron']
-    rr = int(round(g['r']))
-    t.check('Patron reticula: el marco rojo, el anillo blanco del planeta y el cian de la mascara',
+    rr, rro = int(round(g['r'] * g['s'])), int(round(g['ro'] * g['s']))
+    t.check('Patron reticula: el marco rojo, el anillo blanco del planeta y el cian de la mascara (con su escala)',
             tuple(p[0, cx // 2, :3]) == (1.0, 0.0, 0.0) and p[cy, cxd + rr, 1] == 1.0
-            and (cxd + int(round(g['ro'])) >= w or tuple(p[cy, cxd + int(round(g['ro'])), :3]) == (0.0, 0.9, 1.0)),
+            and (cxd + rro >= w or tuple(p[cy, cxd + rro, :3]) == (0.0, 0.9, 1.0)),
             'limite de las formaciones a %.0f px, lo mas alto a %.0f px' % (g['lim'], g['alto']))
     pr.par.Patron = 'apagado'
     mo.tick()
