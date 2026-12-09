@@ -16,6 +16,9 @@ no los corta el disco. Lo toma de FASE1 por separado (fase 43 v13): el render
 ultimos en capas transparentes. Con una FASE1 de antes de la fase 43 v13, la
 imagen entera (salida), como en la v1.
 
+v3: el marcador, desplazado (Desplazmarcadorx 0,053 y Desplazmarcadory -0,05:
+un poco a la derecha y abajo, en fraccion del cuadro).
+
 QUE MONTA
 ---------
   imagen       Select TOP: el render de FASE1 (FASE1/render; v1 y FASE1 sin la
@@ -34,6 +37,8 @@ QUE MONTA
   con_patron   Switch TOP: el cuerpo o el patron.
   titulos      Transform TOP (v2): capa_titulos movida igual que el cuerpo
                (los titulos, centrados en el cuerpo).
+  marcador     Transform TOP (v3): capa_marcador movida Desplazmarcadorx y
+               Desplazmarcadory (fraccion del cuadro), transparente fuera.
   con_titulos, con_capas  Over TOP (v2): los titulos y el marcador encima.
   capas_si     Switch TOP (v2): con las capas (Capas y sin Patron) o sin ellas.
   encaje       Transform TOP: Desplazx, Desplazy y Escala, con negro fuera.
@@ -62,6 +67,8 @@ PARAMETROS (pagina Proyector)
                         superficie o rasante (la mascara abierta) vuelve al
                         centro.
   Capas (encendido)     v2: el marcador y los titulos encima de la mascara.
+  Desplazmarcadorx 0,053, Desplazmarcadory -0,05   v3: cuanto se mueve el
+                        marcador (fraccion del cuadro; x a la derecha, y arriba).
   Desplazcuerpo         lo pone el proyector: cuanto se mueve el cuerpo
                         (fraccion del ancho). No lo toques.
   Abrirfueraglobo (encendido)  con la camara de superficie o rasante, que
@@ -104,7 +111,7 @@ Relanzar es seguro: conserva los parametros que hayas tocado.
 CARPETA = 'C:/Users/DareDave/Downloads/est'
 exec(open(CARPETA + '/estratos_comun.py', encoding='utf-8').read())
 
-VERSION = 'proyector v2  (el cuerpo a la derecha en su mascara; el marcador y los titulos encima de ella)'
+VERSION = 'proyector v3  (el marcador desplazado: Desplazmarcadorx 0,053, Desplazmarcadory -0,05)'
 banner(VERSION)
 PROY_PATH = '/project1/PROYECTOR'
 
@@ -447,6 +454,8 @@ add_par(pr, page, 'toggle', 'Abrirfueraglobo', 'Abrir fuera del globo', True)
 add_par(pr, page, 'menu', 'Alinear', 'Alinear el cuerpo', 'derecha', menu=['derecha', 'centro', 'izquierda'],
         menu_labels=['Derecha', 'Centro', 'Izquierda'])
 add_par(pr, page, 'toggle', 'Capas', 'Marcador y titulos encima de la mascara', True)
+add_par(pr, page, 'float', 'Desplazmarcadorx', 'Desplazamiento del marcador X', 0.053, -0.5, 0.5)
+add_par(pr, page, 'float', 'Desplazmarcadory', 'Desplazamiento del marcador Y', -0.05, -0.5, 0.5)
 add_par(pr, page, 'float', 'Desplazcuerpo', 'Desplazamiento del cuerpo (lo pone el proyector)', 0.0, -0.5, 0.5)
 add_par(pr, page, 'menu', 'Patron', 'Patron', 'apagado', menu=['apagado', 'disco', 'reticula'],
         menu_labels=['Apagado', 'Disco (lo que ilumina)', 'Reticula (anillos y marco)'])
@@ -463,7 +472,7 @@ add_par(pr, page, 'pulse', 'Cerrarventana', 'Cerrar ventana')
 add_par(pr, page, 'pulse', 'Prepararfase1', 'Preparar FASE1')
 add_par(pr, page, 'str', 'Fase1', 'FASE1', COMP_PATH)
 ok('pagina Proyector: Mascara, Margen 0,25, Suavidad 0,06, Brillo, Abrirfueraglobo, Alinear (derecha), Capas, '
-   'Patron, '
+   'Desplazmarcadorx/y (0,053, -0,05), Patron, '
    'encaje (Desplazx/y, Escala, Espejo, Volteo), tamano del proyector, Monitor y botones')
 
 mod = get_or_make(pr, 'textDAT', 'proyector_mod', -400, 200)
@@ -506,9 +515,14 @@ cuerpo = get_or_make(pr, 'transformTOP', 'cuerpo', 100, 50)     # v2: el cuerpo,
 connect(cuerpo, recorte, 0)
 titulos = get_or_make(pr, 'transformTOP', 'titulos', 100, 300)  # los titulos, con el cuerpo
 connect(titulos, capa_tit, 0)
+marcador = get_or_make(pr, 'transformTOP', 'marcador', 100, 400)   # v3: el marcador, desplazado
+connect(marcador, capa_mar, 0)
+setexpr(marcador, 'tx', 'parent().par.Desplazmarcadorx')
+setexpr(marcador, 'ty', 'parent().par.Desplazmarcadory')
 sin_extend = []
 for t_ in (cuerpo, titulos):
     setexpr(t_, 'tx', 'parent().par.Desplazcuerpo')
+for t_ in (cuerpo, titulos, marcador):
     if not setmenu(t_, ['extend'], ['zero']):
         sin_extend.append(t_.name)
 if sin_extend:
@@ -527,7 +541,7 @@ def encima(nombre, arriba, abajo, x, y):
 
 
 con_titulos = encima('con_titulos', titulos, con_patron, 300, 200)
-con_capas = encima('con_capas', capa_mar, con_titulos, 400, 300)
+con_capas = encima('con_capas', marcador, con_titulos, 400, 300)   # v3: el marcador desplazado
 capas_si = get_or_make(pr, 'switchTOP', 'capas_si', 400, 100)
 connect(capas_si, con_patron, 0)
 connect(capas_si, con_capas, 1)
@@ -672,7 +686,8 @@ def _prueba(t, m, mo, _m):
             and pr.op('cuerpo').inputs[0] is pr.op('recorte') and pr.op('con_patron').inputs[0] is pr.op('cuerpo')
             and pr.op('titulos').inputs[0] is pr.op('capa_titulos')
             and [x.name for x in pr.op('con_titulos').inputs] == ['titulos', 'con_patron']
-            and [x.name for x in pr.op('con_capas').inputs] == ['capa_marcador', 'con_titulos']
+            and pr.op('marcador').inputs[0] is pr.op('capa_marcador')
+            and [x.name for x in pr.op('con_capas').inputs] == ['marcador', 'con_titulos']
             and pr.op('encaje').inputs[0] is pr.op('capas_si')
             and pr.op('salida_proyector').inputs[0] is pr.op('ajuste')
             and str(pr.op('ventana').par.winop.eval()).endswith('salida_proyector'),
@@ -705,15 +720,17 @@ def _prueba(t, m, mo, _m):
     t.check('Margen 0,2 y Suavidad 0,06: opaca hasta 1,2 radios y borde de 0,06 radios',
             abs(g['ro'] - 1.2 * g['r']) < 1e-6 and abs(g['suave'] - 0.06 * g['r']) < 1e-6)
 
-    # 3b. v2: el cuerpo a la derecha, y los titulos con el; el marcador, quieto
+    # 3b. v2: el cuerpo a la derecha, y los titulos con el; el marcador, quieto (v3: solo su desplazamiento)
     aire = mo.AIRE * g['h']
     borde = g['w'] / 2.0 + g['dx'] + g['ro'] + g['suave']
     tx = float(pr.op('cuerpo').par.tx.eval())
     t.check('Alinear derecha: el cuerpo y su mascara se mueven a la derecha hasta que el disco queda a un 1 %% del '
-            'alto del borde; los titulos se mueven igual; el marcador no',
+            'alto del borde; los titulos se mueven igual; el marcador no (v3: solo Desplazmarcadorx/y)',
             g['dx'] > 0.0 and abs(borde - (g['w'] - aire)) <= 0.5
             and abs(tx - g['dx'] / g['w']) < 1e-9 and abs(float(pr.op('titulos').par.tx.eval()) - tx) < 1e-9
-            and int(pr.op('capas_si').par.index.eval()) == 1,
+            and int(pr.op('capas_si').par.index.eval()) == 1
+            and float(pr.op('marcador').par.tx.eval()) == float(pr.par.Desplazmarcadorx.eval())
+            and float(pr.op('marcador').par.ty.eval()) == float(pr.par.Desplazmarcadory.eval()),
             'movido %+.0f px (%.3f del ancho), el disco acaba a %.1f px de %d' % (g['dx'], tx, borde, g['w']))
     pr.par.Alinear = 'centro'
     mo.tick()

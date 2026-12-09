@@ -1,7 +1,7 @@
 # Estratos · Montaje
 ## El proyector: el planeta solo, flotando en la oscuridad
 
-*`proyector.py` (proyector v2). No es una fase: no cambia el nivel ni el mundo. Monta `/project1/PROYECTOR`, al lado de FASE1, con la salida para el proyector. El proyector ilumina el planeta, con un borde suave y un poco de margen, y nada más. Fuera del disco, la imagen es negro absoluto (0, 0, 0).*
+*`proyector.py` (proyector v3). No es una fase: no cambia el nivel ni el mundo. Monta `/project1/PROYECTOR`, al lado de FASE1, con la salida para el proyector. El proyector ilumina el planeta, con un borde suave y un poco de margen, y nada más. Fuera del disco, la imagen es negro absoluto (0, 0, 0).*
 
 ---
 
@@ -30,7 +30,7 @@ FASE1/render ─► imagen ─┐
          mascara ───────┘                           ▲               ▲              ▲
          patron ────────────────────────────────────┘               │              │
 FASE1/con_titulo_capa ─► capa_titulos ─► titulos ───────────────────┘              │
-FASE1/con_marcador ─► capa_marcador ───────────────────────────────────────────────┘
+FASE1/con_marcador ─► capa_marcador ─► marcador ──────────────────────────────────┘
 ```
 
 El marcador y los títulos llegan de FASE1 en capas transparentes (fase 43 v13): `con_marcador` y `con_titulo_capa`. Con una FASE1 de antes de la fase 43 v13, `imagen` toma `FASE1/salida` entera y las capas quedan vacías (`capa_vacia`), como en la v1: relanza `fase43_ronda_genozilla.py` y después `proyector.py`.
@@ -44,6 +44,7 @@ El marcador y los títulos llegan de FASE1 en capas transparentes (fase 43 v13):
 | `cuerpo` | Transform TOP: el recorte movido `Desplazcuerpo` (lo calcula `proyector_mod` según `Alinear`), con negro fuera. |
 | `patron`, `con_patron` | El patrón de calibración (ya en el sitio del cuerpo) y el Switch TOP que lo elige (`Patron`). |
 | `titulos` | Transform TOP: los títulos movidos igual que el cuerpo, para que sigan centrados en él. |
+| `marcador` | Transform TOP (v3): el marcador movido `Desplazmarcadorx`, `Desplazmarcadory` (fracción del cuadro), transparente fuera. |
 | `con_titulos`, `con_capas`, `capas_si` | Over TOP: los títulos y el marcador encima; Switch TOP: con ellos (`Capas` y sin patrón) o sin ellos. |
 | `encaje` | Transform TOP: `Desplazx`, `Desplazy`, `Escala`; con negro fuera (*Extend* = Zero). |
 | `espejo` | Flip TOP: `Espejo` y `Volteo`. |
@@ -73,6 +74,7 @@ Con el `Encuadre` de siempre (0,85, 1280 × 720) el planeta mide 306 px de radio
 | `Abrirfueraglobo` | encendido | Con la cámara de superficie o rasante, la máscara se abre entera durante la transición (20 s). Apagado, el disco se queda. |
 | `Alinear` | derecha | Dónde va el cuerpo con su máscara: derecha, centro (como en la v1) o izquierda. |
 | `Capas` | encendido | El marcador y los títulos encima de la máscara. |
+| `Desplazmarcadorx`, `Desplazmarcadory` | 0,053, −0,05 | v3: cuánto se mueve el marcador, en fracción del cuadro (x a la derecha, y arriba): un poco a la derecha y abajo. |
 | `Desplazcuerpo` | — | Lo pone el proyector (cuánto se mueve el cuerpo, en fracción del ancho). No lo toques. |
 | `Patron` | apagado | apagado / disco (blanco: lo que ilumina) / retícula (ver abajo). |
 | `Desplazx`, `Desplazy` | 0 | Mueven la imagen (fracción del cuadro). Primero, el *lens shift* del proyector. |
