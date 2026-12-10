@@ -55,7 +55,7 @@ COMO USARLO
 CARPETA = 'C:/Users/DareDave/Downloads/est'
 exec(open(CARPETA + '/estratos_comun.py', encoding='utf-8').read())
 
-VERSION = 'fase17 v4  (la mezcla de especies: balanceo, trafico y trenes, cada uno en sus celdas)'
+VERSION = 'fase17 v6  (autoprueba del dosel: un dibujo antes, para que el presupuesto de hojas sea el del mundo de la prueba)'
 banner(VERSION)
 
 base = require_base(17)
@@ -187,6 +187,9 @@ def _prueba(t, m):
     W, c = correr(3.0)                          # que crezcan (stop-motion)
     # motor v77: el vaiven lo pone el vertex shader de la piel con uViento (frame_u:
     # viento_amp = Swaymax y el pulso a saltos); las filas del dosel no cambian con el pulso
+    # v6: un dibujo antes, para que el presupuesto de hojas (Impostores) sea el de este mundo:
+    # el que dejo el mundo de FASE1 (grande, lleno) pasaba el primero a tarjetas (_lod)
+    m.build_instances(W, c, reloj[0])
     W['pulso']['beat'] = 0.5
     i0 = m.build_instances(W, c, reloj[0])
     r0 = m.viento_reloj()
@@ -199,13 +202,30 @@ def _prueba(t, m):
     vaiven = [abs(m.vaiven(r0[0], r0[1], r0[2], lo)) for lo in lon]
     se_mueve = any(abs(m.vaiven(r0[0], r0[1], r0[2], lo) - m.vaiven(r1[0], r1[1], r1[2], lo)) > 0.5 for lo in lon)
     inc = [m.balanceo(W, c, x, 0.5)[0] for x in range(m.N)]
+    distinta = ''                       # v5: la primera fila del dosel que cambia con el pulso
+    for g in veg:
+        a_, b_ = i0[g], i1.get(g, [])
+        if [f[3:6] for f in a_] != [f[3:6] for f in b_]:
+            k_ = next((k for k in range(min(len(a_), len(b_))) if a_[k][3:6] != b_[k][3:6]), None)
+            distinta = ' | %s: %d -> %d filas%s; Detalle %s Ligero %s Impostores %s' % (
+                g, len(a_), len(b_), '' if k_ is None else ', la %d: giro %s -> %s, sitio %s -> %s' % (
+                    k_, [round(x, 2) for x in a_[k_][3:6]], [round(x, 2) for x in b_[k_][3:6]],
+                    [round(x, 3) for x in a_[k_][0:3]], [round(x, 3) for x in b_[k_][0:3]]),
+                c.get('detalle'), c.get('ligero'), c.get('impostores'))
+            break
     base.par.Swaymax = 0.0
     quieto = m.viento_reloj()[0] == 0.0
     base.par.Swaymax = 6.0
     t.check('naturaleza: el dosel se balancea en fase con el beat en la GPU (uViento: Swaymax %.0f, pulso %.2f -> '
             '%.2f; las filas no cambian con el pulso; Swaymax 0: quieto)' % (r0[0], r0[2], r1[2]),
             veg and filas_quietas and se_mueve and quieto and r0[0] == 6.0 and 0 < max(vaiven) <= 6.5
-            and abs(max(inc) - max(vaiven)) < 0.6, 'hasta %.1f grados' % max(vaiven))
+            and abs(max(inc) - max(vaiven)) < 0.6,
+            'hasta %.1f grados; dosel %d grupos%s; filas quietas %s%s; se mueve %s; Swaymax 0 quieto %s; '
+            'inclinacion de las filas hasta %.1f; viento %.2f; frente %s'
+            % (max(vaiven), len(veg), '' if veg else ' (sin dosel: no crecio)', filas_quietas,
+               '' if filas_quietas else ' (cambian: %s)' % ', '.join(
+                   g for g in veg if [f[3:6] for f in i0[g]] != [f[3:6] for f in i1.get(g, [])])[:120],
+               se_mueve, quieto, max(inc), r0[1], m.progreso_frente(W, c)) + distinta)
     cr = dict(c, respaldo=1)               # Materialrespaldo: un Phong sin shader, el vaiven en las filas
     t.check('con Materialrespaldo el vaiven sigue en las filas; con el shader, en las filas solo el frente',
             all(m.balanceo_filas(W, cr, x, 0.5) == m.balanceo(W, cr, x, 0.5) for x in range(m.N))

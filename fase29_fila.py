@@ -284,7 +284,6 @@ def _prueba(t, m):
     e = W['escisiones'][-1]
     i = e['origen']
     hondo0 = m.hueco_escision(W, c, i)
-    R0 = m.top_radius(W, c)
     corte = m.NEIGH[m.NEIGH[i][0]][1] if m.NEIGH[m.NEIGH[i][0]][1] != i else m.NEIGH[m.NEIGH[i][0]][2]
     m.cut(W, c, corte, 2, 0, reloj[0])
     m.end_cycle(W, c, reloj[0], 4)

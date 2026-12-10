@@ -8,7 +8,9 @@ No se ejecuta solo: lo carga cada script de fase. Contiene:
     comun v104: los parametros de FASE1 van en 15 paginas por temas
     (PAGINAS_TEMAS: Planeta, MIDI, Crecimiento, Ciclo, Erosion, Naturaleza,
     Ciudad, Camara, Vista, Modular, Sala, Presencia, Juego, Monstruos y
-    Versiones), no en una por fase; paginas_al_dia() pasa a su tema lo de un
+    Versiones; comun v109: y Salavirtual, la fase 44; v106: con lo que FASE1
+    toma de la sala, Publicosala, Oirsala y Puertoaudio), no en una por fase;
+    paginas_al_dia() pasa a su tema lo de un
     proyecto de antes, con su valor
   - install_core(): instala o refresca el 'motor' y los DAT que lo usan
     (midi_callbacks, latido, reticula_callbacks, formas_callbacks, pulsos)
@@ -27,7 +29,7 @@ No se ejecuta solo: lo carga cada script de fase. Contiene:
     tarjeta grafica instancia y coloca sola), y escala_al_dia(). comun v75
     (motor v97): la malla es de 512 x 1024 y el shader le suma el relieve
     fino; con Oceano flota sobre las losetas y es el mar. calidad_al_dia():
-    antialiasing 16x y el menu Resolucion del render
+    el menu Resolucion del render y (comun v109) el menu Antialias (4x por defecto)
   - set_render(), set_legend(), autoprueba
 =============================================================================
 """
@@ -37,7 +39,7 @@ import copy
 import math
 import re
 
-VERSION_COMUN = 'comun v104'
+VERSION_COMUN = 'comun v110'
 COMP_PATH = '/project1/FASE1'
 
 RENDER_ORDER = ['nucleo', 'estratos', 'terreno', 'pradera', 'tejido', 'rios', 'reticula', 'formas_porosas', 'formas_pulidas',
@@ -92,6 +94,8 @@ def print_report():
     for line in report:
         print(line)
     print()
+    if op(COMP_PATH) is None:           # comun v108: en Sala.toe no hay FASE1 ni su render
+        return
     try:
         diagnostico_render(op(COMP_PATH))
     except Exception as e:
@@ -621,13 +625,14 @@ PAGINAS_TEMAS = [
         ('Hfrente', 'El frente del cambio de pattern', ['Pasosfrente', 'Frenteprueba']),
     ]),
     ('Camara', [
-        ('Hcamara', 'Camara', ['Modocamara', 'Encuadre', 'Camsuave', 'Camaltura', 'Camvel', 'Camfov']),
+        ('Hcamara', 'Camara', ['Modocamara', 'Encuadre', 'Camsuave', 'Camaltura', 'Camvel', 'Camfov', 'Siguemal',
+                                'Siguemalmax']),
         ('Hrasante', 'Rasante', ['Rasojo', 'Rasaltura', 'Rasfov', 'Rasmirada', 'Rasvel', 'Rasanillo']),
     ]),
     ('Vista', [
         ('Hescenas', 'Escenas', ['Escena', 'Guardarescena', 'Cargarescena']),
         ('Hactuacion', 'Actuacion y diagnostico', ['Modoactuacion', 'Diagnostico']),
-        ('Hrender', 'Render y rendimiento', ['Resolucion', 'Materialrespaldo', 'Refrescopiel', 'Turnos',
+        ('Hrender', 'Render y rendimiento', ['Resolucion', 'Antialias', 'Materialrespaldo', 'Refrescopiel', 'Turnos',
                                              'Cachearq']),
         ('Hluzseq', 'Luz de los secuenciadores', ['Luzseq', 'Luzespecie', 'Luzconchas']),
         ('Hluzdrum', 'Luz de la bateria', ['Luzdrum', 'Vidabalizadrum']),
@@ -679,6 +684,16 @@ PAGINAS_TEMAS = [
                             'Tamanoemblema', 'Brilloemblema', 'Altomal', 'Demoniomal', 'Simmal']),
     ]),
     (PAGINA_MONSTRUOS, []),             # la llevan sus fases (comun v101)
+    # comun v109 (fase 44): el enlace con la sala virtual (contrato_sala)
+    ('Salavirtual', [
+        ('Henlace', 'Enlace con la sala virtual', ['Enlacesala', 'Hostsala', 'Puertofase1', 'Puertosala',
+                                                    'Spoutsala', 'Universosala']),
+        # comun v106 (fase 44 v2): la sala hace de camara y de microfono
+        ('Hsalapublico', 'Lo que FASE1 toma de la sala', ['Publicosala', 'Oirsala', 'Puertoaudio']),
+        # comun v107 (fase 45): las demos de la sala las juega FASE1 (demo_sala)
+        ('Hsalademo', 'Las demos de la sala (las juega FASE1)', ['Demosala', 'Capitulosala', 'Siguientesala',
+                                                                 'Buclesala', 'Guionsala', 'Siguecamarasala']),
+    ]),
     (PAGINA_VERSIONES, [
         ('Hversiones', 'Versiones instaladas', ['Nivel', 'Version26', 'Version28', 'Version30']),
     ]),
@@ -695,13 +710,6 @@ for _pg, _secs in PAGINAS_TEMAS:
 def pagina_de(nombre, defecto=None):
     """La pagina de un parametro: la de su tema (PAGINAS_TEMAS) o, si no tiene, defecto."""
     return TEMA_DE.get(nombre, defecto)
-
-
-def _pagina_si_existe(base, nombre):
-    for pg in base.customPages:
-        if pg.name == nombre:
-            return pg
-    return None
 
 
 def _pars_de(base, nombre):
@@ -1017,10 +1025,12 @@ def _num(x, default=None):
 
 
 def route_bytes(b):
-    m = op('motor').module
     if not b:
         return None
     st = b[0]
+    if st >= 0xF0 and st not in (0xF0, 0xFA, 0xFC):
+        return None                                # comun v108: reloj y demas, sin tocar el motor (24 por negra)
+    m = op('motor').module
     if st == 0xF0:
         return m.midi_sysex(b)
     if st == 0xFA:
@@ -1100,7 +1110,7 @@ def onValueChange(par, prev):
 '''
 # los parametros cuyo cambio avisa al motor (on_value)
 PULSOS_VALOR = ('Modoactuacion', 'Modocamara', 'Escena', 'Variantes', 'Variantesciudad', 'Oblicuidad', 'Retranqueo',
-                'Torsionmax', 'Variantesind', 'Interfazdmx')
+                'Torsionmax', 'Variantesind', 'Interfazdmx', 'Antialias')
 PULSOS = PULSOS.replace('__VALOR__', repr(PULSOS_VALOR))
 
 FORMAS_CB = r'''# Script CHOP de instancias: cada uno pide al motor su lista por nombre
@@ -2444,6 +2454,11 @@ def camara_al_dia(base):
             except Exception:
                 pass
     nuevo = add_encuadre(base)
+    # comun v110 (motor v163): la camara persigue al monstruo del mal desde que aparece
+    pg = get_page(base, 'Fase10')
+    if add_par(base, pg, 'toggle', 'Siguemal', 'La camara persigue al monstruo del mal', True):
+        ok('camara: Siguemal (persigue al monstruo del mal desde que aparece; el planeta sigue girando igual)')
+    add_par(base, pg, 'float', 'Siguemalmax', 'Grados que se aparta para perseguirlo', 90.0, 0.0, 180.0, clamp=True)
     if nuevo or quitados:
         ok('camara: Encuadre (alto del planeta en la pantalla, %s)%s'
            % (str(ENCUADRE_DEF).replace('.', ','),
@@ -5709,6 +5724,40 @@ TERRENO_FILAS, TERRENO_COLS = 512, 1024
 
 
 RESOLUCIONES = ['720p', '1080p', '1440p', '2160p']
+ANTIALIAS = ['1x', '2x', '4x', '8x', '16x']        # comun v109: el menu Antialias de FASE1
+ANTIALIAS_DEFECTO = '4x'
+
+
+def opcion_antialias(menu_names, quiero):
+    """La opcion del menu Anti-Alias del Render TOP para quiero ('4x'): la primera cuyo
+    nombre lleva ese numero de muestras (aa4x, aa4, aa4xlow...), o None."""
+    try:
+        n = int(str(quiero).lower().rstrip('x'))
+    except Exception:
+        return None
+    for nm in menu_names:
+        mt = re.match(r'^aa(\d+)', str(nm).lower())
+        if mt and int(mt.group(1)) == n:
+            return nm
+    if n == 1:
+        return next((nm for nm in menu_names if str(nm).lower() in ('off', 'none', 'aa1', 'aa1x')), None)
+    return None
+
+
+def poner_antialias(r, quiero):
+    """comun v109: el Anti-Alias del Render TOP r a quiero ('4x'). Devuelve la opcion puesta o None."""
+    p = getattr(r.par, 'antialias', None) if r is not None else None
+    if p is None:
+        return None
+    try:
+        nm = opcion_antialias(list(p.menuNames), quiero)
+        if nm is None:
+            return None
+        if str(p.eval()) != nm:
+            p.val = nm
+        return nm
+    except Exception:
+        return None
 RES_ANCHO = "(1280, 1920, 2560, 3840)[int(parent().par.Resolucion.menuIndex)]"
 RES_ALTO = "(720, 1080, 1440, 2160)[int(parent().par.Resolucion.menuIndex)]"
 
@@ -5849,19 +5898,29 @@ def calidad_al_dia(base):
     add_par(base, get_page(base, 'Fase11'), 'menu', 'Resolucion', 'Resolucion del render', '720p',
             menu=RESOLUCIONES, menu_labels=['1280 x 720 (licencia no comercial)', '1920 x 1080 (comercial o pro)',
                                             '2560 x 1440 (comercial o pro)', '3840 x 2160 (comercial o pro)'])
+    # comun v109: el antialiasing, por el menu Antialias (4x por defecto). Con 16x, en
+    # TouchDesigner el render pasaba de ~44 a ~65 ms de GPU (de 19 a 14 fps).
+    add_par(base, get_page(base, 'Fase11'), 'menu', 'Antialias', 'Antialiasing del render (16x cuesta ~50% mas GPU)',
+            ANTIALIAS_DEFECTO, menu=ANTIALIAS, menu_labels=['%s (cada pixel, %s muestras)' % (a, a[:-1])
+                                                           for a in ANTIALIAS])
     r = base.op('render')
     if r is None:
         return False
-    bien = setmenu(r, ['antialias'], ['aa16xlow', 'aa16low', 'aa16x', 'aa8xhigh', 'aa8high', 'aa8xmid', 'aa8mid'])
+    try:
+        quiero = str(base.par.Antialias.eval())
+    except Exception:
+        quiero = ANTIALIAS_DEFECTO
+    puesto = poner_antialias(r, quiero)
     for o in (r, base.op('rotulo')):
         if o is not None:
             setexpr(o, 'resolutionw', RES_ANCHO)
             setexpr(o, 'resolutionh', RES_ALTO)
-    if bien:
-        ok('render: antialiasing 16x y tamano por el menu Resolucion (720p; mas, con licencia comercial o pro)')
+    if puesto:
+        ok('render: antialiasing %s (menu Antialias; %s) y tamano por el menu Resolucion (720p; mas, con licencia '
+           'comercial o pro)' % (quiero, puesto))
     else:
-        info('render: no pude subir el antialiasing; ponlo a mano en render -> Anti-Alias (16x o el mayor que haya)')
-    return bien
+        info('render: no pude poner el antialiasing; ponlo a mano en render -> Anti-Alias (%s)' % quiero)
+    return bool(puesto)
 
 
 def terreno_al_dia(base, m=None):
