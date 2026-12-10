@@ -1,13 +1,13 @@
 # Estratos · Montaje
 ## El proyector: el planeta solo, flotando en la oscuridad
 
-*`proyector.py` (proyector v5). No es una fase: no cambia el nivel ni el mundo. Monta `/project1/PROYECTOR`, al lado de FASE1, con la salida para el proyector. El proyector ilumina el planeta, con un borde suave y un poco de margen, y nada más. Fuera del disco, la imagen es negro absoluto (0, 0, 0).*
+*`proyector.py` (proyector v6). No es una fase: no cambia el nivel ni el mundo. Monta `/project1/PROYECTOR`, al lado de FASE1, con la salida para el proyector. El proyector ilumina el planeta, con un borde suave y un poco de margen, y nada más. Fuera del disco, la imagen es negro absoluto (0, 0, 0).*
 
 ---
 
 ### Estado actual en una frase
 
-El cuerpo 3D de FASE1 se recorta con un disco que sigue al planeta fotograma a fotograma (cuando una concha nueva lo engorda y la cámara se aleja, la máscara también se ajusta) y, separado en su máscara, se hace lo más grande posible con un 5 % de margen (v5: el disco de arriba abajo del cuadro menos ese 5 %) y se alinea a la derecha, a un 5 % del borde. Lo que asoma fuera del disco (haces de la discoteca, sprites) queda en negro. **Encima de la máscara** van el marcador de la partida (los equipos arriba a la izquierda; la ronda y su reloj arriba a la derecha; v5: todo a un 1 % de los bordes), y los títulos del juego, centrados en el cuerpo como en FASE1 (v2: en la v1 los cortaba el disco).
+El cuerpo 3D de FASE1 se recorta con un disco que sigue al planeta fotograma a fotograma (cuando una concha nueva lo engorda y la cámara se aleja, la máscara también se ajusta) y, separado en su máscara, se hace lo más grande posible con un 3 % de margen (v6: el disco de arriba abajo del cuadro menos ese 3 %) y se alinea a la derecha, a un 3 % del borde. Lo que asoma fuera del disco (haces de la discoteca, sprites) queda en negro. **Encima de la máscara** van el marcador de la partida (los equipos arriba a la izquierda; la ronda y su reloj arriba a la derecha; v6: cada mitad medida y llevada a un 1 % de los bordes), y los títulos del juego, centrados en el cuerpo como en FASE1 (v2: en la v1 los cortaba el disco).
 
 ### Cómo usarlo
 
@@ -46,8 +46,8 @@ El marcador y los títulos llegan de FASE1 en capas transparentes (fase 43 v13):
 | `patron`, `con_patron` | El patrón de calibración (ya en el sitio del cuerpo) y el Switch TOP que lo elige (`Patron`). |
 | `titulos` | Transform TOP: los títulos movidos igual que el cuerpo, para que sigan centrados en él. |
 | `mitad_izq`, `mitad_der`, `marcador_izq`, `marcador_der` | v4: Script TOP con cada mitad del cuadro y Multiply TOP que parten el marcador en dos: los equipos (izquierda) y la ronda con su reloj (derecha). |
-| `marcador` | Transform TOP: los equipos, llevados a un 1 % del borde izquierdo y del de arriba (v5), transparente fuera. |
-| `ronda` | Transform TOP (v4): la ronda y su reloj, llevados a un 1 % del borde derecho y del de arriba (v5). |
+| `marcador` | Transform TOP: los equipos, llevados a un 1 % del borde izquierdo y del de arriba (v6: `proyector_mod` mide dónde están de verdad, cada 30 fotogramas), transparente fuera. |
+| `ronda` | Transform TOP (v4): la ronda y su reloj, llevados a un 1 % del borde derecho y del de arriba (v6: medidos igual). |
 | `con_marcador`, `con_titulos`, `con_capas`, `capas_si` | Over TOP: las dos mitades del marcador, y los títulos y el marcador encima; Switch TOP: con ellos (`Capas` y sin patrón) o sin ellos. |
 | `encaje` | Transform TOP: `Escala`; con negro fuera (*Extend* = Zero). v5: sin `Desplazx`, `Desplazy`. |
 | `espejo` | Flip TOP: `Espejo` y `Volteo`. |
@@ -62,7 +62,7 @@ Con la cámara de globo, el planeta está siempre en el centro del render. Su ra
 
 Con el `Encuadre` de siempre (0,85, 1280 × 720) el planeta mide 306 px de radio. Una formación en el límite llega a unos 373 px (1,22 radios), y el `Margen` de 0,25 la deja dentro. Lo más alto posible (la corona más larga sobre el monte) llega a unos 520 px y se corta; si alguna vez quieres verlo entero, sube `Margen`. El patrón retícula dibuja los dos anillos.
 
-**Lo más grande posible y a la derecha (v5).** El cuerpo y su máscara se escalan hasta que el disco entero (hasta el final del borde suave) va de arriba abajo del cuadro dejando un 5 % del alto de margen (36 px en 1280 × 720). Con `Alinear` = derecha (por defecto), se mueven a la derecha hasta que el disco queda a ese mismo 5 % del borde derecho. Sin parámetros de desplazamiento: los márgenes son fijos. Los títulos se mueven con el cuerpo, sin escalar. Con la cámara de superficie o rasante, mientras la máscara se abre, el cuerpo vuelve al centro y a su tamaño.
+**Lo más grande posible y a la derecha (v6).** El cuerpo y su máscara se escalan hasta que el disco entero (hasta el final del borde suave) va de arriba abajo del cuadro dejando un 3 % del alto de margen (22 px en 1280 × 720). Con `Alinear` = derecha (por defecto), se mueven a la derecha hasta que el disco queda a ese mismo 3 % del borde derecho. Sin parámetros de desplazamiento: los márgenes son fijos. Los títulos se mueven con el cuerpo, sin escalar. Con la cámara de superficie o rasante, mientras la máscara se abre, el cuerpo vuelve al centro y a su tamaño.
 
 **Que el disco quepa.** Para que flote, el disco entero (con el margen y el borde) tiene que caber en el alto del cuadro. Si no, sale cortado en recto arriba y abajo y se nota el borde del cuadro. Con 0,85 no cabe: 306 × 1,31 = 401 px frente a los 360 de medio alto. `Prepararfase1` baja `Encuadre` a `0,98 / (1 + Margen + Suavidad)`, 0,75 con los valores por defecto, Desde la v4 el disco siempre cabe (el cuerpo se escala al alto), pero cuanto más cerca de 1 sea la escala, más nítido: si se agranda mucho, se ve el pixelado del render. Encoger el planeta en pantalla no cuesta nada: el disco físico se hace a la medida del patrón, y el tamaño real lo dan la distancia y el zoom del proyector.
 
@@ -75,7 +75,7 @@ Con el `Encuadre` de siempre (0,85, 1280 × 720) el planeta mide 306 px de radio
 | `Suavidad` | 0,06 | Ancho del borde suave, en fracción del radio: el «poco más» alrededor. 0 = corte duro. |
 | `Brillo` | 1 | Tope de la máscara. Mejor bajar el brillo en el proyector (modo eco) que aquí. |
 | `Abrirfueraglobo` | encendido | Con la cámara de superficie o rasante, la máscara se abre entera durante la transición (20 s). Apagado, el disco se queda. |
-| `Alinear` | derecha | Dónde va el cuerpo, lo más grande posible con un 5 % de margen: derecha, centro o izquierda. |
+| `Alinear` | derecha | Dónde va el cuerpo, lo más grande posible con un 3 % de margen: derecha, centro o izquierda. |
 | `Capas` | encendido | El marcador y los títulos encima de la máscara. |
 | `Patron` | apagado | apagado / disco (blanco: lo que ilumina) / retícula (ver abajo). |
 | `Escala` | 1 | Agranda o encoge la imagen entera (máscara incluida). |
@@ -105,4 +105,4 @@ Ningún proyector da negro de verdad: el «negro» es un rectángulo gris tenue 
 
 ### Cómo se ha probado
 
-En el TouchDesigner simulado (`pruebas/correr_fases.py` lo monta tras las fases y lo relanza con ellas). La autoprueba comprueba: la cadena entera hasta la ventana; que el radio sale de la cámara del motor; que la máscara es 1 en el centro y hasta el radio opaco y 0 fuera del borde y en las esquinas; `Margen` y `Suavidad`; que no recalcula sin cambios; `Brillo` y `Mascara` apagada; que se abre con la cámara de superficie o rasante (y a medias en la transición) y con la cámara dentro del planeta; que con `encuadre_max` el disco cabe en el cuadro (y con 0,9 no); v5: que el cuerpo va lo más grande posible con un 5 % de margen y con `Alinear` = derecha el disco acaba a un 5 % del borde derecho, que los títulos se mueven igual, que no queda ningún parámetro de desplazamiento, que el marcador se parte en dos mitades a un 1 % de los bordes, `Alinear` centro e izquierda, la vuelta al centro con la máscara abierta y `Capas` apagado; y los patrones disco, retícula y apagado. Lo que el simulado no comprueba: los nombres exactos de los parámetros del Window COMP, el Transform TOP y el Fit TOP (si alguno no se pudo poner, el informe lo dice con `..`) ni el aspecto real en el proyector.
+En el TouchDesigner simulado (`pruebas/correr_fases.py` lo monta tras las fases y lo relanza con ellas). La autoprueba comprueba: la cadena entera hasta la ventana; que el radio sale de la cámara del motor; que la máscara es 1 en el centro y hasta el radio opaco y 0 fuera del borde y en las esquinas; `Margen` y `Suavidad`; que no recalcula sin cambios; `Brillo` y `Mascara` apagada; que se abre con la cámara de superficie o rasante (y a medias en la transición) y con la cámara dentro del planeta; que con `encuadre_max` el disco cabe en el cuadro (y con 0,9 no); v6: que el cuerpo va lo más grande posible con un 3 % de margen y con `Alinear` = derecha el disco acaba a un 3 % del borde derecho, que los títulos se mueven igual, que no queda ningún parámetro de desplazamiento, que el marcador se parte en dos mitades y cada una se mide y se lleva a un 1 % de los bordes, `Alinear` centro e izquierda, la vuelta al centro con la máscara abierta y `Capas` apagado; y los patrones disco, retícula y apagado. Lo que el simulado no comprueba: los nombres exactos de los parámetros del Window COMP, el Transform TOP y el Fit TOP (si alguno no se pudo poner, el informe lo dice con `..`) ni el aspecto real en el proyector.
