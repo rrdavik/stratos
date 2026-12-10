@@ -48,7 +48,8 @@ QUE HACE
                v13 (motor v165): un cuarto mas pequeno, los equipos uno debajo
                del otro en la esquina de arriba a la izquierda, y renombrados
                (antes NATURAL EVOLUTION y OUTBREAKS OF EVIL).
-               v14: la ronda y el reloj, del mismo tamano que los equipos; y
+               v14: el reloj a la izquierda de la ronda, los dos del mismo
+               tamano que los equipos; y
                abajo en el centro, del mismo tamano, CICLO Nº x (el ciclo del
                mundo, ciclo_n del motor: los estratos desde que arranco).
   APAGADO      Rondagenozilla apagado: las rondas de siempre (fase 32). La
@@ -99,7 +100,7 @@ COMO USARLO
 CARPETA = 'C:/Users/DareDave/Downloads/est'
 exec(open(CARPETA + '/estratos_comun.py', encoding='utf-8').read())
 
-VERSION = 'fase43 v14  (la ronda y el reloj del tamano de los equipos; abajo en el centro, CICLO Nº x)'
+VERSION = 'fase43 v14  (el reloj a la izquierda de la ronda, los dos del tamano de los equipos; abajo en el centro, CICLO Nº x)'
 banner(VERSION)
 
 base = require_base(43)
@@ -494,16 +495,19 @@ def marcador_top(nombre, x, y, que, tam, color, alinea, dx, dy, color_expr=None,
 
 TAM_TXT = 13                            # v13: x 0,75 (v8-v12: 17)
 TAM_RONDA = TAM_RELOJ = TAM_CICLO = TAM_TXT         # v14: como los equipos (v13: 11 y 22)
-RELOJ_W = 44                            # v14: lo que ocupa el reloj (m:ss) a TAM_RELOJ (v13: 64)
+LETRA_W, HUECO = 9, 10                  # v14: lo que ocupa una letra a TAM_RONDA (aprox.) y el hueco hasta el reloj
 t_bien, b1 = marcador_top('marcador_bien', 300, -980, 'bien', TAM_TXT, (0.55, 1.0, 0.68), 'left', BIEN_TXT_X,
                           -(CENTRO_Y - TAM_TXT // 2 - 2))
 t_mal, b2 = marcador_top('marcador_mal', 300, -1060, 'mal', TAM_TXT, (1.0, 0.55, 0.48), 'left', MAL_TXT_X,
                          -(CENTRO_MAL_Y - TAM_TXT // 2 - 2))
 t_ronda, b3 = marcador_top('marcador_ronda', 300, -1140, 'ronda', TAM_RONDA, (0.92, 0.92, 0.96), 'right',
-                           -(MARGEN + RELOJ_W), -(CENTRO_Y - TAM_RONDA // 2 - 2))
+                           -MARGEN, -(CENTRO_Y - TAM_RONDA // 2 - 2))      # v14: la ronda, en el borde
 fin_rgb = ["1.0", "0.35 if %s else 1.0" % (MAR % 'final'), "0.30 if %s else 1.0" % (MAR % 'final')]
 t_reloj, b4 = marcador_top('marcador_reloj', 300, -1220, 'reloj', TAM_RELOJ, None, 'right', -MARGEN,
                            -(CENTRO_Y - TAM_RELOJ // 2 - 2), color_expr=fin_rgb)
+# v14: el reloj, a la izquierda de la ronda: tan lejos del borde como lo que ocupa su texto
+for n_ in ('positionx', 'textx'):
+    setexpr(t_reloj, n_, '-(%d + %d + %d * len(str(%s)))' % (MARGEN, HUECO, LETRA_W, MAR % 'ronda'))
 # v14: abajo en el centro, CICLO Nº x: el ciclo del mundo (ciclo_n), con el marcador encendido
 CICLO = ("('CICLO Nº %d' % int(parent().op('motor').module.world().get('ciclo_n', 1))) "
          "if parent().op('motor').module.marcador('on', absTime.frame) else ''")
