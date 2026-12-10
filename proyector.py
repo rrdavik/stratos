@@ -31,11 +31,11 @@ a un 1 % de los bordes; el cuerpo, lo mas grande posible con un 5 % de margen
 (el disco de arriba abajo menos ese 5 % y, con Alinear derecha, a un 5 % del
 borde derecho).
 
-v6: el marcador no llega de FASE1 donde se suponia (en TouchDesigner sale
-unos 68 px a la izquierda y 36 px arriba de sus 12 px de margen: la v5 lo
-dejaba cortado y la ronda fuera del cuadro). Ahora proyector_mod mide cada
-mitad (donde hay pixeles, cada 30 fotogramas) y la lleva a un 1 % de los
-bordes, venga donde venga. El cuerpo, con un 3 % de margen.
+v7: todo con el mismo margen, un 3 % del alto del cuadro, y sin calculos
+entre fotogramas: el marcador entero (un solo Transform TOP, con una escala
+fija) y el cuerpo, lo mas grande posible. Fuera las dos mitades del marcador
+(v4-v6) y su medida (v6). Escala vuelve a 1 al relanzar: con Escala > 1 todo
+se amplia desde el centro y el marcador se sale por los bordes.
 
 QUE MONTA
 ---------
@@ -56,17 +56,10 @@ QUE MONTA
   con_patron   Switch TOP: el cuerpo o el patron.
   titulos      Transform TOP (v2): capa_titulos movida igual que el cuerpo
                (los titulos, centrados en el cuerpo).
-  mitad_izq, mitad_der  Script TOP (v4): la mitad izquierda y la derecha del
-               cuadro (blancas, transparentes fuera).
-  marcador_izq, marcador_der  Multiply TOP (v4): capa_marcador partida en dos:
-               los equipos (izquierda) y la ronda con su reloj (derecha).
-  marcador     Transform TOP: marcador_izq (los equipos) llevado a un 1 % del
-               borde izquierdo y del de arriba (v6: medido), transparente fuera.
-  ronda        Transform TOP (v4): marcador_der (la ronda y su reloj) llevado
-               a un 1 % del borde derecho y del de arriba (v6: medido).
-  con_marcador, con_titulos, con_capas  Over TOP: el marcador (v4: sus dos
-               mitades), los titulos y el marcador encima.
-  capas_si     Switch TOP (v2): con las capas (Capas y sin Patron) o sin ellas.
+  marcador     Transform TOP: capa_marcador encogida lo justo (escala fija,
+               v7) para que lo que en FASE1 esta a 12 px del borde quede a un
+               3 % del alto del cuadro, transparente fuera.
+  con_titulos, con_capas  Over TOP: los titulos y el marcador encima.
   encaje       Transform TOP: Escala, con negro fuera (v5: sin Desplazx/y).
   espejo       Flip TOP: Espejo (horizontal) y Volteo (vertical), para
                proyectar desde detras de una gasa o con el proyector colgado.
@@ -88,7 +81,7 @@ PARAMETROS (pagina Proyector)
                         «poco mas» alrededor del planeta: 0 = corte duro.
   Brillo 1              tope de la mascara (1 = la imagen tal cual).
   Alinear derecha       donde va el cuerpo con su mascara, lo mas grande
-                        posible con un 3 % de margen (v6): derecha (el borde
+                        posible con un 3 % de margen (v6, v7): derecha (el borde
                         del disco a un 3 % del borde derecho), centro o
                         izquierda. Con la camara de superficie o rasante (la
                         mascara abierta) vuelve al centro y a su tamano.
@@ -100,7 +93,8 @@ PARAMETROS (pagina Proyector)
                         para cortar o colocar el disco fisico) / reticula
                         (anillos del planeta, de la mascara, del limite de las
                         formaciones y de lo mas alto posible; cruz y marco).
-  Escala 1              agranda o encoge la imagen entera.
+  Escala 1              agranda o encoge la imagen entera (v7: vuelve a 1 al
+                        relanzar; por encima de 1, el marcador se sale).
   Espejo, Volteo        voltean la imagen.
   Anchoproyector, Altoproyector  0 = el tamano del render.
   Monitor 1             el monitor del proyector (0 el principal).
@@ -132,7 +126,7 @@ Relanzar es seguro: conserva los parametros que hayas tocado.
 CARPETA = 'C:/Users/DareDave/Downloads/est'
 exec(open(CARPETA + '/estratos_comun.py', encoding='utf-8').read())
 
-VERSION = 'proyector v6  (el marcador medido y llevado a un 1 % de los bordes; el cuerpo lo mas grande posible con un 3 % de margen)'
+VERSION = 'proyector v7  (el marcador y el cuerpo con el mismo margen, un 3 %, sin calculos entre fotogramas)'
 banner(VERSION)
 PROY_PATH = '/project1/PROYECTOR'
 
@@ -151,7 +145,7 @@ if nivel < 10:
 # -----------------------------------------------------------------------------
 
 PROYECTOR_MOD = r'''# proyector_mod (proyector v4): la mascara del planeta, el patron de calibracion, la
-# escala y el sitio del cuerpo y las dos mitades del marcador.
+# escala y el sitio del cuerpo (v7: sin calculos del marcador entre fotogramas).
 # tick() corre cada fotograma (latido_proyector): mira la camara del motor de FASE1
 # y, solo si algo cambio, recalcula la mascara y el patron y recuece sus Script TOP.
 
@@ -238,73 +232,16 @@ def geometria():
 
 
 MARGEN_CUERPO = 0.03                    # v6: el margen del cuerpo, en fraccion del alto del cuadro (v5: 0,05)
-MARGEN_CAPAS = 0.01                     # v5: el del marcador (sus dos mitades), igual
+MARGEN_CAPAS = 0.03                     # v7: el del marcador, el mismo
 MARCADOR_F1 = (12.0, 1280.0, 720.0)     # el marcador en FASE1 (fase 43): a 12 px de los bordes en 1280 x 720
 
 
-def mover_marcador():
-    """v5: (tx, ty) en fraccion del cuadro que lleva la mitad izquierda del marcador (los
-    equipos) de sus 12 px de FASE1 a MARGEN_CAPAS x alto del borde izquierdo y del de
-    arriba. La mitad derecha (la ronda y su reloj): (-tx, ty)."""
+def escala_marcador(margen=MARGEN_CAPAS):
+    """v7: (sx, sy) fijos que encogen el marcador entero desde el centro para que lo que en
+    FASE1 esta a 12 px de los bordes quede a margen x alto del cuadro de todos ellos."""
     px, w, h = MARCADOR_F1
-    m = MARGEN_CAPAS * h
-    return (m - px) / w, (px - m) / h
-
-
-CADA_CAPAS = 30                         # v6: cada cuantos fotogramas se mide el marcador
-
-
-def ajuste_capa(alfa, lado, margen=MARGEN_CAPAS, umbral=0.02):
-    """v6: (tx, ty) en fraccion que lleva lo que hay en alfa (h x w, la fila 0 abajo, como
-    numpyArray de TouchDesigner) a margen x alto del borde de arriba y del lado ('izq' o
-    'der'). None si no hay nada."""
-    ys, xs = numpy.nonzero(alfa > umbral)
-    if len(xs) == 0:
-        return None
-    h, w = alfa.shape[:2]
     m = margen * h
-    arriba = (h - 1) - int(ys.max())    # pixeles libres arriba (la fila 0, abajo)
-    ty = (arriba - m) / float(h)        # + sube
-    if lado == 'izq':
-        tx = (m - int(xs.min())) / float(w)
-    else:
-        tx = ((w - 1) - int(xs.max()) - m) / float(w)
-    return tx, ty
-
-
-def poner_capas(forzar=False):
-    """v6: cada CADA_CAPAS fotogramas, mide las dos mitades del marcador (marcador_izq y
-    marcador_der, antes de moverlas) y pone marcador y ronda a un 1 % de los bordes. Si
-    no se puede medir (o no hay nada), deja lo que estaba."""
-    n = ESTADO.get('n_capas', 0) + 1
-    ESTADO['n_capas'] = n
-    if not forzar and n % CADA_CAPAS:
-        return False
-    hecho = False
-    for fuente, destino, lado in (('marcador_izq', 'marcador', 'izq'), ('marcador_der', 'ronda', 'der')):
-        try:
-            a = parent().op(fuente).numpyArray()
-        except Exception:
-            a = None
-        if a is None or getattr(a, 'ndim', 0) != 3 or a.shape[2] < 4:
-            continue
-        r = ajuste_capa(a[..., 3], lado)
-        if r is None:
-            continue
-        ESTADO['capa_' + lado] = r
-        o = parent().op(destino)
-        if o is None:
-            continue
-        for pn, v in zip(('tx', 'ty'), r):
-            try:
-                pp = getattr(o.par, pn)
-                if abs(float(pp.eval()) - v) > 0.5 / float(a.shape[0]) or pp.expr:
-                    pp.expr = ''
-                    pp.val = v
-                    hecho = True
-            except Exception:
-                pass
-    return hecho
+    return (w / 2.0 - m) / (w / 2.0 - px), (h / 2.0 - m) / (h / 2.0 - px)
 
 
 def colocacion(w, h, ro, suave, abrir, alinear, margen, mascara=True):
@@ -407,14 +344,13 @@ def tick(forzar=False):
         return False
     k = clave(g)
     ESTADO['geo'] = g
-    poner_capas(forzar)
     if k == ESTADO['clave'] and not forzar:
         return False
     ESTADO['clave'] = k
     poner_colocacion(g)
     ESTADO['mascara'] = mascara_array(g)
     ESTADO['patron'] = patron_array(g) if g['patron'] != 'apagado' else None
-    for nm in ('mascara', 'patron', 'mitad_izq', 'mitad_der'):
+    for nm in ('mascara', 'patron'):
         o = parent().op(nm)
         if o is not None:
             try:
@@ -442,27 +378,7 @@ def poner_colocacion(g):
                 pass
 
 
-def mitad_array(nombre):
-    """v4: la mitad izquierda (mitad_izq) o derecha (mitad_der) del cuadro: 1 en los cuatro
-    canales (tambien el alfa) y 0 fuera, para partir el marcador en dos."""
-    w, h = resolucion()
-    clave_ = (nombre, w, h)
-    a = ESTADO.get(nombre)
-    if a is None or ESTADO.get(nombre + '_clave') != clave_:
-        a = numpy.zeros((h, w, 4), dtype=numpy.float32)
-        if nombre == 'mitad_izq':
-            a[:, :w // 2, :] = 1.0
-        else:
-            a[:, w // 2:, :] = 1.0
-        ESTADO[nombre] = a
-        ESTADO[nombre + '_clave'] = clave_
-    return a
-
-
 def cocinar(scriptOp, nombre):
-    if nombre in ('mitad_izq', 'mitad_der'):
-        scriptOp.copyNumpyArray(mitad_array(nombre))
-        return
     a = ESTADO.get(nombre)
     if a is None and nombre == 'mascara':
         tick(forzar=True)
@@ -541,18 +457,6 @@ def onCook(scriptOp):
     return
 '''
 
-MITADES_CB = r'''# Script TOP 'mitad_izq' y 'mitad_der' (proyector v4): las dos mitades del cuadro, para
-# partir el marcador (los equipos a la izquierda; la ronda y su reloj a la derecha).
-
-def onSetupParameters(scriptOp):
-    return
-
-
-def onCook(scriptOp):
-    op('proyector_mod').module.cocinar(scriptOp, scriptOp.name)
-    return
-'''
-
 LATIDO_PROYECTOR = r'''# latido_proyector (proyector v2): la mascara sigue a la camara de FASE1.
 
 def onFrameStart(frame):
@@ -608,6 +512,13 @@ if quitados:
 add_par(pr, page, 'menu', 'Patron', 'Patron', 'apagado', menu=['apagado', 'disco', 'reticula'],
         menu_labels=['Apagado', 'Disco (lo que ilumina)', 'Reticula (anillos y marco)'])
 add_par(pr, page, 'float', 'Escala', 'Escala', 1.0, 0.25, 2.0)
+try:                                    # v7: a 1; con mas, todo se amplia y el marcador se sale del cuadro
+    if abs(float(pr.par.Escala.eval()) - 1.0) > 1e-9:
+        ok('Escala: de %.3f a 1 (por encima de 1, el marcador y el cuerpo se salian del cuadro)'
+           % float(pr.par.Escala.eval()))
+        pr.par.Escala = 1.0
+except Exception:
+    pass
 add_par(pr, page, 'toggle', 'Espejo', 'Espejo (horizontal)', False)
 add_par(pr, page, 'toggle', 'Volteo', 'Volteo (vertical)', False)
 add_par(pr, page, 'int', 'Anchoproyector', 'Ancho del proyector (0 = render)', 0, 0, 3840)
@@ -626,8 +537,14 @@ cbm = get_or_make(pr, 'textDAT', 'mascara_callbacks', -400, 0)
 cbm.text = MASCARA_CB
 cbp = get_or_make(pr, 'textDAT', 'patron_callbacks', -400, -200)
 cbp.text = PATRON_CB
-cbh = get_or_make(pr, 'textDAT', 'mitades_callbacks', -400, 600)
-cbh.text = MITADES_CB
+for viejo in ('mitad_izq', 'mitad_der', 'marcador_izq', 'marcador_der', 'ronda', 'con_marcador',
+              'mitades_callbacks'):    # v7: fuera las dos mitades del marcador (v4-v6)
+    o_ = pr.op(viejo)
+    if o_ is not None:
+        try:
+            o_.destroy()
+        except Exception:
+            pass
 
 # v2: con la fase 43 v13, el render solo y, aparte, el marcador y los titulos (transparentes)
 CAPAS_F1 = all(fase1.op(n) is not None for n in ('render', 'con_marcador', 'con_titulo_capa'))
@@ -651,11 +568,7 @@ mascara = get_or_make(pr, 'scriptTOP', 'mascara', -200, 0)
 setp_any(mascara, ['callbacks', 'callbackdat', 'dat'], 'mascara_callbacks')
 patron = get_or_make(pr, 'scriptTOP', 'patron', -200, -200)
 setp_any(patron, ['callbacks', 'callbackdat', 'dat'], 'patron_callbacks')
-mitad_izq = get_or_make(pr, 'scriptTOP', 'mitad_izq', 0, 600)     # v4: las dos mitades del marcador
-mitad_der = get_or_make(pr, 'scriptTOP', 'mitad_der', 0, 700)
-for t_ in (mitad_izq, mitad_der):
-    setp_any(t_, ['callbacks', 'callbackdat', 'dat'], 'mitades_callbacks')
-for t_ in (mascara, patron, mitad_izq, mitad_der):
+for t_ in (mascara, patron):
     if not setmenu(t_, ['format', 'pixelformat'], ['rgba32float', '32bit float (RGBA)']):
         setp_any(t_, ['format', 'pixelformat'], 'rgba32float')
 
@@ -666,17 +579,9 @@ cuerpo = get_or_make(pr, 'transformTOP', 'cuerpo', 100, 50)     # v2: el cuerpo,
 connect(cuerpo, recorte, 0)
 titulos = get_or_make(pr, 'transformTOP', 'titulos', 100, 300)  # los titulos, con el cuerpo
 connect(titulos, capa_tit, 0)
-mar_izq = get_or_make(pr, 'multiplyTOP', 'marcador_izq', 100, 600)   # v4: el marcador, partido en dos
-connect(mar_izq, capa_mar, 0)
-connect(mar_izq, mitad_izq, 1)
-mar_der = get_or_make(pr, 'multiplyTOP', 'marcador_der', 100, 700)
-connect(mar_der, capa_mar, 0)
-connect(mar_der, mitad_der, 1)
-marcador = get_or_make(pr, 'transformTOP', 'marcador', 200, 600)   # los equipos, a un 1 % (v5)
-connect(marcador, mar_izq, 0)
-ronda = get_or_make(pr, 'transformTOP', 'ronda', 200, 700)         # v4: la ronda; v5: a un 1 % por la derecha
-connect(ronda, mar_der, 0)
-MX, MY = mod.module.mover_marcador()
+marcador = get_or_make(pr, 'transformTOP', 'marcador', 200, 400)   # v7: el marcador entero, al 3 %
+connect(marcador, capa_mar, 0)
+SX, SY = mod.module.escala_marcador()
 
 
 def fijo(o, pn, v):
@@ -689,10 +594,10 @@ def fijo(o, pn, v):
 
 
 for t_, pn_, v_ in ((cuerpo, 'tx', 0.0), (cuerpo, 'sx', 1.0), (cuerpo, 'sy', 1.0), (titulos, 'tx', 0.0),
-                    (marcador, 'tx', MX), (marcador, 'ty', MY), (ronda, 'tx', -MX), (ronda, 'ty', MY)):
+                    (marcador, 'tx', 0.0), (marcador, 'ty', 0.0), (marcador, 'sx', SX), (marcador, 'sy', SY)):
     fijo(t_, pn_, v_)                   # cuerpo y titulos: luego los pone proyector_mod
 sin_extend = []
-for t_ in (cuerpo, titulos, marcador, ronda):
+for t_ in (cuerpo, titulos, marcador):
     if not setmenu(t_, ['extend'], ['zero']):
         sin_extend.append(t_.name)
 if sin_extend:
@@ -711,8 +616,7 @@ def encima(nombre, arriba, abajo, x, y):
 
 
 con_titulos = encima('con_titulos', titulos, con_patron, 300, 200)
-con_marcador = encima('con_marcador', ronda, marcador, 300, 650)   # v4: las dos mitades del marcador
-con_capas = encima('con_capas', con_marcador, con_titulos, 400, 300)
+con_capas = encima('con_capas', marcador, con_titulos, 400, 300)
 capas_si = get_or_make(pr, 'switchTOP', 'capas_si', 400, 100)
 connect(capas_si, con_patron, 0)
 connect(capas_si, con_capas, 1)
@@ -746,7 +650,7 @@ try:
     out.color = (0.1, 0.8, 0.9)
 except Exception:
     pass
-ok('cadena: imagen x mascara -> cuerpo (maximizado, Alinear) -> con_patron -> titulos y marcador (sus dos mitades) '
+ok('cadena: imagen x mascara -> cuerpo (maximizado, Alinear) -> con_patron -> titulos y marcador (al 3 %) '
    'encima (capas_si) -> encaje '
    '-> espejo -> ajuste -> salida_proyector')
 
@@ -785,7 +689,7 @@ ok('latido_proyector: la mascara sigue a la camara cada fotograma (solo se recal
 pm = mod.module
 pm.ESTADO['clave'] = None
 pm.tick(forzar=True)
-for t_ in (mascara, patron, mitad_izq, mitad_der):
+for t_ in (mascara, patron):
     try:
         t_.cook(force=True)
     except Exception:
@@ -855,11 +759,9 @@ def _prueba(t, m, mo, _m):
             and pr.op('cuerpo').inputs[0] is pr.op('recorte') and pr.op('con_patron').inputs[0] is pr.op('cuerpo')
             and pr.op('titulos').inputs[0] is pr.op('capa_titulos')
             and [x.name for x in pr.op('con_titulos').inputs] == ['titulos', 'con_patron']
-            and [x.name for x in pr.op('marcador_izq').inputs] == ['capa_marcador', 'mitad_izq']
-            and [x.name for x in pr.op('marcador_der').inputs] == ['capa_marcador', 'mitad_der']
-            and pr.op('marcador').inputs[0] is pr.op('marcador_izq') and pr.op('ronda').inputs[0] is pr.op('marcador_der')
-            and [x.name for x in pr.op('con_marcador').inputs] == ['ronda', 'marcador']
-            and [x.name for x in pr.op('con_capas').inputs] == ['con_marcador', 'con_titulos']
+            and pr.op('marcador').inputs[0] is pr.op('capa_marcador')
+            and [x.name for x in pr.op('con_capas').inputs] == ['marcador', 'con_titulos']
+            and all(pr.op(n) is None for n in ('mitad_izq', 'mitad_der', 'marcador_izq', 'marcador_der', 'ronda'))
             and pr.op('encaje').inputs[0] is pr.op('capas_si')
             and pr.op('salida_proyector').inputs[0] is pr.op('ajuste')
             and str(pr.op('ventana').par.winop.eval()).endswith('salida_proyector'),
@@ -908,37 +810,17 @@ def _prueba(t, m, mo, _m):
             'x %.3f, movido %+.0f px (%.3f del ancho), el disco acaba a %.1f px de %d (margen %.1f px)'
             % (g['s'], g['dx'], tx, borde, g['w'], margen))
 
-    # 3c. v6: el marcador partido y medido: cada mitad, a un 1 % del borde de arriba y de su lado
-    import numpy as _np
-    al = _np.zeros((720, 1280), dtype=_np.float32)
-    al[720 - 1 - 60:720 - 50, 100:201] = 1.0          # de 50 a 60 px desde arriba, de 100 a 200 px
-    ri = mo.ajuste_capa(al, 'izq')
-    rd = mo.ajuste_capa(al, 'der')
-    al_1 = (ri is not None and abs(ri[0] - (7.2 - 100) / 1280.0) < 1e-9 and abs(ri[1] - (50 - 7.2) / 720.0) < 1e-9
-            and abs(rd[0] - (1279 - 200 - 7.2) / 1280.0) < 1e-9 and rd[1] == ri[1]
-            and mo.ajuste_capa(al * 0.0, 'izq') is None)
-    mo.poner_capas(forzar=True)
-    mx, my = mo.ESTADO.get('capa_izq') or mo.mover_marcador()
-    rx, ry = mo.ESTADO.get('capa_der') or (-mx, my)
-    iz, de = mo.mitad_array('mitad_izq'), mo.mitad_array('mitad_der')
-    hh, ww = iz.shape[:2]
-    mitades = (float(iz[:, :ww // 2].min()) == 1.0 and float(iz[:, ww // 2:].max()) == 0.0
-               and float(de[:, :ww // 2].max()) == 0.0 and float(de[:, ww // 2:].min()) == 1.0)
-
-    def alfa(nm, x0, x1):
-        try:
-            return float(pr.op(nm).numpyArray()[:, x0:x1, 3].max())
-        except Exception:
-            return None
-    w_ = int(pr.op('marcador_izq').width or ww)
-    a_izq, a_der = alfa('marcador_izq', w_ // 2 + 2, w_), alfa('marcador_der', 0, w_ // 2 - 2)
-    t.check('el marcador partido en dos y medido: lo que haya en cada mitad, a un 1 %% del borde de arriba y de '
-            'su lado (los equipos a la izquierda; la ronda y su reloj a la derecha); cada mitad, transparente en '
-            'la otra',
-            al_1 and mitades and float(pr.op('marcador').par.tx.eval()) == mx and float(pr.op('marcador').par.ty.eval()) == my
-            and float(pr.op('ronda').par.tx.eval()) == rx and float(pr.op('ronda').par.ty.eval()) == ry
-            and a_izq in (None, 0.0) and a_der in (None, 0.0),
-            'alfa fuera de su mitad: %s y %s' % (a_izq, a_der))
+    # 3c. v7: el marcador entero, con una escala fija, al mismo 3 % de los bordes que el cuerpo
+    sx, sy = mo.escala_marcador()
+    mk_ = pr.op('marcador')
+    t.check('el marcador entero, encogido lo justo desde el centro: lo que en FASE1 esta a 12 px de los bordes, a '
+            'un 3 %% del alto del cuadro (21,6 px de 720), el mismo margen que el cuerpo; sin calculos entre '
+            'fotogramas',
+            abs(640.0 - sx * (640.0 - 12.0) - 21.6) < 1e-9 and abs(360.0 - sy * (360.0 - 12.0) - 21.6) < 1e-9
+            and float(mk_.par.sx.eval()) == sx and float(mk_.par.sy.eval()) == sy
+            and float(mk_.par.tx.eval()) == 0.0 and float(mk_.par.ty.eval()) == 0.0
+            and mo.MARGEN_CAPAS == mo.MARGEN_CUERPO and not hasattr(mo, 'poner_capas'),
+            'escala %.4f x %.4f' % (sx, sy))
 
     pr.par.Alinear = 'centro'
     mo.tick()
