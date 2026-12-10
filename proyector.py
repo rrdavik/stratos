@@ -25,6 +25,12 @@ queda al mismo margen del borde derecho que el marcador del izquierdo. El
 cuerpo, maximizado en vertical (el disco entero, de arriba abajo del cuadro) y
 con Alinear derecha, al mismo margen del borde derecho. Fuera Desplazcuerpo.
 
+v5: sin desplazamientos (fuera Desplazmarcadorx/y y Desplazx/y): margenes
+fijos, en fraccion del alto del cuadro. El marcador entero (sus dos mitades)
+a un 1 % de los bordes; el cuerpo, lo mas grande posible con un 5 % de margen
+(el disco de arriba abajo menos ese 5 % y, con Alinear derecha, a un 5 % del
+borde derecho).
+
 QUE MONTA
 ---------
   imagen       Select TOP: el render de FASE1 (FASE1/render; v1 y FASE1 sin la
@@ -48,14 +54,14 @@ QUE MONTA
                cuadro (blancas, transparentes fuera).
   marcador_izq, marcador_der  Multiply TOP (v4): capa_marcador partida en dos:
                los equipos (izquierda) y la ronda con su reloj (derecha).
-  marcador     Transform TOP (v3): marcador_izq movido Desplazmarcadorx y
-               Desplazmarcadory (fraccion del cuadro), transparente fuera.
-  ronda        Transform TOP (v4): marcador_der movido -Desplazmarcadorx y
-               Desplazmarcadory: el mismo margen, por la derecha.
+  marcador     Transform TOP: marcador_izq (los equipos) llevado a un 1 % del
+               borde izquierdo y del de arriba (v5), transparente fuera.
+  ronda        Transform TOP (v4): marcador_der (la ronda y su reloj) llevado
+               a un 1 % del borde derecho y del de arriba (v5).
   con_marcador, con_titulos, con_capas  Over TOP: el marcador (v4: sus dos
                mitades), los titulos y el marcador encima.
   capas_si     Switch TOP (v2): con las capas (Capas y sin Patron) o sin ellas.
-  encaje       Transform TOP: Desplazx, Desplazy y Escala, con negro fuera.
+  encaje       Transform TOP: Escala, con negro fuera (v5: sin Desplazx/y).
   espejo       Flip TOP: Espejo (horizontal) y Volteo (vertical), para
                proyectar desde detras de una gasa o con el proyector colgado.
   ajuste       Fit TOP: al tamano del proyector (Anchoproyector x
@@ -75,17 +81,12 @@ PARAMETROS (pagina Proyector)
   Suavidad 0,06         ancho del borde suave, en fraccion del radio. Es el
                         «poco mas» alrededor del planeta: 0 = corte duro.
   Brillo 1              tope de la mascara (1 = la imagen tal cual).
-  Alinear derecha       donde va el cuerpo con su mascara, maximizado en
-                        vertical (v4): derecha (el borde del disco al mismo
-                        margen del borde derecho que el marcador del
-                        izquierdo), centro o izquierda. Con la camara de
-                        superficie o rasante (la mascara abierta) vuelve al
-                        centro y a su tamano.
+  Alinear derecha       donde va el cuerpo con su mascara, lo mas grande
+                        posible con un 5 % de margen (v5): derecha (el borde
+                        del disco a un 5 % del borde derecho), centro o
+                        izquierda. Con la camara de superficie o rasante (la
+                        mascara abierta) vuelve al centro y a su tamano.
   Capas (encendido)     v2: el marcador y los titulos encima de la mascara.
-  Desplazmarcadorx 0,053, Desplazmarcadory -0,05   v3: cuanto se mueve el
-                        marcador (fraccion del cuadro; x a la derecha, y arriba).
-                        v4: la ronda, lo mismo en y y al reves en x; y el
-                        cuerpo toma de aqui su margen derecho.
   Abrirfueraglobo (encendido)  con la camara de superficie o rasante, que
                         llenan el cuadro, la mascara se abre entera durante la
                         transicion (20 s). Apagado, el disco se queda.
@@ -93,7 +94,6 @@ PARAMETROS (pagina Proyector)
                         para cortar o colocar el disco fisico) / reticula
                         (anillos del planeta, de la mascara, del limite de las
                         formaciones y de lo mas alto posible; cruz y marco).
-  Desplazx, Desplazy    mueven la imagen (fraccion del cuadro).
   Escala 1              agranda o encoge la imagen entera.
   Espejo, Volteo        voltean la imagen.
   Anchoproyector, Altoproyector  0 = el tamano del render.
@@ -126,7 +126,7 @@ Relanzar es seguro: conserva los parametros que hayas tocado.
 CARPETA = 'C:/Users/DareDave/Downloads/est'
 exec(open(CARPETA + '/estratos_comun.py', encoding='utf-8').read())
 
-VERSION = 'proyector v4  (la ronda al mismo margen que el marcador; el cuerpo maximizado en vertical, sin Desplazcuerpo)'
+VERSION = 'proyector v5  (sin desplazamientos: el marcador a un 1 % de los bordes; el cuerpo lo mas grande posible con un 5 % de margen)'
 banner(VERSION)
 PROY_PATH = '/project1/PROYECTOR'
 
@@ -223,7 +223,7 @@ def geometria():
     suavidad = float(_p('Suavidad', 0.06))
     ro, suave = radio_mascara(r, w, h, margen, suavidad, abrir)
     mascara = bool(_p('Mascara', True))
-    margen = margen_marcador(w)
+    margen = MARGEN_CUERPO * h
     s, dx = colocacion(w, h, ro, suave, abrir, str(_p('Alinear', 'derecha')), margen, mascara)
     return dict(w=w, h=h, r=r, lim=lim, alto=alto, ro=ro, suave=suave, abrir=abrir,
                 modo=cs.get('modo', 'globo'), mascara=mascara, dx=dx, s=s, margen=margen,
@@ -231,25 +231,31 @@ def geometria():
                 patron=str(_p('Patron', 'apagado')))
 
 
-MARGEN_MARCADOR = 12.0 / 1280.0         # v4: el margen del marcador en FASE1 (fase 43: 12 px de 1280)
+MARGEN_CUERPO = 0.05                    # v5: el margen del cuerpo, en fraccion del alto del cuadro
+MARGEN_CAPAS = 0.01                     # v5: el del marcador (sus dos mitades), igual
+MARCADOR_F1 = (12.0, 1280.0, 720.0)     # el marcador en FASE1 (fase 43): a 12 px de los bordes en 1280 x 720
 
 
-def margen_marcador(w):
-    """v4: el margen del marcador al borde izquierdo en el proyector, en pixeles: el suyo
-    en FASE1 mas Desplazmarcadorx. La ronda y el cuerpo, a ese margen del borde derecho."""
-    return max(0.0, (MARGEN_MARCADOR + float(_p('Desplazmarcadorx', 0.053))) * w)
+def mover_marcador():
+    """v5: (tx, ty) en fraccion del cuadro que lleva la mitad izquierda del marcador (los
+    equipos) de sus 12 px de FASE1 a MARGEN_CAPAS x alto del borde izquierdo y del de
+    arriba. La mitad derecha (la ronda y su reloj): (-tx, ty)."""
+    px, w, h = MARCADOR_F1
+    m = MARGEN_CAPAS * h
+    return (m - px) / w, (px - m) / h
 
 
 def colocacion(w, h, ro, suave, abrir, alinear, margen, mascara=True):
-    """v4: (escala, dx) del cuerpo. Maximizado en vertical: el disco entero (hasta el final
-    del borde suave) de arriba abajo del cuadro. dx, en pixeles (+ a la derecha): con
-    'derecha', el disco a margen px del borde derecho; 'izquierda', lo mismo al otro lado;
+    """v5: (escala, dx) del cuerpo. Lo mas grande posible: el disco entero (hasta el final
+    del borde suave) de arriba abajo del cuadro menos margen px arriba y abajo. dx, en
+    pixeles (+ a la derecha): con 'derecha', el disco a margen px del borde derecho;
+    'izquierda', lo mismo al otro lado;
     'centro' o si no cabe, 0. Sin mascara, (1, 0). Con la mascara abierta (camara de
     superficie o rasante, abrir 0..1) vuelve a (1, 0)."""
     if not mascara or not (0.0 < ro + suave < 1e9):
         return 1.0, 0.0
     k = 1.0 - min(1.0, max(0.0, abrir))
-    s = 1.0 + ((h / 2.0) / (ro + suave) - 1.0) * k
+    s = 1.0 + ((h / 2.0 - margen) / (ro + suave) - 1.0) * k
     if alinear not in ('derecha', 'izquierda'):
         return s, 0.0
     libre = w / 2.0 - s * (ro + suave) - margen
@@ -525,18 +531,19 @@ add_par(pr, page, 'toggle', 'Abrirfueraglobo', 'Abrir fuera del globo', True)
 add_par(pr, page, 'menu', 'Alinear', 'Alinear el cuerpo', 'derecha', menu=['derecha', 'centro', 'izquierda'],
         menu_labels=['Derecha', 'Centro', 'Izquierda'])
 add_par(pr, page, 'toggle', 'Capas', 'Marcador y titulos encima de la mascara', True)
-add_par(pr, page, 'float', 'Desplazmarcadorx', 'Desplazamiento del marcador X', 0.053, -0.5, 0.5)
-add_par(pr, page, 'float', 'Desplazmarcadory', 'Desplazamiento del marcador Y', -0.05, -0.5, 0.5)
-if has_par(pr, 'Desplazcuerpo'):            # v4: fuera; la escala y la x del cuerpo, en el Transform TOP
-    try:
-        pr.par.Desplazcuerpo.destroy()
-        ok('Desplazcuerpo: fuera (el cuerpo, maximizado en vertical: lo coloca proyector_mod)')
-    except Exception as e:
-        info('Desplazcuerpo: no pude quitarlo (%s); ya no se usa' % e)
+FUERA = ('Desplazcuerpo', 'Desplazmarcadorx', 'Desplazmarcadory', 'Desplazx', 'Desplazy')   # v4 y v5
+quitados = []
+for nm_ in FUERA:
+    if has_par(pr, nm_):
+        try:
+            getattr(pr.par, nm_).destroy()
+            quitados.append(nm_)
+        except Exception as e:
+            info('%s: no pude quitarlo (%s); ya no se usa' % (nm_, e))
+if quitados:
+    ok('fuera los desplazamientos: %s (margenes fijos: el marcador al 1 %%, el cuerpo al 5 %%)' % ', '.join(quitados))
 add_par(pr, page, 'menu', 'Patron', 'Patron', 'apagado', menu=['apagado', 'disco', 'reticula'],
         menu_labels=['Apagado', 'Disco (lo que ilumina)', 'Reticula (anillos y marco)'])
-add_par(pr, page, 'float', 'Desplazx', 'Desplazamiento X', 0.0, -0.5, 0.5)
-add_par(pr, page, 'float', 'Desplazy', 'Desplazamiento Y', 0.0, -0.5, 0.5)
 add_par(pr, page, 'float', 'Escala', 'Escala', 1.0, 0.25, 2.0)
 add_par(pr, page, 'toggle', 'Espejo', 'Espejo (horizontal)', False)
 add_par(pr, page, 'toggle', 'Volteo', 'Volteo (vertical)', False)
@@ -548,8 +555,7 @@ add_par(pr, page, 'pulse', 'Cerrarventana', 'Cerrar ventana')
 add_par(pr, page, 'pulse', 'Prepararfase1', 'Preparar FASE1')
 add_par(pr, page, 'str', 'Fase1', 'FASE1', COMP_PATH)
 ok('pagina Proyector: Mascara, Margen 0,25, Suavidad 0,06, Brillo, Abrirfueraglobo, Alinear (derecha), Capas, '
-   'Desplazmarcadorx/y (0,053, -0,05), Patron, '
-   'encaje (Desplazx/y, Escala, Espejo, Volteo), tamano del proyector, Monitor y botones')
+   'Patron, encaje (Escala, Espejo, Volteo), tamano del proyector, Monitor y botones')
 
 mod = get_or_make(pr, 'textDAT', 'proyector_mod', -400, 200)
 mod.text = PROYECTOR_MOD
@@ -603,21 +609,25 @@ connect(mar_izq, mitad_izq, 1)
 mar_der = get_or_make(pr, 'multiplyTOP', 'marcador_der', 100, 700)
 connect(mar_der, capa_mar, 0)
 connect(mar_der, mitad_der, 1)
-marcador = get_or_make(pr, 'transformTOP', 'marcador', 200, 600)   # v3: los equipos, desplazados
+marcador = get_or_make(pr, 'transformTOP', 'marcador', 200, 600)   # los equipos, a un 1 % (v5)
 connect(marcador, mar_izq, 0)
-setexpr(marcador, 'tx', 'parent().par.Desplazmarcadorx')
-setexpr(marcador, 'ty', 'parent().par.Desplazmarcadory')
-ronda = get_or_make(pr, 'transformTOP', 'ronda', 200, 700)         # v4: la ronda, al mismo margen por la derecha
+ronda = get_or_make(pr, 'transformTOP', 'ronda', 200, 700)         # v4: la ronda; v5: a un 1 % por la derecha
 connect(ronda, mar_der, 0)
-setexpr(ronda, 'tx', '-parent().par.Desplazmarcadorx.eval()')
-setexpr(ronda, 'ty', 'parent().par.Desplazmarcadory')
-for t_, pars_ in ((cuerpo, ('tx', 'sx', 'sy')), (titulos, ('tx',))):   # v4: los pone proyector_mod
-    for pn_ in pars_:
-        try:
-            getattr(t_.par, pn_).expr = ''
-        except Exception:
-            pass
-        setp(t_, pn_, 0.0 if pn_ == 'tx' else 1.0)
+MX, MY = mod.module.mover_marcador()
+
+
+def fijo(o, pn, v):
+    """v4/v5: un valor fijo (sin la expresion de antes)."""
+    try:
+        getattr(o.par, pn).expr = ''
+    except Exception:
+        pass
+    setp(o, pn, v)
+
+
+for t_, pn_, v_ in ((cuerpo, 'tx', 0.0), (cuerpo, 'sx', 1.0), (cuerpo, 'sy', 1.0), (titulos, 'tx', 0.0),
+                    (marcador, 'tx', MX), (marcador, 'ty', MY), (ronda, 'tx', -MX), (ronda, 'ty', MY)):
+    fijo(t_, pn_, v_)                   # cuerpo y titulos: luego los pone proyector_mod
 sin_extend = []
 for t_ in (cuerpo, titulos, marcador, ronda):
     if not setmenu(t_, ['extend'], ['zero']):
@@ -647,8 +657,8 @@ setexpr(capas_si, 'index', "1 if (parent().par.Capas and parent().par.Patron.eva
 
 encaje = get_or_make(pr, 'transformTOP', 'encaje', 500, 0)
 connect(encaje, capas_si, 0)
-setexpr(encaje, 'tx', 'parent().par.Desplazx')
-setexpr(encaje, 'ty', 'parent().par.Desplazy')
+fijo(encaje, 'tx', 0.0)                 # v5: sin Desplazx/y
+fijo(encaje, 'ty', 0.0)
 setexpr(encaje, 'sx', 'parent().par.Escala')
 setexpr(encaje, 'sy', 'parent().par.Escala')
 if not setmenu(encaje, ['extend'], ['zero']):
@@ -819,24 +829,25 @@ def _prueba(t, m, mo, _m):
     t.check('Margen 0,2 y Suavidad 0,06: opaca hasta 1,2 radios y borde de 0,06 radios',
             abs(g['ro'] - 1.2 * g['r']) < 1e-6 and abs(g['suave'] - 0.06 * g['r']) < 1e-6)
 
-    # 3b. v4: el cuerpo maximizado en vertical y a la derecha, al margen del marcador; los titulos con el
-    margen = (mo.MARGEN_MARCADOR + float(pr.par.Desplazmarcadorx.eval())) * g['w']
+    # 3b. v5: el cuerpo lo mas grande posible con un 5 % de margen, a la derecha; los titulos con el
+    margen = 0.05 * g['h']
     borde = g['w'] / 2.0 + g['dx'] + g['s'] * (g['ro'] + g['suave'])
     cu = pr.op('cuerpo')
     tx = float(cu.par.tx.eval())
-    t.check('Alinear derecha: el cuerpo, maximizado en vertical (el disco de arriba abajo), con el disco al mismo '
-            'margen del borde derecho que el marcador del izquierdo; los titulos se mueven igual; sin Desplazcuerpo',
-            abs(g['s'] * (g['ro'] + g['suave']) - g['h'] / 2.0) < 1e-6 and g['dx'] > 0.0
+    t.check('Alinear derecha: el cuerpo, lo mas grande posible con un 5 %% de margen arriba, abajo y a la '
+            'derecha; los titulos se mueven igual; sin ningun Desplaz*',
+            abs(g['s'] * (g['ro'] + g['suave']) - (g['h'] / 2.0 - margen)) < 1e-6 and g['dx'] > 0.0
             and abs(borde - (g['w'] - margen)) <= 0.5 and abs(g['margen'] - margen) < 1e-9
             and abs(tx - g['dx'] / g['w']) < 1e-9 and abs(float(cu.par.sx.eval()) - g['s']) < 1e-9
             and abs(float(cu.par.sy.eval()) - g['s']) < 1e-9
             and abs(float(pr.op('titulos').par.tx.eval()) - tx) < 1e-9
-            and int(pr.op('capas_si').par.index.eval()) == 1 and not has_par(pr, 'Desplazcuerpo'),
+            and int(pr.op('capas_si').par.index.eval()) == 1 and not any(has_par(pr, n) for n in FUERA),
             'x %.3f, movido %+.0f px (%.3f del ancho), el disco acaba a %.1f px de %d (margen %.1f px)'
             % (g['s'], g['dx'], tx, borde, g['w'], margen))
 
-    # 3c. v4: el marcador partido: los equipos a la derecha y abajo; la ronda, al reves en x
-    mx, my = float(pr.par.Desplazmarcadorx.eval()), float(pr.par.Desplazmarcadory.eval())
+    # 3c. v5: el marcador partido: los equipos a un 1 % del borde izquierdo y del de arriba; la ronda, del derecho
+    mx, my = mo.mover_marcador()
+    al_1 = abs(12.0 + mx * 1280.0 - 7.2) < 1e-9 and abs(12.0 - my * 720.0 - 7.2) < 1e-9
     iz, de = mo.mitad_array('mitad_izq'), mo.mitad_array('mitad_der')
     hh, ww = iz.shape[:2]
     mitades = (float(iz[:, :ww // 2].min()) == 1.0 and float(iz[:, ww // 2:].max()) == 0.0
@@ -849,10 +860,9 @@ def _prueba(t, m, mo, _m):
             return None
     w_ = int(pr.op('marcador_izq').width or ww)
     a_izq, a_der = alfa('marcador_izq', w_ // 2 + 2, w_), alfa('marcador_der', 0, w_ // 2 - 2)
-    t.check('el marcador partido en dos: los equipos (izquierda) movidos Desplazmarcadorx/y; la ronda y su reloj '
-            '(derecha) movidos -Desplazmarcadorx y Desplazmarcadory, al mismo margen por la derecha; cada mitad, '
-            'transparente en la otra',
-            mitades and float(pr.op('marcador').par.tx.eval()) == mx and float(pr.op('marcador').par.ty.eval()) == my
+    t.check('el marcador partido en dos, a un 1 %% de los bordes: los equipos (izquierda y arriba) y la ronda y '
+            'su reloj (derecha y arriba); cada mitad, transparente en la otra',
+            al_1 and mitades and float(pr.op('marcador').par.tx.eval()) == mx and float(pr.op('marcador').par.ty.eval()) == my
             and float(pr.op('ronda').par.tx.eval()) == -mx and float(pr.op('ronda').par.ty.eval()) == my
             and a_izq in (None, 0.0) and a_der in (None, 0.0),
             'alfa fuera de su mitad: %s y %s' % (a_izq, a_der))
@@ -866,15 +876,16 @@ def _prueba(t, m, mo, _m):
     izq = mo.ESTADO['geo']['dx'] == -g['dx']
     pr.par.Alinear = 'derecha'
     mo.tick()
-    abierta = mo.colocacion(1280, 720, 300.0, 20.0, 1.0, 'derecha', 80.0) == (1.0, 0.0)
-    media = mo.colocacion(1280, 720, 300.0, 20.0, 0.5, 'derecha', 80.0)
-    entera = mo.colocacion(1280, 720, 300.0, 20.0, 0.0, 'derecha', 80.0)
+    abierta = mo.colocacion(1280, 720, 300.0, 20.0, 1.0, 'derecha', 36.0) == (1.0, 0.0)
+    media = mo.colocacion(1280, 720, 300.0, 20.0, 0.5, 'derecha', 36.0)
+    entera = mo.colocacion(1280, 720, 300.0, 20.0, 0.0, 'derecha', 36.0)
     pr.par.Capas = False
     sin_capas = int(pr.op('capas_si').par.index.eval()) == 0
     pr.par.Capas = True
     t.check('Alinear centro: centrado y maximizado; izquierda: lo mismo al otro lado; con la mascara abierta '
             'vuelve al centro y a su tamano (a medias en la transicion); Capas apagado: sin marcador ni titulos',
-            centro and izq and abierta and entera == (1.125, 200.0) and media == (1.0625, 110.0)
+            centro and izq and abierta and abs(entera[0] - 324.0 / 320.0) < 1e-12 and entera[1] == 280.0
+            and abs(media[0] - (1.0 + (324.0 / 320.0 - 1.0) / 2.0)) < 1e-12 and media[1] == 141.0
             and sin_capas and mo.ESTADO['geo']['dx'] == g['dx'])
 
     # 4. sin recalcular si nada cambia; Brillo y Mascara apagada
