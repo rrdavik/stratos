@@ -48,6 +48,9 @@ QUE HACE
                v13 (motor v165): un cuarto mas pequeno, los equipos uno debajo
                del otro en la esquina de arriba a la izquierda, y renombrados
                (antes NATURAL EVOLUTION y OUTBREAKS OF EVIL).
+               v14: la ronda y el reloj, del mismo tamano que los equipos; y
+               abajo en el centro, del mismo tamano, CICLO Nº x (el ciclo del
+               mundo, ciclo_n del motor: los estratos desde que arranco).
   APAGADO      Rondagenozilla apagado: las rondas de siempre (fase 32). La
                partida libre (Partidalibre) tampoco tiene rondas. La demo
                GENoZilla de la sala la apaga mientras dura.
@@ -70,8 +73,8 @@ OPERADORES (en /project1/FASE1)
   marcador_monstruos (GLSL TOP, marcador_pixel; v11: una entrada, marcador_atlas,
   el Movie File In de sprites/marcador_atlas.png con los cuatro atlas en uno),
   marcador_seguro (Switch TOP: transparente, marcador_vacio, si el shader
-  falla), marcador_bien, marcador_mal, marcador_ronda, marcador_reloj (Text
-  TOP) y con_marcador_* (Over TOP): el marcador en una capa transparente
+  falla), marcador_bien, marcador_mal, marcador_ronda, marcador_reloj,
+  marcador_ciclo (v14) (Text TOP) y con_marcador_* (Over TOP): el marcador en una capa transparente
   (con_marcador; v13: sobre marcador_vacio, no sobre el render).
 
 PARAMETROS (Juego: Partida; Herenciareparto en Crecimiento: Especies y mezcla)
@@ -96,7 +99,7 @@ COMO USARLO
 CARPETA = 'C:/Users/DareDave/Downloads/est'
 exec(open(CARPETA + '/estratos_comun.py', encoding='utf-8').read())
 
-VERSION = 'fase43 v13  (el marcador un cuarto mas pequeno, los equipos uno debajo del otro; marcador y titulos en capas para el proyector)'
+VERSION = 'fase43 v14  (la ronda y el reloj del tamano de los equipos; abajo en el centro, CICLO Nº x)'
 banner(VERSION)
 
 base = require_base(43)
@@ -463,7 +466,7 @@ setexpr(seguro, 'index', "0 if (absTime.frame < 0 or parent().op('marcador_monst
 LETRA_MAR = letra(['Bahnschrift', 'Impact', 'Arial Black', 'Arial'])
 
 
-def marcador_top(nombre, x, y, que, tam, color, alinea, dx, dy, color_expr=None):
+def marcador_top(nombre, x, y, que, tam, color, alinea, dx, dy, color_expr=None, alineav='top', texto=None):
     o = get_or_make(base, 'textTOP', nombre, x, y)
     setmenu(o, ['outputresolution'], ['custom'], None)
     setp_any(o, ['resolutionw'], ANCHO)
@@ -472,7 +475,7 @@ def marcador_top(nombre, x, y, que, tam, color, alinea, dx, dy, color_expr=None)
     for n in ('fontsizex', 'fontsize', 'fontsizey'):
         setp(o, n, tam)
     setp_any(o, ['alignx'], alinea)
-    setp_any(o, ['aligny'], 'top')
+    setp_any(o, ['aligny'], alineav)
     setmenu(o, ['positionunit', 'positionunits'], ['pixels'], None)
     setp_any(o, ['positionx', 'textx'], dx)
     setp_any(o, ['positiony', 'texty'], dy)
@@ -485,31 +488,39 @@ def marcador_top(nombre, x, y, que, tam, color, alinea, dx, dy, color_expr=None)
         else:
             setp_any(o, ['fontcolor' + ch, 'color' + ch], color[i])
     setp_any(o, ['fontalpha', 'fontcolora'], 1.0)
-    setexpr(o, 'text', MAR % que)
+    setexpr(o, 'text', texto or (MAR % que))
     return o, bool(transp)
 
 
-TAM_TXT, TAM_RONDA, TAM_RELOJ = 13, 11, 22          # v13: x 0,75 (v8-v12: 17, 15, 30)
+TAM_TXT = 13                            # v13: x 0,75 (v8-v12: 17)
+TAM_RONDA = TAM_RELOJ = TAM_CICLO = TAM_TXT         # v14: como los equipos (v13: 11 y 22)
+RELOJ_W = 44                            # v14: lo que ocupa el reloj (m:ss) a TAM_RELOJ (v13: 64)
 t_bien, b1 = marcador_top('marcador_bien', 300, -980, 'bien', TAM_TXT, (0.55, 1.0, 0.68), 'left', BIEN_TXT_X,
                           -(CENTRO_Y - TAM_TXT // 2 - 2))
 t_mal, b2 = marcador_top('marcador_mal', 300, -1060, 'mal', TAM_TXT, (1.0, 0.55, 0.48), 'left', MAL_TXT_X,
                          -(CENTRO_MAL_Y - TAM_TXT // 2 - 2))
 t_ronda, b3 = marcador_top('marcador_ronda', 300, -1140, 'ronda', TAM_RONDA, (0.92, 0.92, 0.96), 'right',
-                           -(MARGEN + 64), -(CENTRO_Y - TAM_RONDA // 2 - 2))
+                           -(MARGEN + RELOJ_W), -(CENTRO_Y - TAM_RONDA // 2 - 2))
 fin_rgb = ["1.0", "0.35 if %s else 1.0" % (MAR % 'final'), "0.30 if %s else 1.0" % (MAR % 'final')]
 t_reloj, b4 = marcador_top('marcador_reloj', 300, -1220, 'reloj', TAM_RELOJ, None, 'right', -MARGEN,
                            -(CENTRO_Y - TAM_RELOJ // 2 - 2), color_expr=fin_rgb)
+# v14: abajo en el centro, CICLO Nº x: el ciclo del mundo (ciclo_n), con el marcador encendido
+CICLO = ("('CICLO Nº %d' % int(parent().op('motor').module.world().get('ciclo_n', 1))) "
+         "if parent().op('motor').module.marcador('on', absTime.frame) else ''")
+t_ciclo, b5 = marcador_top('marcador_ciclo', 300, -1300, 'ciclo', TAM_CICLO, (0.92, 0.92, 0.96), 'center', 0,
+                           MARGEN, alineav='bottom', texto=CICLO)
 # v13: el marcador y los titulos, en capas transparentes (con_marcador, con_titulo_capa): el
 # proyector las pone encima de su mascara; aqui, encima del render (con_titulo_juego)
 h1 = over('con_marcador_fondo', seguro, vacio, 520, -800)
 h2 = over('con_marcador_textos', t_bien, h1, 520, -980)
 h3 = over('con_marcador_textos2', t_mal, h2, 520, -1060)
 h4 = over('con_marcador_textos3', t_ronda, h3, 520, -1140)
-h5 = over('con_marcador', t_reloj, h4, 520, -1220)
-if not faltan and b1 and b2 and b3 and b4:
+h5_ = over('con_marcador_textos4', t_reloj, h4, 520, -1220)
+h5 = over('con_marcador', t_ciclo, h5_, 520, -1300)  # v14: el ciclo, encima
+if not faltan and b1 and b2 and b3 and b4 and b5:
     ok('marcador: SPROUTS OF LIFE y, debajo, EVIL OUTBREAKS (arriba a la izquierda: sus celdas y sus monstruos '
        'en accion; marcador_monstruos con el atlas de los cuatro, marcador_atlas) y el reloj de la ronda (arriba a '
-       'la derecha), un cuarto mas pequeno, en una capa transparente (con_marcador); si el shader falla, '
+       'la derecha, del tamano de los equipos; v14: y abajo en el centro CICLO Nº x), un cuarto mas pequeno, en una capa transparente (con_marcador); si el shader falla, '
        'transparente (marcador_seguro)')
 else:
     info('marcador: falta %s (el shader dibuja solo los de antes) o no pude hacer transparente algun Text TOP'
@@ -756,7 +767,7 @@ def _prueba(t, m):
     sh = base.op('con_titulo_sombra')
     ops = all(base.op(n) is not None for n in ('marcador_monstruos', 'marcador_pixel', 'marcador_seguro',
                                                'marcador_bien', 'marcador_mal', 'marcador_ronda', 'marcador_reloj',
-                                               'con_marcador'))
+                                               'marcador_ciclo', 'con_marcador'))
     bajo_titulo = nombres_entradas(sh) if sh is not None else []
     entradas = nombres_entradas(base.op('marcador_monstruos'))
     cable = (len(bajo_titulo) > 1 and bajo_titulo[1] == 'marcador_vacio' and entradas == ['marcador_atlas']
