@@ -785,10 +785,10 @@ def _prueba_demos(t, m, dm, copy, motor_):
             '%.1f grados (tope %g), apagada %s' % (g_mal, tope, apagada == m.CAM_DIR))
     m._CACHE.pop('foco_dir', None)
     m._CACHE.pop('cam_frame', None)
-    prueba_recentra()
+    prueba_recentra(t)
 
 
-def prueba_recentra():
+def prueba_recentra(t):
     """Motor v167: en el juego, la camara recentra al monstruo del mal cuando se pierde en la
     cara oscura y se queda quieta. Con un reloj y un giro del planeta a mano (base)."""
     rc0 = m._CACHE.pop('rc', None)
