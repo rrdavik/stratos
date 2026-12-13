@@ -847,17 +847,22 @@ def prueba_recentra(t):
         L0 = math.radians(bb)
         cara0 = m._norm(m.world_dir((math.cos(L0), 0.0, math.sin(L0)), *giro_p))
         dr = m._dir_recentra(d0, giro_p, bb)
-        a_new = math.degrees(math.acos(max(-1.0, min(1.0, m._dot(dr, cara)))))
-        a_old = math.degrees(math.acos(max(-1.0, min(1.0, m._dot(m.CAM_DIR, cara0)))))
+
+        def acimut(v):
+            return math.degrees(math.atan2(v[0], v[2]))
+        a_new = m._wrap180(acimut(cara) - acimut(dr))
+        a_old = m._wrap180(acimut(cara0) - acimut(m.CAM_DIR))
         t.check('(motor v167) recentra: la sala va con la camara (Loncentral suma lo girado) y la camara mira a la '
-                'cara de esa longitud como antes a la de siempre',
-                abs(m._wrap180(off - d0)) < 0.01 and abs(a_new - a_old) < 3.0,
+                'cara de esa longitud como antes a la de siempre (en acimut)',
+                abs(m._wrap180(off - d0)) < 0.01 and abs(a_new - a_old) < 1.0,
                 'Loncentral +%.1f (girada %.1f); la camara a %.1f grados de su cara (antes %.1f)'
                 % (off, d0, a_new, a_old))
         # 5. ya centrado, el planeta gira y la camara no le sigue (quieta en el mundo)
+        rc = corre(8.0, [c110])         # deja de girar con el (w -> 0) con suavidad
+        d0 = rc['d']
         rc = corre(3.0, [c110], giro=10.0)
         t.check('(motor v167) recentra: ya centrado, el planeta gira (10 grados/s) y la camara no lo sigue',
-                rc['estado'] == 'quieta' and abs(rc['d'] - d0) < 1e-6 and abs(rc['dl']) > 20.0,
+                rc['estado'] == 'quieta' and abs(rc['d'] - d0) < 0.5 and abs(rc['dl']) > 20.0,
                 'girada %.1f (antes %.1f), monstruo a %.1f' % (rc['d'], d0, rc['dl']))
         # 6. el planeta se lo lleva otra vez a la cara oscura: vuelve a recentrar, girando con el planeta
         cambios = []

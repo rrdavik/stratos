@@ -25984,7 +25984,9 @@ def recentra_paso(dt, now, W=None, c=None, mal=None, activo=None, base=None):
 
 def _dir_recentra(d, giro=None, base=None):
     """La direccion de la camara girada d grados de longitud: CAM_DIR girada alrededor
-    del eje vertical, hacia donde el planeta lleva esa longitud."""
+    del eje vertical lo mismo que el planeta separa (en acimut) la cara de la longitud
+    base + d de la de base, con su giro, inclinacion y balanceo: asi la camara mira a la
+    cara que pisa la sala como antes a la de siempre."""
     if abs(d) < 1e-9:
         return CAM_DIR
     ang, tilt, wob = _giro_planeta() if giro is None else giro
@@ -25994,10 +25996,9 @@ def _dir_recentra(d, giro=None, base=None):
         L = math.radians(lon)
         p = world_dir((math.cos(L), 0.0, math.sin(L)), ang, tilt, wob)
         return math.atan2(p[0], p[2])
-    s = 1.0 if _wrap180(math.degrees(yaw(base + 1.0) - yaw(base))) >= 0.0 else -1.0
-    a = math.radians(s * d)
-    x, z = CAM_DIR[0] * math.cos(a) + CAM_DIR[2] * math.sin(a), -CAM_DIR[0] * math.sin(a) + CAM_DIR[2] * math.cos(a)
-    return _norm((x, CAM_DIR[1], z))
+    a = math.atan2(CAM_DIR[0], CAM_DIR[2]) + (yaw(base + d) - yaw(base))
+    h = math.sqrt(CAM_DIR[0] ** 2 + CAM_DIR[2] ** 2)
+    return _norm((h * math.sin(a), CAM_DIR[1], h * math.cos(a)))
 
 
 def _dir_foco(dt, now, W=None, c=None):
