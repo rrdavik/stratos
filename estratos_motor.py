@@ -25,7 +25,7 @@
 # guardar el .toe y a recargar el motor.
 # =============================================================================
 
-MOTOR_VERSION = 'motor v166'      # v166: sin codigo muerto; el historial, en docs/HISTORIAL_MOTOR.md
+MOTOR_VERSION = 'motor v167'      # v167: en el juego, la camara recentra al monstruo del mal; el historial, en docs/HISTORIAL_MOTOR.md
 
 import math
 import time as _time
@@ -23970,15 +23970,23 @@ def _legend_micro(W, c):
 
 # --- la camara cenital (fase 22) -----------------------------------------------
 
-def lon_central(frame=None):
-    """Longitud (grados) del centro de la cara del planeta que mira a la camara
-    del globo: Loncentral se enlaza aqui, para que la sala caiga siempre en la
-    cara visible. La camara mira desde +z y el planeta gira ry: 90 + ry."""
+def _lon_base(frame=None):
+    """La longitud de la cara que mira a CAM_DIR (sin el recentrado del juego)."""
     try:
         ry = float(_ritmo().rotation(frame))
     except Exception:
         ry = 0.0
     return (90.0 + ry + 180.0) % 360.0 - 180.0
+
+
+def lon_central(frame=None):
+    """Longitud (grados) del centro de la cara del planeta que mira a la camara
+    del globo: Loncentral se enlaza aqui, para que la sala caiga siempre en la
+    cara visible. La camara mira desde +z y el planeta gira ry: 90 + ry. Motor v167:
+    mas lo que la camara de juego se ha girado para recentrar al monstruo del mal
+    (recentra_paso): la sala va con la camara."""
+    d = (_CACHE.get('rc') or {}).get('d', 0.0)
+    return (_lon_base(frame) + d + 180.0) % 360.0 - 180.0
 
 
 def _top_array(o, diferida=True):
@@ -25858,17 +25866,168 @@ def foco_objetivo(now=None, giro=None, mal=None):
     return d
 
 
-def _dir_foco(dt, now):
+# --- motor v167: en el juego, la camara recentra al monstruo del mal ---------------------
+# En vez de perseguirlo sin parar (Siguemal), la camara de juego esta QUIETA (mira a una
+# direccion fija; el planeta gira debajo) y solo RECENTRA cuando el monstruo se pierde en
+# la cara oscura: mas de Recentraang grados de longitud lejos del centro durante
+# Recentraespera s seguidos. Gira alrededor del eje (solo en longitud) hasta tenerlo a
+# menos de Recentracentro grados y vuelve a quedarse quieta alli. La sala va con ella:
+# lon_central suma lo girado (rc['d']), asi que el publico pisa la cara que se ve. Al
+# empezar una ronda nueva o al salir del juego, VUELVE despacio a CAM_DIR. El foco de una
+# demo de la sala manda (y mientras, el recentrado se congela).
+RECENTRA_ANG = 70.0         # grados de longitud: mas lejos, el monstruo esta en la cara oscura
+RECENTRA_ESPERA = 1.5       # s seguidos en la cara oscura antes de recentrar
+RECENTRA_CENTRO = 5.0       # grados: centrado
+RECENTRA_VEL = 45.0         # grados/s como mucho de correccion (al recentrar y al volver)
+RECENTRA_MIN = 2.0          # grados/s como poco: el final llega
+RECENTRA_POLO = 80.0        # mas cerca del polo, la longitud no dice nada: no recentra
+RECENTRA_ENGANCHE = 0.5     # grados: al entrar, la camara llega a su sitio y se engancha
+
+
+def _wrap180(a):
+    return (a + 180.0) % 360.0 - 180.0
+
+
+def _rc_estado():
+    rc = _CACHE.get('rc')
+    if rc is None:
+        rc = _CACHE['rc'] = dict(d=0.0, estado='quieta', t_osc=None, ronda=None, w=0.0, base=None,
+                                 dl=None, lock=False, n=0)
+    return rc
+
+
+def _rc_activo(W, c):
+    try:
+        return bool(juego_on(W, c)) and bool(_p('Recentra', True))
+    except Exception:
+        return False
+
+
+def _rc_acerca(x, obj, dt, k):
+    """x hacia obj: la fraccion k del error, como mucho Recentravel grados/s y como poco
+    RECENTRA_MIN grados/s (para que llegue de verdad, sin cola infinita)."""
+    err = _wrap180(obj - x)
+    vel = max(1.0, float(_p('Recentravel', RECENTRA_VEL)))
+    paso = min(abs(err), max(abs(err) * k, RECENTRA_MIN * dt), vel * dt)
+    return x + (paso if err >= 0.0 else -paso)
+
+
+def recentra_paso(dt, now, W=None, c=None, mal=None, activo=None, base=None):
+    """Un fotograma de la camara de juego (motor v167). Devuelve rc (el estado: d, los
+    grados de longitud que se ha girado; estado quieta / recentra / vuelve) si la camara
+    de juego manda, o None si no (fuera del juego y ya de vuelta en CAM_DIR).
+    mal (celdas), activo y base (la longitud de CAM_DIR) son para las autopruebas."""
+    rc = _rc_estado()
+    dt = max(0.0, min(0.25, dt))
+    if W is None or c is None:
+        try:
+            W, c = world(), cfg_foto()
+        except Exception:
+            W, c = {}, {}
+    if activo is None:
+        activo = _rc_activo(W, c)
+    base = _lon_base() if base is None else float(base)
+    dbase = 0.0 if rc['base'] is None else _wrap180(base - rc['base'])
+    rc['base'] = base
+    k = 1.0 - math.exp(-dt / max(1e-3, FOCO_SUAVE))
+    if not activo:
+        rc.update(t_osc=None, dl=None, ronda=None, w=0.0)
+        if abs(rc['d']) < 0.01:
+            rc.update(d=0.0, estado='quieta', lock=False)
+            return None
+        rc['estado'] = 'vuelve'
+        rc['d'] = _rc_acerca(rc['d'], 0.0, dt, k)
+        return rc
+    J = (W or {}).get('juego') or {}
+    ronda = (J.get('t0'), J.get('ronda'))
+    if rc['ronda'] is not None and ronda != rc['ronda']:       # ronda nueva: de vuelta a CAM_DIR
+        rc.update(estado='vuelve', t_osc=None)
+    rc['ronda'] = ronda
+    cs = celdas_monstruo_mal(W) if mal is None else list(mal)
+    dl = None
+    if cs:
+        lat, lon = lonlat_celda(int(cs[0]))
+        if abs(lat) <= RECENTRA_POLO:
+            dl = _wrap180(lon - (base + rc['d']))
+    rc['dl'] = dl
+    ang = max(0.0, min(180.0, float(_p('Recentraang', RECENTRA_ANG))))
+    centro = max(0.1, float(_p('Recentracentro', RECENTRA_CENTRO)))
+    espera = max(0.0, float(_p('Recentraespera', RECENTRA_ESPERA)))
+    if rc['estado'] == 'recentra':
+        if dl is None:                  # murio o se fue al polo: se queda donde esta
+            rc['estado'] = 'quieta'
+        elif abs(dl) < centro:
+            rc.update(estado='quieta', t_osc=None)
+    else:
+        if dl is not None and abs(dl) > ang:
+            if rc['t_osc'] is None:
+                rc['t_osc'] = now
+            if now - rc['t_osc'] >= espera:
+                rc.update(estado='recentra', t_osc=None)
+                rc['n'] += 1
+        else:
+            rc['t_osc'] = None
+    # al recentrar, la camara gira con el planeta (w -> 1) y corrige hacia el monstruo;
+    # quieta, deja de girar con el (w -> 0) con la misma suavidad: sin tirones
+    rc['w'] += ((1.0 if rc['estado'] == 'recentra' else 0.0) - rc['w']) * k
+    d = rc['d'] - dbase * rc['w']
+    if rc['estado'] == 'recentra' and dl is not None:
+        d = _rc_acerca(d, d + _wrap180(dl + dbase * rc['w']), dt, k)
+    elif rc['estado'] == 'vuelve':
+        d = _rc_acerca(d, 0.0, dt, k)
+        if abs(d) < 0.01:
+            d = 0.0
+            rc['estado'] = 'quieta'
+    rc['d'] = _wrap180(d)
+    return rc
+
+
+def _dir_recentra(d, giro=None, base=None):
+    """La direccion de la camara girada d grados de longitud: CAM_DIR girada alrededor
+    del eje vertical, hacia donde el planeta lleva esa longitud."""
+    if abs(d) < 1e-9:
+        return CAM_DIR
+    ang, tilt, wob = _giro_planeta() if giro is None else giro
+    base = _lon_base() if base is None else base
+
+    def yaw(lon):
+        L = math.radians(lon)
+        p = world_dir((math.cos(L), 0.0, math.sin(L)), ang, tilt, wob)
+        return math.atan2(p[0], p[2])
+    s = 1.0 if _wrap180(math.degrees(yaw(base + 1.0) - yaw(base))) >= 0.0 else -1.0
+    a = math.radians(s * d)
+    x, z = CAM_DIR[0] * math.cos(a) + CAM_DIR[2] * math.sin(a), -CAM_DIR[0] * math.sin(a) + CAM_DIR[2] * math.cos(a)
+    return _norm((x, CAM_DIR[1], z))
+
+
+def _dir_foco(dt, now, W=None, c=None):
     """La direccion de la camara de globo en este fotograma: persigue a foco_objetivo
-    con FOCO_SUAVE (la distancia no cambia: solo gira alrededor del planeta)."""
-    obj = foco_objetivo(now)
+    con FOCO_SUAVE (la distancia no cambia: solo gira alrededor del planeta). Motor v167:
+    sin foco de la sala y en el juego (o volviendo de el), la camara de juego
+    (recentra_paso) manda."""
     cur = _CACHE.get('foco_dir')
     if cur is None:
         cur = CAM_DIR
     k = 1.0 - math.exp(-max(0.0, dt) / max(1e-3, FOCO_SUAVE))
-    cur = _slerp_dir(cur, obj, k) if k > 0.0 else _norm(cur)
-    if obj == CAM_DIR and _dot(cur, CAM_DIR) > 1.0 - 1e-8:      # de vuelta: exactamente en su sitio
-        cur = CAM_DIR
+    f = _CACHE.get('foco')
+    demo = bool(f and f[0] and now - f[1] <= FOCO_VIVE)
+    rc = None if demo else recentra_paso(dt, now, W, c)
+    if rc is None:
+        rcx = _CACHE.get('rc')
+        if rcx is not None:
+            rcx['lock'] = False
+        obj = foco_objetivo(now)
+        cur = _slerp_dir(cur, obj, k) if k > 0.0 else _norm(cur)
+        if obj == CAM_DIR and _dot(cur, CAM_DIR) > 1.0 - 1e-8:      # de vuelta: exactamente en su sitio
+            cur = CAM_DIR
+    else:
+        obj = _dir_recentra(rc['d'])
+        if not rc['lock']:              # al entrar (de una demo o de Siguemal), llega con suavidad
+            cur = _slerp_dir(cur, obj, k) if k > 0.0 else _norm(cur)
+            if math.degrees(math.acos(max(-1.0, min(1.0, _dot(cur, obj))))) < RECENTRA_ENGANCHE:
+                rc['lock'] = True
+        if rc['lock']:
+            cur = obj
     _CACHE['foco_dir'] = cur
     return cur
 
@@ -25900,7 +26059,7 @@ def camera_state():
         salto = d_min - d
         d, v = d_min, max(0.0, v)
     _CACHE.update(cam_d=d, cam_v=v, cam_R=R)
-    cdir = _dir_foco(dt, t)             # motor v140: hacia las celdas de la demo (CAM_DIR sin ellas)
+    cdir = _dir_foco(dt, t, W, c)       # motor v140: hacia las celdas de la demo (CAM_DIR sin ellas); v167: la de juego
     # modo: peso de la camara de superficie (0 globo, 1 superficie)
     sup = c['nivel'] >= 10 and str(_p('Modocamara', 'globo')) == 'superficie'
     wq = _CACHE.get('cam_w')
@@ -25972,7 +26131,7 @@ def cam(key, k=0, frame=None):
 
 def cam_reset():
     """La proxima lectura de la camara salta al encuadre (sin transicion)."""
-    for k in ('cam_d', 'cam_v', 'cam_R', 'cam_frame', 'ras_g', 'ras_gv', 'foco', 'foco_dir'):   # v140: y el foco
+    for k in ('cam_d', 'cam_v', 'cam_R', 'cam_frame', 'ras_g', 'ras_gv', 'foco', 'foco_dir', 'rc'):   # v140: el foco; v167: el recentrado
         _CACHE.pop(k, None)
 
 
@@ -26255,6 +26414,11 @@ def _legend():
                             'alto' if lado == 'vertical' else 'ancho', cs['encuadre'],
                             '%d%%' % int(round(alto_vis * 100)) if alto_vis < 9.99 else 'borde',
                             cs['fov'], 'vertical' if 'vert' in cs['metodo'] else 'horizontal'))
+            rc = _CACHE.get('rc')
+            if rc and (rc['estado'] != 'quieta' or abs(rc['d']) > 0.01 or _rc_activo(W, c)):    # motor v167
+                lines.append('  RECENTRA %s   girada %+.0f grados   monstruo %s   recentrados %d'
+                             % (rc['estado'], rc['d'], 'a %+.0f grados' % rc['dl'] if rc.get('dl') is not None
+                                else 'fuera', rc['n']))
             rs = cs.get('ras')
             if rs:                      # motor v92: a ras de suelo
                 lines.append('  RASANTE  anillos %d-%d (lat %.0f)   lon %.0f   suelo %.2f   ojos a %.2f   '

@@ -1,6 +1,8 @@
 # Requerimiento · La cámara recentra al monstruo del mal cuando se pierde en la cara oscura
 
-> **Estado: propuesta para revisar. No hay nada implementado.** Las decisiones marcadas **[DECIDIR]** son del usuario; la sección 6 las reúne.
+> **Estado (diciembre de 2026): implementado** (motor v167, comun v111, fase 45 v7) con las propuestas de la sección 6: D1 = A (la sala va con la cámara), D2 = se queda y vuelve a `CAM_DIR` en una ronda nueva o al salir del juego, D3 = solo longitud, D5 = la cara de atrás, D6 = los valores propuestos. **D4, distinto de lo propuesto:** `Siguemal` sigue siendo un interruptor (cambiar de tipo un parámetro que ya existe en el .toe es arriesgado); el nuevo interruptor `Recentra` (encendido) manda en el juego, y `Siguemal` sigue valiendo fuera de él.
+>
+> Lo que sigue es la propuesta tal como se revisó.
 
 *Basado en `motor v166` y la rama `feature/multi-td-proyect` a 13 de diciembre de 2026.*
 

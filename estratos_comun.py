@@ -39,7 +39,7 @@ import copy
 import math
 import re
 
-VERSION_COMUN = 'comun v110'
+VERSION_COMUN = 'comun v111'
 COMP_PATH = '/project1/FASE1'
 
 RENDER_ORDER = ['nucleo', 'estratos', 'terreno', 'pradera', 'tejido', 'rios', 'reticula', 'formas_porosas', 'formas_pulidas',
@@ -626,7 +626,8 @@ PAGINAS_TEMAS = [
     ]),
     ('Camara', [
         ('Hcamara', 'Camara', ['Modocamara', 'Encuadre', 'Camsuave', 'Camaltura', 'Camvel', 'Camfov', 'Siguemal',
-                                'Siguemalmax']),
+                                'Siguemalmax', 'Recentra', 'Recentraang', 'Recentraespera', 'Recentracentro',
+                                'Recentravel']),
         ('Hrasante', 'Rasante', ['Rasojo', 'Rasaltura', 'Rasfov', 'Rasmirada', 'Rasvel', 'Rasanillo']),
     ]),
     ('Vista', [
@@ -2459,6 +2460,18 @@ def camara_al_dia(base):
     if add_par(base, pg, 'toggle', 'Siguemal', 'La camara persigue al monstruo del mal', True):
         ok('camara: Siguemal (persigue al monstruo del mal desde que aparece; el planeta sigue girando igual)')
     add_par(base, pg, 'float', 'Siguemalmax', 'Grados que se aparta para perseguirlo', 90.0, 0.0, 180.0, clamp=True)
+    # comun v111 (motor v167): en el juego, la camara no persigue: recentra al monstruo cuando se
+    # pierde en la cara oscura y se queda quieta; la sala va con ella
+    if add_par(base, pg, 'toggle', 'Recentra', 'Juego: la camara recentra al monstruo en la cara oscura', True):
+        ok('camara: Recentra (en el juego, si el monstruo se pierde en la cara oscura, la camara lo centra y se '
+           'queda quieta; la sala va con ella)')
+    add_par(base, pg, 'float', 'Recentraang', 'Cara oscura: grados de longitud desde el centro', 70.0, 10.0, 180.0,
+            clamp=True)
+    add_par(base, pg, 'float', 'Recentraespera', 'Segundos en la cara oscura antes de recentrar', 1.5, 0.0, 10.0,
+            clamp=True)
+    add_par(base, pg, 'float', 'Recentracentro', 'Centrado: a menos de estos grados', 5.0, 0.5, 45.0, clamp=True)
+    add_par(base, pg, 'float', 'Recentravel', 'Grados por segundo como mucho al recentrar', 45.0, 5.0, 180.0,
+            clamp=True)
     if nuevo or quitados:
         ok('camara: Encuadre (alto del planeta en la pantalla, %s)%s'
            % (str(ENCUADRE_DEF).replace('.', ','),
