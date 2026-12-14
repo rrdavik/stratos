@@ -144,7 +144,7 @@ if nivel < 10:
 # EL MODULO: la geometria de la mascara, la mascara y el patron
 # -----------------------------------------------------------------------------
 
-PROYECTOR_MOD = r'''# proyector_mod (proyector v4): la mascara del planeta, el patron de calibracion, la
+PROYECTOR_MOD = r'''# proyector_mod (proyector v7): la mascara del planeta, el patron de calibracion, la
 # escala y el sitio del cuerpo (v7: sin calculos del marcador entre fotogramas).
 # tick() corre cada fotograma (latido_proyector): mira la camara del motor de FASE1
 # y, solo si algo cambio, recalcula la mascara y el patron y recuece sus Script TOP.
@@ -508,7 +508,7 @@ for nm_ in FUERA:
         except Exception as e:
             info('%s: no pude quitarlo (%s); ya no se usa' % (nm_, e))
 if quitados:
-    ok('fuera los desplazamientos: %s (margenes fijos: el marcador al 1 %%, el cuerpo al 5 %%)' % ', '.join(quitados))
+    ok('fuera los desplazamientos: %s (margenes fijos: el marcador y el cuerpo al 3 %%)' % ', '.join(quitados))
 add_par(pr, page, 'menu', 'Patron', 'Patron', 'apagado', menu=['apagado', 'disco', 'reticula'],
         menu_labels=['Apagado', 'Disco (lo que ilumina)', 'Reticula (anillos y marco)'])
 add_par(pr, page, 'float', 'Escala', 'Escala', 1.0, 0.25, 2.0)
