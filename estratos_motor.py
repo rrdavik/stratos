@@ -25,7 +25,7 @@
 # guardar el .toe y a recargar el motor.
 # =============================================================================
 
-MOTOR_VERSION = 'motor v170'      # v170: con la partida acabada, el reloj del marcador cuenta atras hasta la siguiente; v169: cada partida acabada deja su linea bajo el marcador y otra empieza a los Reiniciopartida s (6 min); v168: el mal se hereda y NefanyaMuto sale con el mal; v167: en el juego, la camara recentra al monstruo del mal; el historial, en docs/HISTORIAL_MOTOR.md
+MOTOR_VERSION = 'motor v171'      # v171: la partida GENoZilla acaba tambien al colapso numero Rondas; v170: con la partida acabada, el reloj del marcador cuenta atras hasta la siguiente; v169: cada partida acabada deja su linea bajo el marcador y otra empieza a los Reiniciopartida s (6 min); v168: el mal se hereda y NefanyaMuto sale con el mal; v167: en el juego, la camara recentra al monstruo del mal; el historial, en docs/HISTORIAL_MOTOR.md
 
 import math
 import time as _time
@@ -17899,7 +17899,8 @@ def fin_de_ronda(W, cfg, now, gana=None, motivo=None):
     y la noche de la fase 28) y la ronda siguiente; tras Rondas, espera. Motor v143:
     con gana ('publico' o 'mal'), la partida libre acaba con ese ganador (espera).
     Motor v147: con motivo (un fin de ciclo o 'colapso'), el mundo ha colapsado a
-    mitad de una ronda GENoZilla: se entierra con ese motivo y empieza otra."""
+    mitad de una ronda GENoZilla: se entierra con ese motivo y empieza otra; motor
+    v171: si es el colapso numero Rondas de la partida, la partida acaba."""
     J = W['juego']
     pub, mal = recuento(W)
     J['resultados'].append(dict(ronda=J['ronda'], publico=pub, mal=mal, gana=gana or ganador(pub, mal), t=now))
@@ -17923,16 +17924,21 @@ def fin_de_ronda(W, cfg, now, gana=None, motivo=None):
     J['paso'] = 0
     J['t0'] = now
     gz = rondas_gz(cfg)
-    if gz and motivo is not None:       # motor v147: el mundo colapsa, otra ronda de 6 min ya
+    tope = bool(gz and motivo is not None and colapso_final_gz(J, cfg))     # motor v171: el colapso numero Rondas
+    if tope:
+        J['gz']['colapsos'] = J['gz'].get('colapsos', 0) + 1
+    if gz and motivo is not None and not tope:      # motor v147: el mundo colapsa, otra ronda de 6 min ya
         empezar_ronda_gz(W, cfg, now, 'colapso')
         W['aviso'] = 'el mundo colapsa (%s): ronda %d (la %d: publico %d, mal %d)' % (
             motivo, J['ronda'], J['ronda'] - 1, pub, mal)
-    elif gz and gana is None:           # motor v147: la ronda llega a sus 6 min: fin de la partida
-        J['estado'] = 'espera'
+    elif gz and gana is None:           # motor v147: la ronda llega a sus 6 min (v171: o el colapso
+        J['estado'] = 'espera'          # numero Rondas): fin de la partida
         G = J.setdefault('gz', {})
         G['corre'] = False
-        G['titulo'] = dict(tipo='ends', t=float(now), gana=ganador(pub, mal), publico=pub, mal=mal)
-        W['aviso'] = 'fin de la partida GENoZilla: gana %s (publico %d, mal %d, %d ronda%s)' % (
+        G['titulo'] = dict(tipo='ends', t=float(now), gana=ganador(pub, mal), publico=pub, mal=mal,
+                           por='colapso' if tope else 'reloj')
+        W['aviso'] = 'fin de la partida GENoZilla%s: gana %s (publico %d, mal %d, %d ronda%s)' % (
+            ' (colapso %d de %d: %s)' % (G.get('colapsos', 0), int(cfg['rondas']), motivo) if tope else '',
             BANDO[ganador(pub, mal)], pub, mal, J['ronda'], '' if J['ronda'] == 1 else 's')
     elif gana is not None:              # motor v143: la partida libre, ganada
         J['resultados'][-1]['libre'] = True
@@ -18053,7 +18059,7 @@ def resultado_partida(J):
 # cuando el mundo colapsa, y dura Duracionronda (6 min). Si el mundo colapsa a
 # mitad (un fin de ciclo de la fase 6 o el colapso de la fase 23), se entierra,
 # la ronda cuenta y empieza otra; la partida acaba cuando una ronda llega a sus
-# 6 min. J['gz'] = {corre, titulo}; titulo = {tipo: begins | ronda | ends, t, ...}.
+# 6 min o (motor v171) en el colapso numero Rondas. J['gz'] = {corre, titulo}; titulo = {tipo: begins | ronda | ends, t, ...}.
 
 FINAL_GZ = 5                    # s de cuenta atras (y estroboscopio) al final de la ronda
 CUENTA_GZ = 3                   # «3, 2, 1» antes de «GENoZilla Begins!!!»
@@ -18103,6 +18109,12 @@ def empezar_ronda_gz(W, cfg, now, por):
         W['aviso'] = 'GENoZilla: empieza la ronda %d (%s)' % (J['ronda'], por)
     J['ev']['empieza'] = dict(ronda=J['ronda'], por=por, t=float(now))
     return J['ronda']
+
+
+def colapso_final_gz(J, cfg):
+    """Motor v171: el colapso que llega ahora es el numero Rondas de la partida (cuentan
+    todos, tambien el que la empieza antes del primer monstruo): la partida acaba."""
+    return (J.get('gz') or {}).get('colapsos', 0) + 1 >= max(1, int(cfg['rondas']))
 
 
 def colapso_gz_on(W, cfg):
@@ -22345,9 +22357,9 @@ def _legend_en_juego(W, c, J, r):
             return '  JUEGO    GENoZilla   esperando al primer monstruo (o al colapso)   publico %d   mal %d' % (
                 r['publico'], r['mal'])
         q = final_gz(W, c, W.get('t') or 0.0)
-        return '  JUEGO    GENoZilla ronda %d   %s%s   publico %d   mal %d   (globo)   colapsos %d' % (
+        return '  JUEGO    GENoZilla ronda %d   %s%s   publico %d   mal %d   (globo)   colapsos %d/%d' % (
             J['ronda'], _mmss(tiempo_ronda(W, c, W.get('t') or 0.0)), '   FINAL %d' % q if q else '',
-            r['publico'], r['mal'], J['gz'].get('colapsos', 0))
+            r['publico'], r['mal'], J['gz'].get('colapsos', 0), max(1, int(c['rondas'])))
     return '  JUEGO    ronda %d/%d   %s   publico %d   mal %d   (globo)' % (
         J['ronda'], int(c['rondas']), _mmss(tiempo_ronda(W, c, W.get('t') or 0.0)), r['publico'], r['mal'])
 
