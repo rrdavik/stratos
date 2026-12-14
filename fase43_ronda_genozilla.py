@@ -58,7 +58,8 @@ QUE HACE
                lista sigue tras Nuevapartida.
   REINICIO     v15: a los Reiniciopartida s (6 min, 360) del final de una
                partida empieza otra sola (como Nuevapartida: espera al primer
-               monstruo). 0 lo apaga. La leyenda dice cuanto falta.
+               monstruo). 0 lo apaga. La leyenda dice cuanto falta y (v16,
+               motor v170) el reloj del marcador cuenta atras: FIN 5:59 ... 0:00.
   APAGADO      Rondagenozilla apagado: las rondas de siempre (fase 32). La
                partida libre (Partidalibre) tampoco tiene rondas. La demo
                GENoZilla de la sala la apaga mientras dura.
@@ -110,7 +111,7 @@ COMO USARLO
 CARPETA = 'C:/Users/DareDave/Downloads/est'
 exec(open(CARPETA + '/estratos_comun.py', encoding='utf-8').read())
 
-VERSION = 'fase43 v15  (cada partida acabada deja su linea debajo del marcador; la siguiente empieza sola a los 6 min)'
+VERSION = 'fase43 v16  (con la partida acabada, el reloj del marcador cuenta atras hasta la siguiente)'
 banner(VERSION)
 
 base = require_base(43)
@@ -614,7 +615,8 @@ leeme(base, 43, """FASE 43 - LA RONDA GENOZILLA
   capas transparentes, que el proyector pone encima de su mascara.
   v15: cada partida acabada deja una linea debajo del marcador (PARTIDA n,
   quien gana y el resultado) y a los Reiniciopartida s (6 min) empieza otra
-  sola, esperando al primer monstruo. Reiniciopartida 0: solo Nuevapartida.""")
+  sola, esperando al primer monstruo. Reiniciopartida 0: solo Nuevapartida.
+  v16: mientras tanto, el reloj del marcador cuenta atras (FIN m:ss).""")
 
 print_report()
 
@@ -884,6 +886,7 @@ def _prueba(t, m):
         _poner(m, W, x, 2 + k % 3)
     lineas = []
     esperas = []
+    relojes = []
     for n_ in (1, 2):
         _poner(m, W, a, 4)
         m.aparecer(W, c, S4.now, a)
@@ -893,6 +896,8 @@ def _prueba(t, m):
         J = W['juego']
         t_fin = J.get('t_fin')
         lineas.append(m.marcador_valor(m.marcador_gz(W, c, S4.now), 'partidas'))
+        Mf = m.marcador_gz(W, c, t_fin + 10.0)      # v16: el reloj cuenta atras hasta la siguiente
+        relojes.append((Mf['ronda'], Mf['reloj']))
         S4.reloj[0] = t_fin + 29.0
         S4.semis(W, c, 1)
         esperas.append(W['juego']['estado'])
@@ -904,7 +909,8 @@ def _prueba(t, m):
     bien = (lineas[0] == m.linea_partida(W['partidas'][0]) and lineas[0].startswith('PARTIDA 1   GANA ')
             and lineas[1].split('\n') == [m.linea_partida(r) for r in W['partidas']]
             and len(W['partidas']) == 2 and ult['n'] == 2
-            and esperas == ['espera', ('juego', 0, False), 'espera', ('juego', 0, False)])
+            and esperas == ['espera', ('juego', 0, False), 'espera', ('juego', 0, False)]
+            and relojes == [('FIN', '0:20'), ('FIN', '0:20')])
     base.par.Reiniciopartida = 0.0
     c0 = m.cfg()
     _poner(m, W, a, 4)
@@ -915,11 +921,14 @@ def _prueba(t, m):
     S4.reloj[0] += 4000.0
     S4.semis(W, c0, 1)
     sin = W['juego']['estado']
+    reloj0 = m.marcador_gz(W, c0, S4.now)['reloj']     # v16: sin reinicio, 0:00
     o = base.op('marcador_partidas')
     t.check('v15: al acabar cada partida, una linea debajo del marcador (PARTIDA n, quien gana y el resultado; '
-            'se acumulan); a los Reiniciopartida s (30) empieza otra sola, esperando al primer monstruo; con 0, no',
-            bien and sin == 'espera' and o is not None and "'partidas'" in o.par.text.expr,
-            '%s | %s | sin reinicio: %s' % ([x.replace('\n', ' / ') for x in lineas], esperas, sin))
+            'se acumulan); a los Reiniciopartida s (30) empieza otra sola, esperando al primer monstruo, y el reloj '
+            'cuenta atras hasta ella (v16); con 0, no (y el reloj en 0:00)',
+            bien and sin == 'espera' and reloj0 == '0:00' and o is not None and "'partidas'" in o.par.text.expr,
+            '%s | %s | %s | sin reinicio: %s %s' % ([x.replace('\n', ' / ') for x in lineas], esperas, relojes, sin,
+                                                   reloj0))
 
 
 run_test(base, prueba)

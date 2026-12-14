@@ -25,7 +25,7 @@
 # guardar el .toe y a recargar el motor.
 # =============================================================================
 
-MOTOR_VERSION = 'motor v169'      # v169: cada partida acabada deja su linea bajo el marcador y otra empieza a los Reiniciopartida s (6 min); v168: el mal se hereda y NefanyaMuto sale con el mal; v167: en el juego, la camara recentra al monstruo del mal; el historial, en docs/HISTORIAL_MOTOR.md
+MOTOR_VERSION = 'motor v170'      # v170: con la partida acabada, el reloj del marcador cuenta atras hasta la siguiente; v169: cada partida acabada deja su linea bajo el marcador y otra empieza a los Reiniciopartida s (6 min); v168: el mal se hereda y NefanyaMuto sale con el mal; v167: en el juego, la camara recentra al monstruo del mal; el historial, en docs/HISTORIAL_MOTOR.md
 
 import math
 import time as _time
@@ -18247,7 +18247,8 @@ def marcador_gz(W, cfg, now):
     r = J.get('recuento') or {}
     gz = J.get('gz') is not None and rondas_gz(cfg)
     if J['estado'] != 'juego':
-        ronda, reloj = 'FIN', '0:00'
+        q = reinicio_pendiente(W, cfg, now)     # motor v170: la cuenta atras hasta la partida siguiente
+        ronda, reloj = 'FIN', _mmss(q) if q is not None else '0:00'
     elif partida_libre(cfg):
         ronda, reloj = 'PARTIDA LIBRE', _mmss(tiempo_ronda(W, cfg, now))
     elif gz and not J['gz']['corre']:
