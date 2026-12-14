@@ -39,7 +39,7 @@ import copy
 import math
 import re
 
-VERSION_COMUN = 'comun v111'
+VERSION_COMUN = 'comun v112'
 COMP_PATH = '/project1/FASE1'
 
 RENDER_ORDER = ['nucleo', 'estratos', 'terreno', 'pradera', 'tejido', 'rios', 'reticula', 'formas_porosas', 'formas_pulidas',
@@ -673,7 +673,7 @@ PAGINAS_TEMAS = [
     ('Juego', [
         ('Hpartida', 'Partida', ['Modojuego', 'Rondagenozilla', 'Duracionronda', 'Rondas', 'Pasojuego',
                                  'Nuevapartida', 'Partidalibre', 'Dominio', 'Titulojuego',
-                                 'Marcador']),
+                                 'Marcador', 'Reiniciopartida']),     # comun v112: el reinicio (fase 43 v15)
         ('Hmarcas', 'Marcas y luz', ['Marcajugador', 'Marcapublico', 'Luzjuego']),
         ('Hzanja', 'Zanja', ['Zanjajuego', 'Profundidadagua', 'Ritmoagua', 'Desbordeagua', 'Ahoga',
                              'Simzanja']),

@@ -25,7 +25,7 @@
 # guardar el .toe y a recargar el motor.
 # =============================================================================
 
-MOTOR_VERSION = 'motor v168'      # v168: el mal se hereda y NefanyaMuto sale con el mal; v167: en el juego, la camara recentra al monstruo del mal; el historial, en docs/HISTORIAL_MOTOR.md
+MOTOR_VERSION = 'motor v170'      # v170: con la partida acabada, el reloj del marcador cuenta atras hasta la siguiente; v169: cada partida acabada deja su linea bajo el marcador y otra empieza a los Reiniciopartida s (6 min); v168: el mal se hereda y NefanyaMuto sale con el mal; v167: en el juego, la camara recentra al monstruo del mal; el historial, en docs/HISTORIAL_MOTOR.md
 
 import math
 import time as _time
@@ -273,6 +273,7 @@ DEFAULT_CFG = dict(
     ronda_gz=1, titulo_juego=1,         # motor v147 (fase 43): la ronda desde el primer monstruo y los titulos
     herencia_reparto=1,                 # motor v148 (fase 43 v2): lo heredado cuenta en el reparto de especies
     marcador=1,                         # motor v149 (fase 43 v3): el marcador de la partida encima del mundo
+    reinicio_partida=360.0,             # motor v169 (fase 43 v15): s desde el fin de una partida hasta la siguiente (0: no)
     umbral_aparicion=0.25, tam_inicial=0.5, ocupacion_max=8, ritmo_devora=2, ritmo_grande=3, dano_monstruo=0.5,
     paso_monstruo=32, paso_grande=16, coste_zanja=2.0, recalculo=4, espera_monstruo=8.0, ver_objetivo=1,
     sim_celda_mon=0, saltos_monstruo=1, tiempo_salto=0.15, bote_salto=0.15,
@@ -17946,8 +17947,58 @@ def fin_de_ronda(W, cfg, now, gana=None, motivo=None):
         J['ronda'] += 1
         W['aviso'] = 'ronda %d de %d (la %d: publico %d, mal %d)' % (
             J['ronda'], int(cfg['rondas']), J['ronda'] - 1, pub, mal)
+    if J['estado'] == 'espera':         # motor v169: la partida acaba: su linea y la hora del fin
+        J['t_fin'] = float(now)
+        registrar_partida(W, J)
     J['ev']['ronda'] = dict(J['resultados'][-1])
     return ev
+
+
+# --- el historial de partidas y el reinicio (motor v169, fase 43 v15) ---------------
+# Cada partida acabada deja una linea (su numero y su resultado) debajo del marcador; la
+# lista vive en W['partidas'] (no en W['juego']: sigue tras Nuevapartida). A los
+# Reiniciopartida s (6 min) del fin empieza otra sola, como con Nuevapartida.
+
+PARTIDAS_MARCADOR = 8           # lineas como mucho debajo del marcador (las ultimas)
+
+
+def registrar_partida(W, J):
+    """Apunta el resultado de la partida que acaba de terminar en W['partidas']."""
+    rp = resultado_partida(J)
+    ult = J['resultados'][-1] if J['resultados'] else dict(publico=0, mal=0)
+    pub, mal = (ult['publico'], ult['mal']) if ult.get('libre') else (rp['publico'], rp['mal'])
+    lista = W.setdefault('partidas', [])
+    r = dict(n=len(lista) + 1, gana=rp['gana'], publico=int(pub), mal=int(mal), rondas=int(J.get('ronda', 0)),
+             t=J.get('t_fin'))
+    lista.append(r)
+    return r
+
+
+def linea_partida(r):
+    """PARTIDA n   GANA EL BIEN   40 - 12"""
+    return 'PARTIDA %d   GANA %s   %d - %d' % (r['n'], BANDO[r['gana']].upper(), r['publico'], r['mal'])
+
+
+def reinicio_pendiente(W, cfg, now):
+    """Los s que faltan para que empiece sola la partida siguiente, o None (en juego,
+    sin fin apuntado, antes de la fase 43 o con Reiniciopartida 0)."""
+    J = W.get('juego')
+    rp = float(cfg.get('reinicio_partida', 0.0) or 0.0)
+    if not J or cfg['nivel'] < 43 or J.get('estado') != 'espera' or J.get('t_fin') is None or rp <= 0.0 \
+            or now is None:
+        return None
+    return max(0.0, rp - (now - J['t_fin']))
+
+
+def reinicio_partida(W, cfg, now):
+    """A los Reiniciopartida s del fin, otra partida (nueva_partida). True si empieza."""
+    q = reinicio_pendiente(W, cfg, now)
+    if q is None or q > 1e-9:
+        return False
+    nueva_partida(W, cfg, now)
+    W['aviso'] = 'partida %d: empieza sola, %s despues de la anterior. %s' % (
+        len(W.get('partidas', [])) + 1, _mmss(cfg['reinicio_partida']), W.get('aviso', ''))
+    return True
 
 
 # --- la partida libre (motor v143) -------------------------------------------------
@@ -18196,7 +18247,8 @@ def marcador_gz(W, cfg, now):
     r = J.get('recuento') or {}
     gz = J.get('gz') is not None and rondas_gz(cfg)
     if J['estado'] != 'juego':
-        ronda, reloj = 'FIN', '0:00'
+        q = reinicio_pendiente(W, cfg, now)     # motor v170: la cuenta atras hasta la partida siguiente
+        ronda, reloj = 'FIN', _mmss(q) if q is not None else '0:00'
     elif partida_libre(cfg):
         ronda, reloj = 'PARTIDA LIBRE', _mmss(tiempo_ronda(W, cfg, now))
     elif gz and not J['gz']['corre']:
@@ -18205,8 +18257,10 @@ def marcador_gz(W, cfg, now):
         ronda, reloj = 'RONDA %d' % J['ronda'], _mmss(tiempo_ronda(W, cfg, now))
     else:
         ronda, reloj = 'RONDA %d/%d' % (J['ronda'], int(cfg['rondas'])), _mmss(tiempo_ronda(W, cfg, now))
+    partidas = [linea_partida(x) for x in W.get('partidas', [])[-PARTIDAS_MARCADOR:]]     # motor v169
     return dict(publico=int(r.get('publico', 0)), mal=int(r.get('mal', 0)), ronda=ronda, reloj=reloj,
-                final=final_gz(W, cfg, now) is not None, monstruos=monstruos_en_pie(W, cfg, now))
+                final=final_gz(W, cfg, now) is not None, monstruos=monstruos_en_pie(W, cfg, now),
+                partidas=partidas)
 
 
 def juego_al_enterrar(W, cfg, now):
@@ -18264,6 +18318,7 @@ def juego_avanzar(W, cfg, now, semis):
     J['rondas'] = int(cfg['rondas'])
     _giro_juego(W, cfg)
     if J['estado'] != 'juego':
+        reinicio_partida(W, cfg, now)   # motor v169: a los 6 min del fin, otra
         return None
     libre = partida_libre(cfg)
     if libre and J.get('t_libre') is None:
@@ -22254,18 +22309,31 @@ def _legend_juego(W, c):
         return '  JUEGO    apagado (Modojuego)'
     r = J['recuento']
     if J['estado'] != 'juego':
-        rp = resultado_partida(J)
-        ult = J['resultados'][-1] if J['resultados'] else dict(publico=0, mal=0)
-        if ult.get('libre'):            # motor v143
-            return '  JUEGO    fin de la partida libre   gana %s   (publico %d   mal %d)   Nuevapartida' % (
-                BANDO[ult['gana']], ult['publico'], ult['mal'])
-        if J.get('gz') is not None:     # motor v147: la ronda final manda
-            return '  JUEGO    fin GENoZilla   gana %s   publico %d   mal %d   (%d ronda%s, %d colapso%s)   ' \
-                'Nuevapartida' % (BANDO[rp['gana']], rp['publico'], rp['mal'], J['ronda'],
-                                  '' if J['ronda'] == 1 else 's', J['gz'].get('colapsos', 0),
-                                  '' if J['gz'].get('colapsos', 0) == 1 else 's')
-        return '  JUEGO    fin   gana %s %d-%d   (ronda %d: publico %d   mal %d)   Nuevapartida' % (
-            rp['gana'], rp['publico'], rp['mal'], J['ronda'], ult['publico'], ult['mal'])
+        q = reinicio_pendiente(W, c, W.get('t'))
+        if q is not None:               # motor v169: la partida siguiente empieza sola
+            return _legend_fin(W, c, J) + '   otra en %s' % _mmss(q)
+        return _legend_fin(W, c, J)
+    return _legend_en_juego(W, c, J, r)
+
+
+def _legend_fin(W, c, J):
+    """La leyenda del juego con la partida acabada (espera)."""
+    rp = resultado_partida(J)
+    ult = J['resultados'][-1] if J['resultados'] else dict(publico=0, mal=0)
+    if ult.get('libre'):                # motor v143
+        return '  JUEGO    fin de la partida libre   gana %s   (publico %d   mal %d)   Nuevapartida' % (
+            BANDO[ult['gana']], ult['publico'], ult['mal'])
+    if J.get('gz') is not None:         # motor v147: la ronda final manda
+        return '  JUEGO    fin GENoZilla   gana %s   publico %d   mal %d   (%d ronda%s, %d colapso%s)   ' \
+            'Nuevapartida' % (BANDO[rp['gana']], rp['publico'], rp['mal'], J['ronda'],
+                              '' if J['ronda'] == 1 else 's', J['gz'].get('colapsos', 0),
+                              '' if J['gz'].get('colapsos', 0) == 1 else 's')
+    return '  JUEGO    fin   gana %s %d-%d   (ronda %d: publico %d   mal %d)   Nuevapartida' % (
+        rp['gana'], rp['publico'], rp['mal'], J['ronda'], ult['publico'], ult['mal'])
+
+
+def _legend_en_juego(W, c, J, r):
+    """La leyenda del juego con la partida en marcha."""
     if partida_libre(c):                # motor v143: sin reloj, lo que lleva y lo que falta para ganar
         d = max(0.5, min(1.0, float(c.get('dominio', 1.0))))
         meta = 'hasta exterminar' if d >= 1.0 - 1e-9 else 'hasta el %d%%' % int(round(d * 100))
@@ -22954,7 +23022,8 @@ def cfg():
         c.update(ronda_gz=int(bool(_p('Rondagenozilla', True))),
                  titulo_juego=int(bool(_p('Titulojuego', True))),
                  herencia_reparto=int(bool(_p('Herenciareparto', True))),
-                 marcador=int(bool(_p('Marcador', True))))
+                 marcador=int(bool(_p('Marcador', True))),
+                 reinicio_partida=max(0.0, float(_p('Reiniciopartida', c['reinicio_partida']))))   # motor v169
     if c['nivel'] >= 18:
         c.update(diagnostico=int(_p('Diagnostico', False)),
                  luz_calida=max(0.0, min(1.0, _p('Luzcalida', c['luz_calida']))),
@@ -26244,7 +26313,8 @@ def _legend_piel(c):
 
 def marcador(que, frame=None):
     """Motor v149 (fase 43 v3): el marcador para los operadores de FASE1. que: 'on',
-    'bien', 'mal' (textos: SPROUTS OF LIFE n, EVIL OUTBREAKS n; motor v165), 'b0' 'b1' (el bien) y
+    'bien', 'mal' (textos: SPROUTS OF LIFE n, EVIL OUTBREAKS n; motor v165), 'partidas' (motor v169:
+    PARTIDA n   GANA ...   p - m, una linea por partida acabada), 'b0' 'b1' (el bien) y
     'e0' 'e1' (el mal) + 'a' 'c' 'g' (atlas, cara, animacion; motor v150), 'ronda', 'reloj', 'final' (1 en los 5 s finales), 'n' (monstruos
     en pie) o 'm0' ... 'm3' + 'a' (atlas, -1 vacia), 'c' (cara), 'g' (animacion), 'b'
     (bando: 0 mal, 1 bien). Una vez por fotograma."""
@@ -26287,6 +26357,8 @@ def marcador_valor(M, que, entradas=None):
         return float(dict(a=a, c=cara, g=anim, v=1).get(que[2], 0))
     if que in ('ronda', 'reloj'):
         return M[que]
+    if que == 'partidas':               # motor v169: una linea por partida acabada (las ultimas)
+        return '\n'.join(M.get('partidas', []))
     if que == 'final':
         return 1.0 if M['final'] else 0.0
     if que == 'n':
