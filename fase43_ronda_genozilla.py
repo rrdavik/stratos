@@ -16,8 +16,10 @@ QUE HACE
                colapso de la sala (fase 23, con Colapsoon). Si colapsa a mitad de
                una ronda, se entierra, la ronda cuenta (recuento, marcada como
                colapso) y empieza otra de 6 min en ese momento.
-  FIN          la PARTIDA acaba cuando una ronda llega a sus 6 min (Rondas ya no
-               cuenta): recuento, entierro y espera; gana quien domina el globo
+  FIN          la PARTIDA acaba cuando una ronda llega a sus 6 min o (v17,
+               motor v171) en el colapso numero Rondas (3: al tercer colapso;
+               cuentan todos, tambien el que la empieza antes del primer
+               monstruo): recuento, entierro y espera; gana quien domina el globo
                al final. Nuevapartida empieza otra (esperando al monstruo).
   TITULOS      en el centro del mundo, grandes, en una letra de cartel de
                combate (Impact, con sombra):
@@ -90,14 +92,16 @@ PARAMETROS (Juego: Partida; Herenciareparto en Crecimiento: Especies y mezcla)
 -----------------------------------------------------------------------------
   Rondagenozilla (encendido), Titulojuego (encendido), Herenciareparto
   (encendido). Duracionronda (Fase32), 360 s. v15: Reiniciopartida, 360 s
-  (0: la partida siguiente solo con Nuevapartida).
+  (0: la partida siguiente solo con Nuevapartida). v17: Rondas (Fase32), 3: con
+  Rondagenozilla, los colapsos que acaban la partida.
 
 PROBAR
 ------
   Modojuego: la leyenda dice que espera al primer monstruo. Simmonstruo: «3, 2,
   1, GENoZilla Begins!!!» y el reloj de 6:00 empieza. Duracionronda 20 para ver
   el final enseguida: estrobo, 5 ... 1 y «Stratos x GENoZilla Ends!!!».
-  Forzarciclo a mitad: el mundo colapsa y empieza la ronda siguiente.
+  Forzarciclo a mitad: el mundo colapsa y empieza la ronda siguiente; con
+  Rondas 3, el tercer Forzarciclo acaba la partida (v17).
   v15: al acabar, debajo del marcador sale PARTIDA 1 y quien gana; con
   Reiniciopartida 20, a los 20 s empieza la partida 2 (esperando al monstruo).
 
@@ -111,7 +115,7 @@ COMO USARLO
 CARPETA = 'C:/Users/DareDave/Downloads/est'
 exec(open(CARPETA + '/estratos_comun.py', encoding='utf-8').read())
 
-VERSION = 'fase43 v16  (con la partida acabada, el reloj del marcador cuenta atras hasta la siguiente)'
+VERSION = 'fase43 v17  (la partida acaba tambien al colapso numero Rondas, 3)'
 banner(VERSION)
 
 base = require_base(43)
@@ -126,6 +130,13 @@ add_par(base, page, 'toggle', 'Herenciareparto', 'Lo heredado cuenta en el repar
 add_par(base, page, 'toggle', 'Marcador', 'Marcador de la partida (celdas, ronda y monstruos en pie)', True)
 add_par(base, page, 'float', 'Reiniciopartida', 'Otra partida a los ... s del final (0: no)', 360.0, 0.0, 1800.0,
         clamp=True)                     # v15
+renew_default(base, 'Rondas', 4, 3)     # v17: con Rondagenozilla, los colapsos que acaban la partida
+try:
+    base.par.Rondas.label = 'Rondas (GENoZilla: colapsos para acabar)'
+except Exception:
+    pass
+ok('fase 43 v17: Rondas %d (con Rondagenozilla, la partida acaba al colapso numero Rondas)'
+   % int(base.par.Rondas.eval()) if has_par(base, 'Rondas') else 'fase 43 v17: sin Rondas (fase 32)')
 ok('parametros de la fase 43: Rondagenozilla, Titulojuego, Herenciareparto y Marcador (encendidos), Reiniciopartida '
    '360 s; la ronda dura Duracionronda (%d s)' % int(base.par.Duracionronda.eval()) if has_par(base, 'Duracionronda')
    else 'parametros de la fase 43: Rondagenozilla, Titulojuego, Herenciareparto y Marcador (encendidos), '
@@ -616,7 +627,9 @@ leeme(base, 43, """FASE 43 - LA RONDA GENOZILLA
   v15: cada partida acabada deja una linea debajo del marcador (PARTIDA n,
   quien gana y el resultado) y a los Reiniciopartida s (6 min) empieza otra
   sola, esperando al primer monstruo. Reiniciopartida 0: solo Nuevapartida.
-  v16: mientras tanto, el reloj del marcador cuenta atras (FIN m:ss).""")
+  v16: mientras tanto, el reloj del marcador cuenta atras (FIN m:ss).
+  v17: la partida acaba tambien en el colapso numero Rondas (3, en la pagina
+  Fase32; cuentan todos los colapsos de la partida). La leyenda: colapsos n/3.""")
 
 print_report()
 
@@ -929,6 +942,34 @@ def _prueba(t, m):
             bien and sin == 'espera' and reloj0 == '0:00' and o is not None and "'partidas'" in o.par.text.expr,
             '%s | %s | %s | sin reinicio: %s %s' % ([x.replace('\n', ' / ') for x in lineas], esperas, relojes, sin,
                                                    reloj0))
+
+    # 13. v17: la partida acaba tambien al colapso numero Rondas (aqui 2): el primero sigue, el segundo acaba
+    base.par.Reiniciopartida = 0.0
+    base.par.Rondas = 2
+    S5 = SalaJuego(base, m, absTime.seconds + 16400.0, rondagz=True)
+    W, c = S5.nuevo(4)
+    for k, x in enumerate(vis[::5]):
+        _poner(m, W, x, 2 + k % 3)
+    _poner(m, W, a, 4)
+    m.aparecer(W, c, S5.now, a)
+    S5.semis(W, c, 1)
+    S5.reloj[0] += 3.0
+    S5.semis(W, c, 1)
+    m.colapso_gz(W, c, S5.now, 'estancado')
+    J = W['juego']
+    uno = (J['estado'], J['ronda'], J['gz']['colapsos'], m._legend_juego(W, c))
+    S5.reloj[0] += 3.0
+    S5.semis(W, c, 1)
+    m.colapso_gz(W, c, S5.now, 'edad maxima')
+    J = W['juego']
+    te = m.titulo_gz(W, c, S5.now + 1.0)
+    dos = (J['estado'], J['ronda'], J['gz']['colapsos'])
+    t.check('v17: con Rondas 2, el primer colapso empieza la ronda 2 (leyenda colapsos 1/2) y el segundo acaba la '
+            'partida: Stratos x GENoZilla Ends!!!, su linea y espera',
+            uno[:3] == ('juego', 2, 1) and 'colapsos 1/2' in uno[3] and dos == ('espera', 2, 2)
+            and te is not None and te['texto'] == 'Stratos x GENoZilla Ends!!!' and J['gz']['titulo']['por'] == 'colapso'
+            and len(W.get('partidas', [])) >= 1 and J['resultados'][-1].get('colapso') == 'edad maxima',
+            'tras el 1: %s | tras el 2: %s | %s' % (uno[:3], dos, W.get('aviso')))
 
 
 run_test(base, prueba)
