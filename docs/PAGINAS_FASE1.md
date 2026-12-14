@@ -618,6 +618,7 @@ tema y seccion; si no esta, se queda en la pagina que pida su fase.
 | `Dominio` | Dominio para ganar (libre) |
 | `Titulojuego` | Titulos de la ronda en el centro del mundo |
 | `Marcador` | Marcador de la partida (celdas, ronda y monstruos en pie) |
+| `Reiniciopartida` | Otra partida a los ... s del final (0: no); 360 s, 6 min |
 
 **Marcas y luz**
 

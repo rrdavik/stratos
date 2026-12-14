@@ -52,6 +52,13 @@ QUE HACE
                tamano que los equipos; y
                abajo en el centro, del mismo tamano, CICLO Nº x (el ciclo del
                mundo, ciclo_n del motor: los estratos desde que arranco).
+  PARTIDAS     v15 (motor v169): cada partida que acaba deja una linea debajo
+               del marcador (debajo de EVIL OUTBREAKS), con su numero y su
+               resultado: PARTIDA n   GANA EL BIEN   p - m (las 8 ultimas). La
+               lista sigue tras Nuevapartida.
+  REINICIO     v15: a los Reiniciopartida s (6 min, 360) del final de una
+               partida empieza otra sola (como Nuevapartida: espera al primer
+               monstruo). 0 lo apaga. La leyenda dice cuanto falta.
   APAGADO      Rondagenozilla apagado: las rondas de siempre (fase 32). La
                partida libre (Partidalibre) tampoco tiene rondas. La demo
                GENoZilla de la sala la apaga mientras dura.
@@ -75,13 +82,14 @@ OPERADORES (en /project1/FASE1)
   el Movie File In de sprites/marcador_atlas.png con los cuatro atlas en uno),
   marcador_seguro (Switch TOP: transparente, marcador_vacio, si el shader
   falla), marcador_bien, marcador_mal, marcador_ronda, marcador_reloj,
-  marcador_ciclo (v14) (Text TOP) y con_marcador_* (Over TOP): el marcador en una capa transparente
+  marcador_ciclo (v14), marcador_partidas (v15) (Text TOP) y con_marcador_* (Over TOP): el marcador en una capa transparente
   (con_marcador; v13: sobre marcador_vacio, no sobre el render).
 
 PARAMETROS (Juego: Partida; Herenciareparto en Crecimiento: Especies y mezcla)
 -----------------------------------------------------------------------------
   Rondagenozilla (encendido), Titulojuego (encendido), Herenciareparto
-  (encendido). Duracionronda (Fase32), 360 s.
+  (encendido). Duracionronda (Fase32), 360 s. v15: Reiniciopartida, 360 s
+  (0: la partida siguiente solo con Nuevapartida).
 
 PROBAR
 ------
@@ -89,6 +97,8 @@ PROBAR
   1, GENoZilla Begins!!!» y el reloj de 6:00 empieza. Duracionronda 20 para ver
   el final enseguida: estrobo, 5 ... 1 y «Stratos x GENoZilla Ends!!!».
   Forzarciclo a mitad: el mundo colapsa y empieza la ronda siguiente.
+  v15: al acabar, debajo del marcador sale PARTIDA 1 y quien gana; con
+  Reiniciopartida 20, a los 20 s empieza la partida 2 (esperando al monstruo).
 
 COMO USARLO
 -----------
@@ -100,7 +110,7 @@ COMO USARLO
 CARPETA = 'C:/Users/DareDave/Downloads/est'
 exec(open(CARPETA + '/estratos_comun.py', encoding='utf-8').read())
 
-VERSION = 'fase43 v14  (el reloj a la izquierda de la ronda, los dos del tamano de los equipos; abajo en el centro, CICLO Nº x)'
+VERSION = 'fase43 v15  (cada partida acabada deja su linea debajo del marcador; la siguiente empieza sola a los 6 min)'
 banner(VERSION)
 
 base = require_base(43)
@@ -113,9 +123,12 @@ add_par(base, page, 'toggle', 'Rondagenozilla', 'Ronda GENoZilla (desde el prime
 add_par(base, page, 'toggle', 'Titulojuego', 'Titulos de la ronda en el centro del mundo', True)
 add_par(base, page, 'toggle', 'Herenciareparto', 'Lo heredado cuenta en el reparto de especies', True)
 add_par(base, page, 'toggle', 'Marcador', 'Marcador de la partida (celdas, ronda y monstruos en pie)', True)
-ok('parametros de la fase 43: Rondagenozilla, Titulojuego, Herenciareparto y Marcador (encendidos); la ronda '
-   'dura Duracionronda (%d s)' % int(base.par.Duracionronda.eval()) if has_par(base, 'Duracionronda') else
-   'parametros de la fase 43: Rondagenozilla, Titulojuego, Herenciareparto y Marcador (encendidos)')
+add_par(base, page, 'float', 'Reiniciopartida', 'Otra partida a los ... s del final (0: no)', 360.0, 0.0, 1800.0,
+        clamp=True)                     # v15
+ok('parametros de la fase 43: Rondagenozilla, Titulojuego, Herenciareparto y Marcador (encendidos), Reiniciopartida '
+   '360 s; la ronda dura Duracionronda (%d s)' % int(base.par.Duracionronda.eval()) if has_par(base, 'Duracionronda')
+   else 'parametros de la fase 43: Rondagenozilla, Titulojuego, Herenciareparto y Marcador (encendidos), '
+   'Reiniciopartida 360 s')
 
 
 # -----------------------------------------------------------------------------
@@ -516,11 +529,15 @@ CICLO = ("('CICLO Nº %d' % int(parent().op('motor').module.world().get('ciclo_n
          "if parent().op('motor').module.marcador('on', absTime.frame) else ''")
 t_ciclo, b5 = marcador_top('marcador_ciclo', 300, -1300, 'ciclo', TAM_CICLO, COLOR_RONDA, 'center', 0,
                            MARGEN, alineav='bottom', texto=CICLO)
+# v15: debajo de EVIL OUTBREAKS, una linea por partida acabada: PARTIDA n   GANA ...   p - m
+PARTIDAS_Y = CENTRO_MAL_Y + LINEA // 2 + SEPARA     # lo de arriba de la primera linea, desde arriba
+t_partidas, b6 = marcador_top('marcador_partidas', 300, -1380, 'partidas', TAM_TXT, COLOR_RONDA, 'left', MARGEN,
+                              -PARTIDAS_Y)
 # v14: el mismo formato de letra que la ronda en el reloj y el ciclo (lo que hubiera quedado de antes, fuera)
 FORMATO = ('font', 'fontfamily', 'fontfile', 'fontsizex', 'fontsizey', 'fontsize', 'fontsizexunit', 'fontsizeyunit',
            'bold', 'italic', 'fontbold', 'fontitalic', 'fontautosize', 'keepfontratio', 'kerning', 'smoothness',
            'linespacing', 'charsep', 'dpi', 'fontalpha', 'fontcolora')
-for o_ in (t_reloj, t_ciclo):
+for o_ in (t_reloj, t_ciclo, t_partidas):    # v15: y las partidas
     for n_ in FORMATO:
         try:
             src_ = getattr(t_ronda.par, n_, None)
@@ -538,11 +555,12 @@ h2 = over('con_marcador_textos', t_bien, h1, 520, -980)
 h3 = over('con_marcador_textos2', t_mal, h2, 520, -1060)
 h4 = over('con_marcador_textos3', t_ronda, h3, 520, -1140)
 h5_ = over('con_marcador_textos4', t_reloj, h4, 520, -1220)
-h5 = over('con_marcador', t_ciclo, h5_, 520, -1300)  # v14: el ciclo, encima
-if not faltan and b1 and b2 and b3 and b4 and b5:
+h6_ = over('con_marcador_textos5', t_partidas, h5_, 520, -1300)   # v15: las partidas acabadas
+h5 = over('con_marcador', t_ciclo, h6_, 520, -1380)  # v14: el ciclo, encima
+if not faltan and b1 and b2 and b3 and b4 and b5 and b6:
     ok('marcador: SPROUTS OF LIFE y, debajo, EVIL OUTBREAKS (arriba a la izquierda: sus celdas y sus monstruos '
        'en accion; marcador_monstruos con el atlas de los cuatro, marcador_atlas) y el reloj de la ronda (arriba a '
-       'la derecha, del tamano de los equipos; v14: y abajo en el centro CICLO Nº x), un cuarto mas pequeno, en una capa transparente (con_marcador); si el shader falla, '
+       'la derecha, del tamano de los equipos; v14: y abajo en el centro CICLO Nº x; v15: debajo de los equipos, una linea por partida acabada), un cuarto mas pequeno, en una capa transparente (con_marcador); si el shader falla, '
        'transparente (marcador_seguro)')
 else:
     info('marcador: falta %s (el shader dibuja solo los de antes) o no pude hacer transparente algun Text TOP'
@@ -593,7 +611,10 @@ leeme(base, 43, """FASE 43 - LA RONDA GENOZILLA
   vuelve a salir. v12: sin out_render; la sala virtual (en Sala.toe) ve el
   titulo por Spout. v13: el marcador un cuarto mas pequeno, con los equipos
   uno debajo del otro; marcador (con_marcador) y titulos (con_titulo_capa) en
-  capas transparentes, que el proyector pone encima de su mascara.""")
+  capas transparentes, que el proyector pone encima de su mascara.
+  v15: cada partida acabada deja una linea debajo del marcador (PARTIDA n,
+  quien gana y el resultado) y a los Reiniciopartida s (6 min) empieza otra
+  sola, esperando al primer monstruo. Reiniciopartida 0: solo Nuevapartida.""")
 
 print_report()
 
@@ -603,7 +624,7 @@ print_report()
 # -----------------------------------------------------------------------------
 
 PARS43 = ('Fuente', 'Probllegada', 'Temaenciclo', 'Modojuego', 'Umbralaparicion', 'Umbralnefa', 'Simbalance',
-          'Colapsoon', 'Duracionronda', 'Rondas', 'Rondagenozilla', 'Titulojuego', 'Luzjuego', 'Herenciareparto', 'Marcador')
+          'Colapsoon', 'Duracionronda', 'Rondas', 'Rondagenozilla', 'Titulojuego', 'Luzjuego', 'Herenciareparto', 'Marcador', 'Reiniciopartida')
 
 
 def prueba(t):
@@ -845,12 +866,60 @@ def _prueba(t, m):
             rl_x is not None and "'ronda'" in rl_x.expr and ci_t is not None and 'ciclo_n' in ci_t.expr
             and ci_ax is not None and str(ci_ax.eval()) == 'center' and ci_ay is not None
             and str(ci_ay.eval()) == 'bottom' and len(set(tams)) == 1 and tams[0] is not None
-            and capa == ['marcador_ciclo', 'con_marcador_textos4']
+            and capa == ['marcador_ciclo', 'con_marcador_textos5']
+            and nombres_entradas(base.op('con_marcador_textos5')) == ['marcador_partidas', 'con_marcador_textos4']
             and nombres_entradas(base.op('con_marcador_textos4')) == ['marcador_reloj', 'con_marcador_textos3'],
             'reloj x %s | ciclo %s (%s, %s) | tamanos %s | con_marcador <- %s'
             % (rl_x.expr if rl_x is not None else None, ci_t.expr if ci_t is not None else None,
                ci_ax.eval() if ci_ax is not None else None, ci_ay.eval() if ci_ay is not None else None,
                tams, capa))
+
+    # 12. v15: cada partida acabada deja su linea debajo del marcador; la siguiente empieza sola a los
+    # Reiniciopartida s del final (aqui 30) y sigue esperando al primer monstruo
+    base.par.Marcador = True
+    base.par.Reiniciopartida = 30.0
+    S4 = SalaJuego(base, m, absTime.seconds + 11400.0, rondagz=True)
+    W, c = S4.nuevo(4)
+    for k, x in enumerate(vis[::5]):
+        _poner(m, W, x, 2 + k % 3)
+    lineas = []
+    esperas = []
+    for n_ in (1, 2):
+        _poner(m, W, a, 4)
+        m.aparecer(W, c, S4.now, a)
+        S4.semis(W, c, 1)
+        S4.reloj[0] = W['juego']['t0'] + 20.0 + 0.01
+        S4.semis(W, c, 1)
+        J = W['juego']
+        t_fin = J.get('t_fin')
+        lineas.append(m.marcador_valor(m.marcador_gz(W, c, S4.now), 'partidas'))
+        S4.reloj[0] = t_fin + 29.0
+        S4.semis(W, c, 1)
+        esperas.append(W['juego']['estado'])
+        S4.reloj[0] = t_fin + 30.0
+        S4.semis(W, c, 1)
+        J = W['juego']
+        esperas.append((J['estado'], J['ronda'], J['gz']['corre']))
+    ult = W['partidas'][-1]
+    bien = (lineas[0] == m.linea_partida(W['partidas'][0]) and lineas[0].startswith('PARTIDA 1   GANA ')
+            and lineas[1].split('\n') == [m.linea_partida(r) for r in W['partidas']]
+            and len(W['partidas']) == 2 and ult['n'] == 2
+            and esperas == ['espera', ('juego', 0, False), 'espera', ('juego', 0, False)])
+    base.par.Reiniciopartida = 0.0
+    c0 = m.cfg()
+    _poner(m, W, a, 4)
+    m.aparecer(W, c0, S4.now, a)
+    S4.semis(W, c0, 1)
+    S4.reloj[0] = W['juego']['t0'] + 20.0 + 0.01
+    S4.semis(W, c0, 1)
+    S4.reloj[0] += 4000.0
+    S4.semis(W, c0, 1)
+    sin = W['juego']['estado']
+    o = base.op('marcador_partidas')
+    t.check('v15: al acabar cada partida, una linea debajo del marcador (PARTIDA n, quien gana y el resultado; '
+            'se acumulan); a los Reiniciopartida s (30) empieza otra sola, esperando al primer monstruo; con 0, no',
+            bien and sin == 'espera' and o is not None and "'partidas'" in o.par.text.expr,
+            '%s | %s | sin reinicio: %s' % ([x.replace('\n', ' / ') for x in lineas], esperas, sin))
 
 
 run_test(base, prueba)
