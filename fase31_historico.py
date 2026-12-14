@@ -57,11 +57,11 @@ PROBAR
 
 COMO USARLO
 -----------
-    exec(open('C:/Users/DareDave/Downloads/est/fase31_historico.py').read())
+    exec(open('fase31_historico.py').read())
 =============================================================================
 """
 
-CARPETA = 'C:/Users/DareDave/Downloads/est'
+CARPETA = '.'
 exec(open(CARPETA + '/estratos_comun.py', encoding='utf-8').read())
 
 VERSION = 'fase31 v1  (escisiones en el historico: testigo en seccion, columna de la jornada y registro)'

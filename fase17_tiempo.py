@@ -48,11 +48,11 @@ LA MEZCLA DE ESPECIES (motor v121, fase 11 v22)
 
 COMO USARLO
 -----------
-    exec(open('C:/Users/DareDave/Downloads/est/fase17_tiempo.py').read())
+    exec(open('fase17_tiempo.py').read())
 =============================================================================
 """
 
-CARPETA = 'C:/Users/DareDave/Downloads/est'
+CARPETA = '.'
 exec(open(CARPETA + '/estratos_comun.py', encoding='utf-8').read())
 
 VERSION = 'fase17 v4  (la mezcla de especies: balanceo, trafico y trenes, cada uno en sus celdas)'

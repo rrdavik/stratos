@@ -88,11 +88,11 @@ LA MEZCLA DE ESPECIES (motor v121, fase 11 v22)
 
 COMO USARLO
 -----------
-    exec(open('C:/Users/DareDave/Downloads/est/fase13_tejido.py').read())
+    exec(open('fase13_tejido.py').read())
 =============================================================================
 """
 
-CARPETA = 'C:/Users/DareDave/Downloads/est'
+CARPETA = '.'
 exec(open(CARPETA + '/estratos_comun.py', encoding='utf-8').read())
 
 VERSION = 'fase13 v11  (autoprueba: sin loseta de luz, la nota sobre una celda con rio se ve en la especie, motor v125)'

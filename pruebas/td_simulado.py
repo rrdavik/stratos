@@ -45,7 +45,7 @@ import fnmatch
 import sys
 import types
 
-CARPETA_TD = 'C:/Users/DareDave/Downloads/est'
+CARPETA_TD = '.'
 
 ROT_ORDERS = ['xyz', 'xzy', 'yxz', 'yzx', 'zxy', 'zyx']
 # Parametros que apuntan a un operador: en TouchDesigner, eval() devuelve el
@@ -1271,10 +1271,10 @@ class Sim(object):
         sys.modules['td'] = td
         self.td = td
 
-    # rutas de Windows -> la carpeta del repositorio
+    # rutas relativas a la raiz del proyecto (CARPETA = '.') -> la carpeta del repositorio
     def open(self, path, *a, **kw):
         p = str(path).replace('\\', '/')
-        if p.startswith(CARPETA_TD):
+        if p == CARPETA_TD or p.startswith(CARPETA_TD + '/'):
             p = self.carpeta + p[len(CARPETA_TD):]
         return open(p, *a, **kw)
 

@@ -60,11 +60,11 @@ PROBAR
 COMO USARLO
 -----------
   Copia la carpeta sprites del repositorio en la carpeta de los scripts y:
-    exec(open('C:/Users/DareDave/Downloads/est/fase40_godzilla.py').read())
+    exec(open('fase40_godzilla.py').read())
 =============================================================================
 """
 
-CARPETA = 'C:/Users/DareDave/Downloads/est'
+CARPETA = '.'
 exec(open(CARPETA + '/estratos_comun.py', encoding='utf-8').read())
 
 VERSION = 'fase40 v4  (sus parametros, en la pagina Monstruos con los de todos los monstruos)'

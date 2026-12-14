@@ -40,11 +40,11 @@ PROBAR
 
 COMO USARLO
 -----------
-    exec(open('C:/Users/DareDave/Downloads/est/fase27_clasificacion.py').read())
+    exec(open('fase27_clasificacion.py').read())
 =============================================================================
 """
 
-CARPETA = 'C:/Users/DareDave/Downloads/est'
+CARPETA = '.'
 exec(open(CARPETA + '/estratos_comun.py', encoding='utf-8').read())
 
 VERSION = 'fase27 v1  (clasificacion al enterrar: estrato humano o concha limpia, y el colapso)'

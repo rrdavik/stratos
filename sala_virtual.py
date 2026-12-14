@@ -257,7 +257,7 @@ LAS DEMOS (v30, sala v18, motor v140)
 
 COMO USARLO
 -----------
-    exec(open('C:/Users/DareDave/Downloads/est/sala_virtual.py').read())
+    exec(open('sala_virtual.py').read())
   Mira salida_sala (o monitor_sala): todo en una imagen. En la pagina Sala:
   Vista, Bruma, Modoluz, Palmada (una palmada junto al micro), Personas,
   Ruidopublico. El rotulo cuenta los onsets del publico virtual.
@@ -266,7 +266,7 @@ COMO USARLO
 
 import math
 
-CARPETA = 'C:/Users/DareDave/Downloads/est'
+CARPETA = '.'
 exec(open(CARPETA + '/estratos_comun.py', encoding='utf-8').read())
 
 VERSION = 'sala_virtual v45  (sala v29: la demo, sin la imagen de FASE1 a la derecha)'

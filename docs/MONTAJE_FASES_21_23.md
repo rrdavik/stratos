@@ -10,7 +10,7 @@
 Cualquier fase recarga el motor y todo lo común (`install_core`), así que **no hace falta lanzar una fase concreta para actualizar**. Para no pensar cuál, un solo comando las deja todas al día, en orden, conservando el mundo:
 
 ```python
-exec(open('C:/Users/DareDave/Downloads/est/recargar_todo.py').read())
+exec(open('recargar_todo.py').read())
 ```
 
 - Proyecto nuevo (no existe `/project1/FASE1`): empieza por `fase12_base.py`. Si ya existe, no la lanza.
@@ -43,7 +43,7 @@ La sala entra en la pieza: desde la fase 21 el micrófono escucha al público, y
 | `pruebas/` | El TouchDesigner simulado sabe Audio Device In CHOP (sin dispositivo) y Switch CHOP y TOP con sus parámetros reales, y `numpyArray()` en un CHOP; `correr_fases.py` corre las fases 21 a 23 que existan y mete onsets en la sesión | — |
 
 ```python
-exec(open('C:/Users/DareDave/Downloads/est/fase21_microfono.py').read())
+exec(open('fase21_microfono.py').read())
 ```
 
 ---
@@ -99,7 +99,7 @@ MICRO onset flujo 3.10 celda 41 ESCALADA incendio + corte por ruido de 3 conchas
 
 Con la sala virtual (desde la fase 21 v4, la única simulación):
 
-1. `exec(open('C:/Users/DareDave/Downloads/est/sala_virtual.py').read())`. Con `Usarmic` (página Sala de `/project1/SALA`, encendido) pone `Fuentemic` = chop y `Chopmic` en su micrófono virtual.
+1. `exec(open('sala_virtual.py').read())`. Con `Usarmic` (página Sala de `/project1/SALA`, encendido) pone `Fuentemic` = chop y `Chopmic` en su micrófono virtual.
 2. `Palmada`: una palmada junto al micrófono, un onset; la celda del objetivo baja un escalón y se enciende en gris cálido. La línea `MICRO` cuenta el onset.
 3. `Volumendrone`: el drone de los altavoces no da ningún onset (el flujo, en la leyenda, se queda bajo).
 4. `Palmada` unas cuantas veces seguidas: el ruido de sala pasa de 20 y se abre un corte.
@@ -169,7 +169,7 @@ Lo que la simulación no puede comprobar: el audio real (el ruido de la sala, la
 ## FASE 22 · Cámara cenital (casilla probable)
 
 ```python
-exec(open('C:/Users/DareDave/Downloads/est/fase22_camara.py').read())
+exec(open('fase22_camara.py').read())
 ```
 
 ### Qué hace
@@ -290,7 +290,7 @@ En TouchDesigner el Kinect TOP sin Kinect enchufado no da ningún error: saca un
 ## FASE 23 · Luz de sala por DMX
 
 ```python
-exec(open('C:/Users/DareDave/Downloads/est/fase23_sala.py').read())
+exec(open('fase23_sala.py').read())
 ```
 
 ### Qué hace
@@ -392,7 +392,7 @@ SALA     balance 1.50 (30 s, forzado)   erosion dominante   estrobo 3.0 Hz   des
 *No es una fase: no cambia `Nivel` ni el mundo. Es una maqueta de la sala en `/project1/SALA`, al lado de FASE1, para probar la pieza como si estuviera montada.*
 
 ```python
-exec(open('C:/Users/DareDave/Downloads/est/sala_virtual.py').read())
+exec(open('sala_virtual.py').read())
 ```
 
 Habla con Estratos **por los mismos sitios que el hardware real**, así que la pieza no sabe si la sala es de verdad:

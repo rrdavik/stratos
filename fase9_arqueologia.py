@@ -40,11 +40,11 @@ su radio.
 
 COMO USARLO
 -----------
-    exec(open('C:/Users/DareDave/Downloads/est/fase9_arqueologia.py').read())
+    exec(open('fase9_arqueologia.py').read())
 =============================================================================
 """
 
-CARPETA = 'C:/Users/DareDave/Downloads/est'
+CARPETA = '.'
 exec(open(CARPETA + '/estratos_comun.py', encoding='utf-8').read())
 
 VERSION = 'fase9 v14  (autoprueba: el verde menta del SEQ1, sin loseta de luz, motor v125)'

@@ -28,8 +28,8 @@ Una esfera con una retícula de 96 celdas gira al tempo del proyecto, que marca 
 Todo se ejecuta desde el Textport (Alt+T):
 
 ```python
-exec(open('C:/Users/DareDave/Downloads/estratosp/fase1_tempo_beatstep.py').read())
-exec(open('C:/Users/DareDave/Downloads/estratosp/fase2_seq1_baliza.py').read())
+exec(open('fase1_tempo_beatstep.py').read())
+exec(open('fase2_seq1_baliza.py').read())
 ```
 
 La primera línea de cada informe dice qué versión se está ejecutando. Si no coincide con la de la tabla, se está ejecutando otro archivo (pasa a menudo con las descargas repetidas: el navegador guarda la nueva como `archivo (1).py`).

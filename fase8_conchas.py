@@ -97,11 +97,11 @@ de referencia fija Tema naturaleza.
 
 COMO USARLO
 -----------
-    exec(open('C:/Users/DareDave/Downloads/est/fase8_conchas.py').read())
+    exec(open('fase8_conchas.py').read())
 =============================================================================
 """
 
-CARPETA = 'C:/Users/DareDave/Downloads/est'
+CARPETA = '.'
 exec(open(CARPETA + '/estratos_comun.py', encoding='utf-8').read())
 
 VERSION = 'fase8 v15  (autoprueba: sin loseta de luz, el golpe sobre una celda tenida se ve en la especie, motor v125)'

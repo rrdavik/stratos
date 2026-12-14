@@ -426,11 +426,11 @@ PROBAR SIN BEATSTEP
 
 COMO USARLO
 -----------
-    exec(open('C:/Users/DareDave/Downloads/est/fase11_piel.py').read())
+    exec(open('fase11_piel.py').read())
 =============================================================================
 """
 
-CARPETA = 'C:/Users/DareDave/Downloads/est'
+CARPETA = '.'
 exec(open(CARPETA + '/estratos_comun.py', encoding='utf-8').read())
 
 VERSION = 'fase11 v27  (la mezcla por tramos, la madurez y el suelo firme; motor v143, comun v99)'

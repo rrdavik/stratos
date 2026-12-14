@@ -51,11 +51,11 @@ LA MEZCLA DE ESPECIES (motor v121, fase 11 v22)
 
 COMO USARLO
 -----------
-    exec(open('C:/Users/DareDave/Downloads/est/fase12_moduladores.py').read())
+    exec(open('fase12_moduladores.py').read())
 =============================================================================
 """
 
-CARPETA = 'C:/Users/DareDave/Downloads/est'
+CARPETA = '.'
 exec(open(CARPETA + '/estratos_comun.py', encoding='utf-8').read())
 
 VERSION = 'fase12 v12  (la mezcla de especies: material y gate por la especie de cada celda)'

@@ -12,7 +12,7 @@ QUE HACE
   Una sola cosa: fija la lista del render en 'nucleo reticula baliza'.
   No toca nada mas. Antes y despues te dice que hay.
 
-    exec(open('C:/ruta/a/fix_render_fase2.py').read())
+    exec(open('fix_render_fase2.py').read())
 """
 
 COMP_PATH = '/project1/FASE1'

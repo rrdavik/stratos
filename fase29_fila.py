@@ -61,11 +61,11 @@ PROBAR SIN CAMARA
 
 COMO USARLO
 -----------
-    exec(open('C:/Users/DareDave/Downloads/est/fase29_fila.py').read())
+    exec(open('fase29_fila.py').read())
 =============================================================================
 """
 
-CARPETA = 'C:/Users/DareDave/Downloads/est'
+CARPETA = '.'
 exec(open(CARPETA + '/estratos_comun.py', encoding='utf-8').read())
 
 VERSION = 'fase29 v1  (fila y escision colectiva: un hueco permanente con su fulgurita)'

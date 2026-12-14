@@ -11,7 +11,7 @@ COMO USARLO
 Con el proyecto en marcha y lento, DOS veces, con unos 10 segundos entre una
 y otra:
 
-    exec(open('C:/Users/DareDave/Downloads/est/diagnostico_fps.py').read())
+    exec(open('pruebas/diagnostico_fps.py').read())
 
 La primera hace la foto. La segunda escribe en el Textport:
   - los fotogramas por segundo reales entre las dos;

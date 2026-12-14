@@ -16,7 +16,7 @@ de tiempo.
 
 COMO USARLO
 -----------
-    exec(open('C:/ruta/a/fase1_tempo_beatstep.py').read())
+    exec(open('fase1_tempo_beatstep.py').read())
 
 Viewer Active sobre el nodo 'salida'.
 

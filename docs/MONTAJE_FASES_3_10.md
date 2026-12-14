@@ -13,7 +13,7 @@ Cada nota del SEQ1 y del SEQ2 deposita y hace crecer formaciones sobre el planet
 
 ### Archivos
 
-Todos en la misma carpeta: `C:/Users/DareDave/Downloads/est`.
+Todos en la misma carpeta: la raíz del proyecto (`.`).
 
 | Archivo | Para qué | Versión |
 |---|---|---|
@@ -32,15 +32,15 @@ Todos en la misma carpeta: `C:/Users/DareDave/Downloads/est`.
 Se ejecutan en orden desde el Textport (Alt+T), cada uno después de comprobar el anterior. `fase12_base.py` sustituye a `fase1_tempo_beatstep.py`, `fase2_seq1_baliza.py` y `fix_render_fase2.py`, que ya no hacen falta:
 
 ```python
-exec(open('C:/Users/DareDave/Downloads/est/fase12_base.py').read())
-exec(open('C:/Users/DareDave/Downloads/est/fase3_semilla.py').read())
-exec(open('C:/Users/DareDave/Downloads/est/fase4_desborde.py').read())
-exec(open('C:/Users/DareDave/Downloads/est/fase5_especies.py').read())
-exec(open('C:/Users/DareDave/Downloads/est/fase6_ciclo.py').read())
-exec(open('C:/Users/DareDave/Downloads/est/fase7_erosion.py').read())
-exec(open('C:/Users/DareDave/Downloads/est/fase8_conchas.py').read())
-exec(open('C:/Users/DareDave/Downloads/est/fase9_arqueologia.py').read())
-exec(open('C:/Users/DareDave/Downloads/est/fase10_direccion.py').read())
+exec(open('fase12_base.py').read())
+exec(open('fase3_semilla.py').read())
+exec(open('fase4_desborde.py').read())
+exec(open('fase5_especies.py').read())
+exec(open('fase6_ciclo.py').read())
+exec(open('fase7_erosion.py').read())
+exec(open('fase8_conchas.py').read())
+exec(open('fase9_arqueologia.py').read())
+exec(open('fase10_direccion.py').read())
 ```
 
 Cada script:

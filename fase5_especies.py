@@ -39,11 +39,11 @@ Canal2 (pagina Fase2) o apaga Filtrar2.
 
 COMO USARLO
 -----------
-    exec(open('C:/Users/DareDave/Downloads/est/fase5_especies.py').read())
+    exec(open('fase5_especies.py').read())
 =============================================================================
 """
 
-CARPETA = 'C:/Users/DareDave/Downloads/est'
+CARPETA = '.'
 exec(open(CARPETA + '/estratos_comun.py', encoding='utf-8').read())
 
 VERSION = 'fase5 v7  (los parametros del SEQ2, en la pagina MIDI: las paginas por temas, comun v104)'

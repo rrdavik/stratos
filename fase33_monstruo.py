@@ -74,11 +74,11 @@ PROBAR
 
 COMO USARLO
 -----------
-    exec(open('C:/Users/DareDave/Downloads/est/fase33_monstruo.py').read())
+    exec(open('fase33_monstruo.py').read())
 =============================================================================
 """
 
-CARPETA = 'C:/Users/DareDave/Downloads/est'
+CARPETA = '.'
 exec(open(CARPETA + '/estratos_comun.py', encoding='utf-8').read())
 
 VERSION = 'fase33 v11  (sus parametros, en la pagina Monstruos con los de todos los monstruos)'

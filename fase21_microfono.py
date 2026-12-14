@@ -59,11 +59,11 @@ PROBAR SIN MICROFONO
 
 COMO USARLO
 -----------
-    exec(open('C:/Users/DareDave/Downloads/est/fase21_microfono.py').read())
+    exec(open('fase21_microfono.py').read())
 =============================================================================
 """
 
-CARPETA = 'C:/Users/DareDave/Downloads/est'
+CARPETA = '.'
 exec(open(CARPETA + '/estratos_comun.py', encoding='utf-8').read())
 
 VERSION = 'fase21 v4  (sin la simulacion: Fuentemic microfono o chop; para probar, la sala virtual)'

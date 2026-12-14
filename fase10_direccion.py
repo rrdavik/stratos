@@ -69,11 +69,11 @@ QUE HACE
 
 COMO USARLO
 -----------
-    exec(open('C:/Users/DareDave/Downloads/est/fase10_direccion.py').read())
+    exec(open('fase10_direccion.py').read())
 =============================================================================
 """
 
-CARPETA = 'C:/Users/DareDave/Downloads/est'
+CARPETA = '.'
 exec(open(CARPETA + '/estratos_comun.py', encoding='utf-8').read())
 
 VERSION = 'fase10 v18  (autoprueba: sin loseta de luz, en actuacion la luz del golpe se ve en la especie, motor v125)'

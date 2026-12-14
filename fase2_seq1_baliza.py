@@ -32,7 +32,7 @@ desplazada. Por eso nota y canal se sacan de los bytes del mensaje:
 
 COMO USARLO
 -----------
-    exec(open('C:/ruta/a/fase2_seq1_baliza.py').read())
+    exec(open('fase2_seq1_baliza.py').read())
 
 Despues, PLAY en el BeatStep con el SEQ1 sonando. Las primeras notas
 salen en el Textport con su resultado.

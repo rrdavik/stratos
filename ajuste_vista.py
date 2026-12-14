@@ -43,11 +43,11 @@ calibracion desde el principio, Resetmundo (pagina Crecimiento).
 
 COMO USARLO
 -----------
-    exec(open('C:/Users/DareDave/Downloads/est/ajuste_vista.py').read())
+    exec(open('ajuste_vista.py').read())
 =============================================================================
 """
 
-CARPETA = 'C:/Users/DareDave/Downloads/est'
+CARPETA = '.'
 exec(open(CARPETA + '/estratos_comun.py', encoding='utf-8').read())
 
 VERSION = 'ajuste_vista v2  (eras mas largas y corteza que se compacta; las alturas ya las calcula el motor)'
