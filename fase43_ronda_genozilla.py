@@ -495,14 +495,17 @@ def marcador_top(nombre, x, y, que, tam, color, alinea, dx, dy, color_expr=None,
 
 TAM_TXT = 13                            # v13: x 0,75 (v8-v12: 17)
 TAM_RONDA = TAM_RELOJ = TAM_CICLO = TAM_TXT         # v14: como los equipos (v13: 11 y 22)
+COLOR_RONDA = (0.92, 0.92, 0.96)        # v14: la ronda, el reloj y el ciclo, del mismo color
 LETRA_W, HUECO = 9, 10                  # v14: lo que ocupa una letra a TAM_RONDA (aprox.) y el hueco hasta el reloj
 t_bien, b1 = marcador_top('marcador_bien', 300, -980, 'bien', TAM_TXT, (0.55, 1.0, 0.68), 'left', BIEN_TXT_X,
                           -(CENTRO_Y - TAM_TXT // 2 - 2))
 t_mal, b2 = marcador_top('marcador_mal', 300, -1060, 'mal', TAM_TXT, (1.0, 0.55, 0.48), 'left', MAL_TXT_X,
                          -(CENTRO_MAL_Y - TAM_TXT // 2 - 2))
-t_ronda, b3 = marcador_top('marcador_ronda', 300, -1140, 'ronda', TAM_RONDA, (0.92, 0.92, 0.96), 'right',
+t_ronda, b3 = marcador_top('marcador_ronda', 300, -1140, 'ronda', TAM_RONDA, COLOR_RONDA, 'right',
                            -MARGEN, -(CENTRO_Y - TAM_RONDA // 2 - 2))      # v14: la ronda, en el borde
-fin_rgb = ["1.0", "0.35 if %s else 1.0" % (MAR % 'final'), "0.30 if %s else 1.0" % (MAR % 'final')]
+fin_rgb = ["1.0 if %s else %s" % (MAR % 'final', COLOR_RONDA[0]),   # el reloj, rojo en los 5 s finales
+           "0.35 if %s else %s" % (MAR % 'final', COLOR_RONDA[1]),
+           "0.30 if %s else %s" % (MAR % 'final', COLOR_RONDA[2])]
 t_reloj, b4 = marcador_top('marcador_reloj', 300, -1220, 'reloj', TAM_RELOJ, None, 'right', -MARGEN,
                            -(CENTRO_Y - TAM_RELOJ // 2 - 2), color_expr=fin_rgb)
 # v14: el reloj, a la izquierda de la ronda: tan lejos del borde como lo que ocupa su texto
@@ -511,8 +514,23 @@ for n_ in ('positionx', 'textx'):
 # v14: abajo en el centro, CICLO Nº x: el ciclo del mundo (ciclo_n), con el marcador encendido
 CICLO = ("('CICLO Nº %d' % int(parent().op('motor').module.world().get('ciclo_n', 1))) "
          "if parent().op('motor').module.marcador('on', absTime.frame) else ''")
-t_ciclo, b5 = marcador_top('marcador_ciclo', 300, -1300, 'ciclo', TAM_CICLO, (0.92, 0.92, 0.96), 'center', 0,
+t_ciclo, b5 = marcador_top('marcador_ciclo', 300, -1300, 'ciclo', TAM_CICLO, COLOR_RONDA, 'center', 0,
                            MARGEN, alineav='bottom', texto=CICLO)
+# v14: el mismo formato de letra que la ronda en el reloj y el ciclo (lo que hubiera quedado de antes, fuera)
+FORMATO = ('font', 'fontfamily', 'fontfile', 'fontsizex', 'fontsizey', 'fontsize', 'fontsizexunit', 'fontsizeyunit',
+           'bold', 'italic', 'fontbold', 'fontitalic', 'fontautosize', 'keepfontratio', 'kerning', 'smoothness',
+           'linespacing', 'charsep', 'dpi', 'fontalpha', 'fontcolora')
+for o_ in (t_reloj, t_ciclo):
+    for n_ in FORMATO:
+        try:
+            src_ = getattr(t_ronda.par, n_, None)
+            dst_ = getattr(o_.par, n_, None)
+            if src_ is None or dst_ is None:
+                continue
+            dst_.expr = ''
+            dst_.val = src_.eval()
+        except Exception:
+            pass
 # v13: el marcador y los titulos, en capas transparentes (con_marcador, con_titulo_capa): el
 # proyector las pone encima de su mascara; aqui, encima del render (con_titulo_juego)
 h1 = over('con_marcador_fondo', seguro, vacio, 520, -800)
@@ -806,6 +824,33 @@ def _prueba(t, m):
             and por_nombre == [2.0, 3.0, 0.0, 1.0] and med == (1152, 1152),
             'operadores %s cable %s (con_titulo_sombra <- %s; marcador_monstruos <- %s) | %s | %s | %s | %s %s %s %s'
             % (ops, cable, bajo_titulo, entradas, M0, M1, vals, orden, solo_nefa, por_nombre, med))
+
+    # 11. v14: el reloj a la izquierda de la ronda, los dos del tamano de los equipos; abajo en el
+    # centro, CICLO Nº x (el ciclo_n del mundo)
+    def _par(nombre, pn):
+        o = base.op(nombre)
+        p = getattr(o.par, pn, None) if o is not None else None
+        return p
+    rl_x = _par('marcador_reloj', 'positionx') or _par('marcador_reloj', 'textx')
+    ci_t = _par('marcador_ciclo', 'text')
+    ci_ax, ci_ay = _par('marcador_ciclo', 'alignx'), _par('marcador_ciclo', 'aligny')
+    def _tam(nombre):
+        p = _par(nombre, 'fontsizex') or _par(nombre, 'fontsize')
+        return float(p.eval()) if p is not None else None
+    tams = [_tam(n) for n in ('marcador_bien', 'marcador_ronda', 'marcador_reloj', 'marcador_ciclo')]
+    capa = nombres_entradas(base.op('con_marcador'))
+    t.check('v14: el reloj a la izquierda de la ronda (su x sigue a lo largo del texto de la ronda), la ronda, el '
+            'reloj y el ciclo del tamano de los equipos; abajo en el centro CICLO Nº x (ciclo_n), encima en '
+            'con_marcador',
+            rl_x is not None and "'ronda'" in rl_x.expr and ci_t is not None and 'ciclo_n' in ci_t.expr
+            and ci_ax is not None and str(ci_ax.eval()) == 'center' and ci_ay is not None
+            and str(ci_ay.eval()) == 'bottom' and len(set(tams)) == 1 and tams[0] is not None
+            and capa == ['marcador_ciclo', 'con_marcador_textos4']
+            and nombres_entradas(base.op('con_marcador_textos4')) == ['marcador_reloj', 'con_marcador_textos3'],
+            'reloj x %s | ciclo %s (%s, %s) | tamanos %s | con_marcador <- %s'
+            % (rl_x.expr if rl_x is not None else None, ci_t.expr if ci_t is not None else None,
+               ci_ax.eval() if ci_ax is not None else None, ci_ay.eval() if ci_ay is not None else None,
+               tams, capa))
 
 
 run_test(base, prueba)
