@@ -334,6 +334,16 @@ Text DAT `motor` no cargue ~530 lineas de comentarios; las notas nuevas van en e
                 Ahora quien devora una celda que aun puede comer la acaba (no_soltar):
                 Trumpzilla, NefanyaMuto y Godzilla. El recalculo sigue (el cerco, la
                 sombra de la cara oculta y la tregua mandan como antes).
+                Motor v168 (fase 32 v4, fase 41 v3): EL MAL SE HEREDA Y NEFANYAMUTO SALE
+                CON EL MAL. Al enterrar en modo juego, el mal deja Herenciamal (ahora 0,5;
+                antes 0, D9) de su ocupacion y, como poco, 1 en cada celda del mal: un
+                mundo poblado de mal deja mal en la capa siguiente, en los mismos sitios
+                (Herenciamal 0: no se hereda). NefanyaMuto sale con Trumpzilla en el
+                planeta y el mal en Umbralnefa (ahora 0,15) de la cara visible
+                (mal_visible, nefa_puede_salir); antes pedia lo construido por el publico
+                al 50 %, que con Trumpzilla devorando casi nunca llegaba, y el Godzilla
+                azul, que sale con el, tampoco. Un proyecto con los valores de antes
+                (Herenciamal 0, Umbralnefa 0,5) pasa a los nuevos una vez (renew_default).
                 Motor v167 (comun v111, fase 45 v7): EN EL JUEGO, LA CAMARA RECENTRA AL
                 MONSTRUO DEL MAL. Con Modojuego y Recentra (pagina Camara, encendido) la
                 camara ya no lo persigue sin parar: esta quieta (el planeta gira debajo) y,
