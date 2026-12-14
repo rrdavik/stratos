@@ -334,6 +334,18 @@ Text DAT `motor` no cargue ~530 lineas de comentarios; las notas nuevas van en e
                 Ahora quien devora una celda que aun puede comer la acaba (no_soltar):
                 Trumpzilla, NefanyaMuto y Godzilla. El recalculo sigue (el cerco, la
                 sombra de la cara oculta y la tregua mandan como antes).
+                Motor v167 (comun v111, fase 45 v7): EN EL JUEGO, LA CAMARA RECENTRA AL
+                MONSTRUO DEL MAL. Con Modojuego y Recentra (pagina Camara, encendido) la
+                camara ya no lo persigue sin parar: esta quieta (el planeta gira debajo) y,
+                si el monstruo se pierde en la cara oscura (mas de Recentraang, 70, grados
+                de longitud del centro durante Recentraespera, 1,5 s), gira alrededor del
+                eje hasta tenerlo a menos de Recentracentro (5) grados, como mucho a
+                Recentravel (45) grados/s, y se vuelve a quedar quieta alli. La sala va con
+                ella: Loncentral suma lo girado, asi que el publico pisa la cara que se ve.
+                En una ronda nueva o al salir del juego vuelve despacio a CAM_DIR. El foco
+                de una demo manda (el recentrado se congela). Fuera del juego, todo como
+                antes (Siguemal incluido). recentra_paso, _dir_recentra; la leyenda dice
+                RECENTRA. Requerimiento: docs/REQUERIMIENTO_CAMARA_RECENTRA.md.
                 Motor v165 (fase 43 v13, proyector v2): EL MARCADOR RENOMBRADO. Los
                 equipos se llaman SPROUTS OF LIFE (antes NATURAL EVOLUTION) y EVIL
                 OUTBREAKS (antes OUTBREAKS OF EVIL); el marcador, un cuarto mas pequeno

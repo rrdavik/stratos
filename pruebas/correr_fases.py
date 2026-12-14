@@ -348,7 +348,10 @@ class Giro(object):
         # motor v163: la camara persigue al monstruo del mal (Siguemal) mientras esta en escena
         # y unos segundos despues, mientras vuelve a su sitio
         sigue = getattr(self.m, 'celdas_monstruo_mal', None)
+        rc = self.m._CACHE.get('rc')        # motor v167: la camara de juego recentra (y vuelve)
         if sigue is not None and sigue() and self.m._p('Siguemal', True):
+            self.mal = 600
+        elif rc and (rc.get('estado') != 'quieta' or abs(rc.get('d', 0.0)) > 0.0):
             self.mal = 600
         else:
             self.mal = getattr(self, 'mal', 0) - 1

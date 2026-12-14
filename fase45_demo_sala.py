@@ -48,7 +48,7 @@ COMO USARLO
 CARPETA = 'C:/Users/DareDave/Downloads/est'
 exec(open(CARPETA + '/estratos_comun.py', encoding='utf-8').read())
 
-VERSION = 'fase45 v6  (la camara persigue al monstruo del mal; v5: El grito no espera conchas; v4: Cebo y zanja trampa no espera: una concha mas y hasta el agua; v3: acaba la demo que hubiera en marcha al recargar; v2, M4: lo que FASE1 oye del microfono de la sala se prueba aqui; la sala, en Sala.toe)'
+VERSION = 'fase45 v7  (motor v167: en el juego, la camara recentra al monstruo del mal en la cara oscura y se queda quieta; la sala va con ella; v6: la camara persigue al monstruo del mal; v5: El grito no espera conchas; v4: Cebo y zanja trampa no espera: una concha mas y hasta el agua; v3: acaba la demo que hubiera en marcha al recargar; v2, M4: lo que FASE1 oye del microfono de la sala se prueba aqui; la sala, en Sala.toe)'
 banner(VERSION)
 
 base = require_base(45)
@@ -785,6 +785,130 @@ def _prueba_demos(t, m, dm, copy, motor_):
             '%.1f grados (tope %g), apagada %s' % (g_mal, tope, apagada == m.CAM_DIR))
     m._CACHE.pop('foco_dir', None)
     m._CACHE.pop('cam_frame', None)
+    prueba_recentra(t)
+
+
+def prueba_recentra(t):
+    """Motor v167: en el juego, la camara recentra al monstruo del mal cuando se pierde en la
+    cara oscura y se queda quieta. Con un reloj y un giro del planeta a mano (base)."""
+    rc0 = m._CACHE.pop('rc', None)
+    foco0 = m._CACHE.pop('foco', None)
+    m._CACHE.pop('foco_dir', None)
+    dt = 1.0 / 30.0
+    ang = float(base.par.Recentraang.eval()) if has_par(base, 'Recentraang') else m.RECENTRA_ANG
+    centro = float(base.par.Recentracentro.eval()) if has_par(base, 'Recentracentro') else m.RECENTRA_CENTRO
+    espera = float(base.par.Recentraespera.eval()) if has_par(base, 'Recentraespera') else m.RECENTRA_ESPERA
+    s = dict(now=9000.0, b=0.0)
+    J = dict(t0=1.0, ronda=1)
+    Wj = dict(juego=J)
+
+    def celda_a(lon):
+        return m.celda_de_lonlat(0.0, lon)
+
+    def corre(segs, mal, giro=0.0, activo=True, cambios=None):
+        rc = None
+        for _ in range(int(round(segs / dt))):
+            s['now'] += dt
+            s['b'] = m._wrap180(s['b'] + giro * dt)
+            antes = (m._CACHE.get('rc') or {}).get('estado')
+            rc = m.recentra_paso(dt, s['now'], W=Wj, c={}, mal=mal, activo=activo, base=s['b'])
+            if cambios is not None and rc is not None and antes == 'recentra' and rc['estado'] == 'quieta':
+                cambios.append(rc['dl'])
+        return rc
+
+    try:
+        # 1. con el monstruo de frente (30 grados), quieta: no se mueve
+        c30 = celda_a(30.0)
+        rc = corre(2.0, [c30])
+        t.check('(motor v167) recentra: con el monstruo a 30 grados del centro, la camara de juego esta quieta '
+                '(no lo persigue)', rc['estado'] == 'quieta' and rc['d'] == 0.0 and rc['n'] == 0,
+                '%s, girada %.1f' % (rc['estado'], rc['d']))
+        # 2. en la cara oscura menos que la espera: nada
+        c110 = celda_a(110.0)
+        rc = corre(max(0.1, espera * 0.6), [c110])
+        t.check('(motor v167) recentra: en la cara oscura menos de Recentraespera (%g s) no recentra' % espera,
+                rc['estado'] == 'quieta' and rc['d'] == 0.0 and abs(rc['dl']) > ang, '%s, monstruo a %.0f'
+                % (rc['estado'], rc['dl']))
+        # 3. pasada la espera, recentra y acaba centrado y quieto
+        cambios = []
+        rc = corre(espera + 8.0, [c110], cambios=cambios)
+        t.check('(motor v167) recentra: pasada la espera, la camara gira hasta tenerlo a menos de Recentracentro '
+                '(%g) grados y se queda quieta' % centro,
+                rc['estado'] == 'quieta' and rc['n'] == 1 and abs(rc['dl']) < centro and abs(rc['d']) > 60.0
+                and len(cambios) == 1, '%s, girada %.1f, monstruo a %.1f, recentrados %d'
+                % (rc['estado'], rc['d'], rc['dl'], rc['n']))
+        # 4. la sala va con la camara: Loncentral suma lo girado, y la camara mira a esa cara
+        d0 = rc['d']
+        off = m._wrap180(m.lon_central() - m._lon_base())
+        giro_p = m._giro_planeta()
+        bb = m._lon_base()
+        L = math.radians(bb + d0)
+        cara = m._norm(m.world_dir((math.cos(L), 0.0, math.sin(L)), *giro_p))
+        L0 = math.radians(bb)
+        cara0 = m._norm(m.world_dir((math.cos(L0), 0.0, math.sin(L0)), *giro_p))
+        dr = m._dir_recentra(d0, giro_p, bb)
+
+        def acimut(v):
+            return math.degrees(math.atan2(v[0], v[2]))
+        a_new = m._wrap180(acimut(cara) - acimut(dr))
+        a_old = m._wrap180(acimut(cara0) - acimut(m.CAM_DIR))
+        t.check('(motor v167) recentra: la sala va con la camara (Loncentral suma lo girado) y la camara mira a la '
+                'cara de esa longitud como antes a la de siempre (en acimut)',
+                abs(m._wrap180(off - d0)) < 0.01 and abs(a_new - a_old) < 1.0,
+                'Loncentral +%.1f (girada %.1f); la camara a %.1f grados de su cara (antes %.1f)'
+                % (off, d0, a_new, a_old))
+        # 5. ya centrado, el planeta gira y la camara no le sigue (quieta en el mundo)
+        rc = corre(8.0, [c110])         # deja de girar con el (w -> 0) con suavidad
+        d0 = rc['d']
+        rc = corre(3.0, [c110], giro=10.0)
+        t.check('(motor v167) recentra: ya centrado, el planeta gira (10 grados/s) y la camara no lo sigue',
+                rc['estado'] == 'quieta' and abs(rc['d'] - d0) < 0.5 and abs(rc['dl']) > 20.0,
+                'girada %.1f (antes %.1f), monstruo a %.1f' % (rc['d'], d0, rc['dl']))
+        # 6. el planeta se lo lleva otra vez a la cara oscura: vuelve a recentrar, girando con el planeta
+        cambios = []
+        rc = corre(40.0, [c110], giro=10.0, cambios=cambios)
+        t.check('(motor v167) recentra: con el planeta girando, cada vez que se pierde en la cara oscura lo vuelve '
+                'a centrar (a menos de %g grados) y se queda quieta' % centro,
+                rc['n'] >= 2 and cambios and all(abs(x) < centro for x in cambios),
+                'recentrados %d, al centrar a %s grados' % (rc['n'], ', '.join('%.1f' % x for x in cambios)))
+        # 7. ronda nueva: vuelve despacio a CAM_DIR
+        J['ronda'] = 2
+        rc = corre(0.2, [])
+        medio = rc['estado'] == 'vuelve' and abs(rc['d']) > 1.0
+        rc = corre(12.0, [])
+        t.check('(motor v167) recentra: en una ronda nueva vuelve despacio a la camara de siempre',
+                medio and rc['estado'] == 'quieta' and rc['d'] == 0.0, 'girada %.2f, %s' % (rc['d'], rc['estado']))
+        # 8. con el foco de una demo, el recentrado se congela; fuera del juego, vuelve y todo como antes
+        rc = m._rc_estado()
+        rc.update(d=40.0, estado='quieta', lock=False)
+        ahora = s['now']
+        for _ in range(30):
+            ahora += dt
+            m.foco_camara([c30], t=ahora)
+            m._dir_foco(dt, ahora)
+        congelada = m._CACHE['rc']['d'] == 40.0
+        m.foco_camara(None)
+        ultimo = None
+        for _ in range(int(12.0 / dt)):
+            s['b'] = m._lon_base()
+            ultimo = m.recentra_paso(dt, ahora, W=Wj, c={}, mal=[], activo=False)
+            ahora += dt
+        t.check('(motor v167) recentra: con el foco de una demo se congela; fuera del juego vuelve a la camara de '
+                'siempre y deja de mandar (Siguemal y las demos, como antes)',
+                congelada and ultimo is None and m._CACHE['rc']['d'] == 0.0,
+                'congelada %s, girada al final %.2f' % (congelada, m._CACHE['rc']['d']))
+        t.check('(motor v167) recentra: sus parametros (Recentra, Recentraang, Recentraespera, Recentracentro, '
+                'Recentravel)', all(has_par(base, nm) for nm in ('Recentra', 'Recentraang', 'Recentraespera',
+                                                                  'Recentracentro', 'Recentravel')))
+    finally:
+        m._CACHE.pop('rc', None)
+        if rc0 is not None:
+            m._CACHE['rc'] = rc0
+        m._CACHE.pop('foco', None)
+        if foco0 is not None:
+            m._CACHE['foco'] = foco0
+        m._CACHE.pop('foco_dir', None)
+        m._CACHE.pop('cam_frame', None)
 
 
 run_test(base, prueba)
