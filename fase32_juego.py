@@ -256,8 +256,10 @@ def _prueba(t, m, copy):
     leg = m._legend_juego(W, c)
     espera = (J['estado'], J['ronda'], len(J['resultados']))
     S.semis(W, c, 40)
-    t.check('tras Rondas rondas el modo se queda en espera, con el resultado en la leyenda; no entierra mas',
-            espera == ('espera', 3, 3) and len(J['resultados']) == 3 and 'fin   gana publico 3-0' in leg,
+    t.check('tras Rondas rondas el modo se queda en espera, con el resultado en la leyenda; no entierra mas '
+            '(v4: el mal se hereda y el publico se apaga: el mal gana las rondas 2 y 3)',
+            espera == ('espera', 3, 3) and len(J['resultados']) == 3 and 'fin   gana mal 1-2' in leg
+            and [r['gana'] for r in J['resultados']] == ['publico', 'mal', 'mal'],
             leg.strip())
     m.on_pulse('Nuevapartida')
     W = m.world()
