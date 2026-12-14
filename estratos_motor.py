@@ -25,7 +25,7 @@
 # guardar el .toe y a recargar el motor.
 # =============================================================================
 
-MOTOR_VERSION = 'motor v167'      # v167: en el juego, la camara recentra al monstruo del mal; el historial, en docs/HISTORIAL_MOTOR.md
+MOTOR_VERSION = 'motor v168'      # v168: el mal se hereda y NefanyaMuto sale con el mal; v167: en el juego, la camara recentra al monstruo del mal; el historial, en docs/HISTORIAL_MOTOR.md
 
 import math
 import time as _time
@@ -268,7 +268,7 @@ DEFAULT_CFG = dict(
     # fase 31: las escisiones en el historico
     carpeta_historico='',
     # fases 32 a 37: el juego «El devorador» (lo apagado por defecto: Modojuego y las armas)
-    modo_juego=0, duracion_ronda=360.0, rondas=4, paso_juego=4, herencia_mal=0.0, marca_jugador=1, marca_publico=1,
+    modo_juego=0, duracion_ronda=360.0, rondas=4, paso_juego=4, herencia_mal=0.5, marca_jugador=1, marca_publico=1,
     partida_libre=0, dominio=1.0,       # motor v143: la partida libre (pruebas), hasta que gane un bando
     ronda_gz=1, titulo_juego=1,         # motor v147 (fase 43): la ronda desde el primer monstruo y los titulos
     herencia_reparto=1,                 # motor v148 (fase 43 v2): lo heredado cuenta en el reparto de especies
@@ -288,7 +288,7 @@ DEFAULT_CFG = dict(
     godzilla=1, godzilla_sala=0, t_vacia=15.0, mal_godzilla=1, pasos_lucha=8, tregua=16, alto_godzilla=0.8,
     emocion_godzilla='auto',
     # fase 41: NefanyaMuto, el segundo monstruo del mal
-    nefanya=1, umbral_nefa=0.5, tiempos_baile=8, golpe_baile=0, radio_absorbe=2, largo_zanja_nefa=5,
+    nefanya=1, umbral_nefa=0.15, tiempos_baile=8, golpe_baile=0, radio_absorbe=2, largo_zanja_nefa=5,
     prof_zanja_nefa=3, alto_nefa=0.9, emocion_nefa='auto',
     # fase 42: el Godzilla azul, el segundo monstruo del bien
     azul=1, alto_azul=0.8, emocion_azul='auto',
@@ -2286,12 +2286,16 @@ def end_cycle(W, cfg, now, bars=None, motivo=None):
         vaciar_inclusiones(W)
         W['incl_n'] = dict(llegadas=0, paradas=0)
     her = cfg['herencia']
+    her_mal = cfg['herencia_mal']
     juego = juego_on(W, cfg)
     for i in range(N):
         W['carga'][i] = 0
-        x = W['occ'][i] * (cfg['herencia_mal'] if juego and W['sp'][i] == MAL else her) + W['resto'][i]
+        es_mal = juego and W['sp'][i] == MAL
+        x = W['occ'][i] * (her_mal if es_mal else her) + W['resto'][i]
         n = int(math.floor(x + 1e-9))
-        W['resto'][i] = x - n
+        if es_mal and her_mal > 0.0 and W['occ'][i] > 0 and n < 1:
+            n = 1                       # motor v168: cada celda del mal deja al menos 1 en la capa siguiente
+        W['resto'][i] = max(0.0, x - n)
         if n > 0 and W['own'][i]:
             W['occ'][i] = n
             W['h'][i] = height_for(cfg, n)
@@ -18376,6 +18380,14 @@ def construida_visible(W, cfg, vis=None):
     return sum(1 for i in vis if W['occ'][i] > 0 and W['sp'][i] != MAL) / float(len(vis))
 
 
+def mal_visible(W, cfg, vis=None):
+    """Motor v168: la parte de la cara visible que ocupa el mal (0 a 1)."""
+    vis = cara_visible(cfg) if vis is None else vis
+    if not vis:
+        return 0.0
+    return sum(1 for i in vis if W['occ'][i] > 0 and W['sp'][i] == MAL) / float(len(vis))
+
+
 def celda_aparicion(W, cfg, vis=None):
     """La celda vacia de la cara visible mas cercana al borde por el que entran
     las celdas con el giro (desempate _hash01). None si no hay ninguna vacia."""
@@ -20817,10 +20829,12 @@ def _legend_lucha(W, c):
 # =============================================================================
 # Un MUTO con la cabeza de NefanyaMuto: siembra el mal como Trumpzilla, cada uno por su
 # cuenta. Si se juntan, bailan y uno de los dos lanza su golpe especial.
-#   APARECE    cuando la cara visible esta construida (del publico) Umbralnefa o mas
-#              (0,5: al 50 %), en la celda vacia de la cara visible por la que entran
-#              las celdas con el giro, lejos de Trumpzilla y de Godzilla. Si se ahoga,
-#              vuelve Esperamonstruo s despues (si el mundo sigue construido a ese punto).
+#   APARECE    motor v168: con Trumpzilla en el planeta, cuando el mal ocupa Umbralnefa o
+#              mas de la cara visible (0,15: el 15 %; antes, lo construido por el publico
+#              al 50 %, que con Trumpzilla devorando casi nunca llegaba), en la celda vacia
+#              de la cara visible por la que entran las celdas con el giro, lejos de
+#              Trumpzilla y de Godzilla. Si se ahoga, vuelve Esperamonstruo s despues (si
+#              se sigue cumpliendo).
 #   DEVORA     como Trumpzilla y con sus mismas reglas (el objetivo, el ritmo, el dano,
 #              el paso, el tamano, solo por tierra, la luz) y deja brotes del mal. Cae en
 #              las zanjas del publico y se ahoga como el. Las armas de la fase 37 son
@@ -20924,9 +20938,22 @@ def aparecer_nefa(W, cfg, now, celda):
     return x
 
 
+def trumpzilla_en_pie(J):
+    """Trumpzilla en el planeta (ni esperando ni muerto)."""
+    x = J.get('mon')
+    return x is not None and x.get('celda') is not None and x.get('estado') not in (None, 'espera', 'muere')
+
+
+def nefa_puede_salir(W, cfg, vis=None):
+    """Motor v168: NefanyaMuto sale con Trumpzilla en el planeta y el mal en Umbralnefa
+    (0,15) o mas de la cara visible."""
+    return trumpzilla_en_pie(W['juego']) and \
+        mal_visible(W, cfg, vis) >= float(cfg.get('umbral_nefa', 0.15)) - 1e-9
+
+
 def nefa_reloj(W, cfg, now):
-    """Cada fotograma: ahogado, vuelve tras Esperamonstruo s; esperando, aparece cuando la
-    cara visible esta construida Umbralnefa (al 50 %)."""
+    """Cada fotograma: ahogado, vuelve tras Esperamonstruo s; esperando, aparece con
+    Trumpzilla en el planeta y el mal en Umbralnefa de la cara visible (nefa_puede_salir)."""
     J = W['juego']
     if not nefa_on(W, cfg):
         x = J.get('nefa')
@@ -20943,7 +20970,7 @@ def nefa_reloj(W, cfg, now):
     if x['estado'] != 'espera':
         return
     vis = cara_visible(cfg)
-    if construida_visible(W, cfg, vis) >= float(cfg.get('umbral_nefa', 0.5)) - 1e-9:
+    if nefa_puede_salir(W, cfg, vis):
         c = celda_aparicion_nefa(W, cfg, vis)
         if c is not None:
             aparecer_nefa(W, cfg, now, c)
@@ -21291,8 +21318,9 @@ def _legend_nefa(W, c):
     x = J.get('nefa') or nefa_nuevo(0, c)
     now = W.get('t') or 0.0
     if x['estado'] == 'espera' or x['celda'] is None:
-        return '  NEFANYA  #%d  espera   construido %.0f %% (aparece con %.0f %%)' % (
-            x['n'], 100.0 * construida_visible(W, c), 100.0 * float(c['umbral_nefa']))
+        return '  NEFANYA  #%d  espera   mal %.0f %% (aparece con %.0f %% y Trumpzilla%s)' % (
+            x['n'], 100.0 * mal_visible(W, c), 100.0 * float(c['umbral_nefa']),
+            ' en pie' if trumpzilla_en_pie(J) else ', que no esta')
     return '  NEFANYA  #%d  %s  celda %s -> %s  tam %.2f  acum %d/%d   cara %s' % (
         x['n'], x['estado'], x['celda'], x['objetivo'] if x['objetivo'] is not None else '-', x['tam'],
         min(x['acum'], int(c['ocupacion_max'])), int(c['ocupacion_max']), emocion_nefa(W, c, x, now)[0])
