@@ -41,7 +41,13 @@ todo al dia de una vez.
 
 import sys
 
-CARPETA = '.'
+CARPETA = '.'   # relativa a la raiz del repositorio: la carpeta donde se guarda el .toe
+try:
+    import os as _os
+    if _os.path.isfile(project.folder + '/estratos_comun.py'):   # TouchDesigner: la carpeta del .toe
+        CARPETA = project.folder.replace('\\', '/')
+except NameError:
+    pass
 SALA = False        # True: este proyecto es Sala.toe: montar la sala virtual aunque no exista todavia
 RADAR = False       # True: montar el radar de la camara (radar_camara.py) aunque no este
 
@@ -182,7 +188,9 @@ def _recargar():
             print('         %s' % motivo)
     if faltan:
         print('NO ESTAN en %s (saltadas): %s' % (CARPETA, ' '.join(faltan)))
-        print('         descargalas del repositorio a esa carpeta y vuelve a lanzar')
+        print('         CARPETA es la raiz del repositorio: guarda el .toe ahi (Estratos.toe y Sala.toe,'
+              ' junto a recargar_todo.py) y vuelve a lanzar. Ahora se busca en %s'
+              % _os.path.abspath(CARPETA).replace('\\', '/'))
     if all(r[0] for r in resumen) and resumen:
         print('RECARGAR TODO OK: %d scripts' % len(resumen))
     else:
@@ -193,7 +201,7 @@ def _recargar():
             print('NIVEL de FASE1: %d (la ultima fase aplicada)' % int(op('/project1/FASE1').par.Nivel.eval()))
             if _hay_sala():
                 print('HAY UNA SALA DE ANTES en este proyecto (parada por la fase 44): llevala a Sala.toe')
-        else:
+        elif resumen:
             print('SALA.TOE: la sala virtual al dia; Estratos.toe, abierto a la vez (fases 44 y 45)')
     except Exception:
         pass

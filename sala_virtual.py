@@ -334,7 +334,13 @@ COMO USARLO
 
 import math
 
-CARPETA = '.'
+CARPETA = '.'   # relativa a la raiz del repositorio: la carpeta donde se guarda el .toe
+try:
+    import os as _os
+    if _os.path.isfile(project.folder + '/estratos_comun.py'):   # TouchDesigner: la carpeta del .toe
+        CARPETA = project.folder.replace('\\', '/')
+except NameError:
+    pass
 exec(open(CARPETA + '/estratos_comun.py', encoding='utf-8').read())
 
 VERSION = 'sala_virtual v53  (v53: el microfono a FASE1 en bandas por OSC, sin Touch Out; v52: el rider, tres focos y el estrobo; v51: Sala.toe a Fpssala, sin sombras salvo con Sombras, la miniatura sin focos; v50: la direccion del OSC Out es address en TD; sala v33: M4 y M5, la sala en su propio proyecto, Sala.toe; solo el contrato)'

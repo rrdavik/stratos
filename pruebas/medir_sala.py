@@ -37,7 +37,13 @@ Copia y pega la tabla del final.
 =============================================================================
 """
 
-CARPETA_MEDIR = '.'
+CARPETA_MEDIR = '.'   # relativa a la raiz del repositorio: la carpeta donde se guarda el .toe
+try:
+    import os as _os
+    if _os.path.isfile(project.folder + '/estratos_comun.py'):   # TouchDesigner: la carpeta del .toe
+        CARPETA_MEDIR = project.folder.replace('\\', '/')
+except NameError:
+    pass
 ASENTAR = 3.0           # s de espera tras cada cambio
 MEDIR = 10.0            # s de medida en cada tramo
 

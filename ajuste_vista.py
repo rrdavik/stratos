@@ -47,7 +47,13 @@ COMO USARLO
 =============================================================================
 """
 
-CARPETA = '.'
+CARPETA = '.'   # relativa a la raiz del repositorio: la carpeta donde se guarda el .toe
+try:
+    import os as _os
+    if _os.path.isfile(project.folder + '/estratos_comun.py'):   # TouchDesigner: la carpeta del .toe
+        CARPETA = project.folder.replace('\\', '/')
+except NameError:
+    pass
 exec(open(CARPETA + '/estratos_comun.py', encoding='utf-8').read())
 
 VERSION = 'ajuste_vista v2  (eras mas largas y corteza que se compacta; las alturas ya las calcula el motor)'
