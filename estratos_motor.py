@@ -25,7 +25,7 @@
 # guardar el .toe y a recargar el motor.
 # =============================================================================
 
-MOTOR_VERSION = 'motor v173'      # v173: en Aparece GENoZilla aparece donde su primera presa es una vecina de la cara visible; v172: en Aparece GENoZilla el monstruo aparece junto a lo que puede comer pequeno (en un mundo casi lleno no llegaba a grande); v171: la partida GENoZilla acaba tambien al colapso numero Rondas; v170: con la partida acabada, el reloj del marcador cuenta atras hasta la siguiente; v169: cada partida acabada deja su linea bajo el marcador y otra empieza a los Reiniciopartida s (6 min); v168: el mal se hereda y NefanyaMuto sale con el mal; v167: en el juego, la camara recentra al monstruo del mal; el historial, en docs/HISTORIAL_MOTOR.md
+MOTOR_VERSION = 'motor v174'      # v174: en Aparece GENoZilla, mientras es pequeno, va a la presa mas cercana de la cara visible; v173: en Aparece GENoZilla aparece donde su primera presa es una vecina de la cara visible; v172: en Aparece GENoZilla el monstruo aparece junto a lo que puede comer pequeno (en un mundo casi lleno no llegaba a grande); v171: la partida GENoZilla acaba tambien al colapso numero Rondas; v170: con la partida acabada, el reloj del marcador cuenta atras hasta la siguiente; v169: cada partida acabada deja su linea bajo el marcador y otra empieza a los Reiniciopartida s (6 min); v168: el mal se hereda y NefanyaMuto sale con el mal; v167: en el juego, la camara recentra al monstruo del mal; el historial, en docs/HISTORIAL_MOTOR.md
 
 import math
 import time as _time
@@ -22174,6 +22174,33 @@ def _demo_monstruo(W, cfg, now, celda, acum=0):
     return m
 
 
+def _demo_presa_cercana(W, cfg, m):
+    """Motor v174 (Aparece GENoZilla): mientras es pequeno y busca, a la presa comestible
+    mas cercana (de la cara visible, como la busca el), no a la mas prospera: en un mundo
+    casi lleno la mas prospera podia quedar a 3 o 4 celdas (unos 4 s cada una) y el
+    capitulo acababa sin la forma grande. Devuelve la presa nueva o None."""
+    if m.get('celda') is None or grande(m) or m.get('estado') != 'busca':
+        return None
+    vis = frozenset(cara_visible(cfg)) if luz_mon_on(cfg) else None
+    dist, prev = dijkstra_mon(W, cfg, m['celda'], (), True, vis)
+    cand = [c for c in dist if comestible(W, cfg, m, c)]
+    if vis is not None:
+        cand = [c for c in cand if c in vis] or cand
+    if not cand:
+        return None
+    t = min(cand, key=lambda c: (dist[c], -W['occ'][c], c))
+    if t == m.get('objetivo'):
+        return None
+    camino = []
+    x = t
+    while x != m['celda']:
+        camino.append(x)
+        x = prev[x]
+    m['objetivo'], m['camino'] = t, camino[::-1]
+    m['estado'] = 'devora' if t == m['celda'] else 'busca'
+    return t
+
+
 def _demo_brote(W, cfg, celda, occ, now):
     """Un brote del mal (como Simmal, de una celda) con la ocupacion occ."""
     if celda is None or not juego_on(W, cfg):
@@ -22292,6 +22319,10 @@ def _demo_tick(W, cfg, cap, now, t, r):
         elif cap == 12 and t >= 3.0 and _una_vez('fin'):
             J['fin_ya'] = True          # el fin de ronda, ya (v143: tambien en la partida libre)
             hecho.append('fin de ronda')
+        if cap == 2 and 'aparece' in _GUION['hechos']:     # v174: pequeno, a lo mas cercano
+            p_ = _demo_presa_cercana(W, cfg, J['mon'])
+            if p_ is not None:
+                hecho.append('a la presa mas cercana, celda %d' % p_)
         if cap == 5 and t >= 6.0:       # v133: el monstruo, a por la torre
             hecho += _demo_cebo(W, cfg, J['mon'], r.get('torre'))
         if cap == 5 and m['estado'] in ('muere', 'espera') and m.get('t_muerte') is not None \
