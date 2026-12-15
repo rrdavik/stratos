@@ -6,7 +6,7 @@ Comprueba, canal a canal, que lo que FASE1 manda a la sala virtual llega y
 cuanto tarda. Se lanza en el proyecto de Estratos (el de FASE1, con la fase 44)
 con la sala en marcha en su propio proyecto (Sala.toe, abierto a la vez: paso M4).
 
-    exec(open('pruebas/probar_enlace.py').read())
+    exec(open('src/pruebas/probar_enlace.py').read())
 
 No hay que tocar nada mientras tanto (unos 30 s). Solo mira lo de FASE1: lo que
 la sala recibe lo cuenta ella en su latido (rx). Al acabar deja Simbalance como

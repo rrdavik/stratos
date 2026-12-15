@@ -58,17 +58,19 @@ PROBAR
 COMO USARLO
 -----------
   Copia la carpeta sprites del repositorio en la carpeta de los scripts y:
-    exec(open('fase41_nefanyamuto.py').read())
+    exec(open('src/fase41_nefanyamuto.py').read())
 =============================================================================
 """
 
-CARPETA = '.'   # relativa a la raiz del repositorio: la carpeta donde se guarda el .toe
+CARPETA = 'src'   # relativa a la carpeta del .toe: los scripts en src/, junto a Estratos.toe y Sala.toe
 try:
     import os as _os
-    if _os.path.isfile(project.folder + '/estratos_comun.py'):   # TouchDesigner: la carpeta del .toe
-        CARPETA = project.folder.replace('\\', '/')
+    for _c in (project.folder + '/src', project.folder):   # TouchDesigner: la carpeta del .toe
+        if _os.path.isfile(_c + '/estratos_comun.py'):
+            CARPETA = _c.replace('\\', '/')
+            break
 except NameError:
-    pass
+    CARPETA = '.'   # fuera de TouchDesigner (pruebas): la carpeta del repositorio
 exec(open(CARPETA + '/estratos_comun.py', encoding='utf-8').read())
 
 VERSION = 'fase41 v3  (motor v168: sale con Trumpzilla en el planeta y el mal en el 15 % de la cara visible; v2: sus parametros, en la pagina Monstruos con los de todos los monstruos)'

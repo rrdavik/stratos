@@ -9,7 +9,7 @@
 | 40 v3 | `fase40_godzilla.py` | Godzilla solo anda por tierra, como Trumpzilla; para los dos, las carreteras y vías que cruzan el agua son camino | v131 | v97 |
 
 ```python
-exec(open('fase40_godzilla.py').read())
+exec(open('src/fase40_godzilla.py').read())
 ```
 
 **Antes de lanzarla:** copia la carpeta `sprites/` del repositorio dentro de la carpeta de los scripts (`sprites/godzilla_emociones.png`). Si falta, el informe dice `FALLO godzilla_atlas: no encuentro ...`.

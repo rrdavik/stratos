@@ -2426,9 +2426,8 @@ def read_text(carpeta, name):
         with open(path, encoding='utf-8') as f:
             return f.read()
     except Exception:
-        raise RuntimeError('No puedo leer %s. CARPETA es la raiz del repositorio '
-                           '(la carpeta del .toe): guarda el .toe junto a los '
-                           'archivos de Estratos.' % path)
+        raise RuntimeError('No puedo leer %s. Los scripts de Estratos van en src/, '
+                           'en la carpeta del .toe (Estratos.toe y Sala.toe).' % path)
 
 
 ENCUADRE_DEF = 0.85

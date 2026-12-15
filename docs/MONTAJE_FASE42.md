@@ -8,7 +8,7 @@
 | 42 | `fase42_godzilla_azul.py` | El Godzilla azul (sale con los dos monstruos del mal a la vez, devora el mal, crea) y su lucha con NefanyaMuto | v146 | v102 |
 
 ```python
-exec(open('fase42_godzilla_azul.py').read())
+exec(open('src/fase42_godzilla_azul.py').read())
 ```
 
 **Antes de lanzarla:** copia la carpeta `sprites/` del repositorio dentro de la carpeta de los scripts (`sprites/godzilla_azul_emociones.png`). Si falta, el informe dice `FALLO godzilla_azul_atlas: no encuentro ...`.

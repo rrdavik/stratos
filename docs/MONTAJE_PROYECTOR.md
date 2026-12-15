@@ -12,7 +12,7 @@ El cuerpo 3D de FASE1 se recorta con un disco que sigue al planeta fotograma a f
 ### Cómo usarlo
 
 ```python
-exec(open('proyector.py').read())
+exec(open('src/proyector.py').read())
 ```
 
 1. **Preparar FASE1:** botón `Prepararfase1` (en la página Proyector). Enciende `Modoactuacion` (sin retícula ni leyenda) pone `Modocamara` = globo y, si el disco no cabe en el alto del cuadro, baja `Encuadre` lo justo (0,75 con los valores por defecto). Solo la cámara de globo deja el planeta entero y centrado; la de superficie y la rasante llenan el cuadro.

@@ -72,7 +72,7 @@ Las fases 3 a 13 están hechas y probadas.
 **Cómo se ejecuta.** Cada fase es un script que el usuario lanza desde el Textport de TouchDesigner:
 
 ```python
-exec(open('fase14_destructores.py').read())
+exec(open('src/fase14_destructores.py').read())
 ```
 
 Los scripts trabajan sobre `/project1/FASE1`, siempre encima de lo anterior, y deben poder **relanzarse** sin borrar el mundo.
@@ -175,4 +175,4 @@ Los scripts trabajan sobre `/project1/FASE1`, siempre encima de lo anterior, y d
 - `constructor stratos` con la línea de la fase 14.
 - Commits en español, en una rama propia, y un **pull request a `main`** que diga qué se decidió en cada punto de «Decisiones que tienes que concretar» y qué no se ha podido comprobar fuera de TouchDesigner (el aspecto en pantalla).
 
-**Para el usuario, al final:** qué archivos descargar a la raíz del proyecto (`.`), qué fase lanzar y qué líneas del informe confirman que ha ido bien (`fase14 v1`, `motor v34`, `AUTOPRUEBA OK`).
+**Para el usuario, al final:** qué archivos descargar a `src/`, la carpeta de los scripts junto a los `.toe`, qué fase lanzar y qué líneas del informe confirman que ha ido bien (`fase14 v1`, `motor v34`, `AUTOPRUEBA OK`).
