@@ -25,7 +25,7 @@
 # guardar el .toe y a recargar el motor.
 # =============================================================================
 
-MOTOR_VERSION = 'motor v172'      # v172: en Aparece GENoZilla el monstruo aparece junto a lo que puede comer pequeno (en un mundo casi lleno no llegaba a grande); v171: la partida GENoZilla acaba tambien al colapso numero Rondas; v170: con la partida acabada, el reloj del marcador cuenta atras hasta la siguiente; v169: cada partida acabada deja su linea bajo el marcador y otra empieza a los Reiniciopartida s (6 min); v168: el mal se hereda y NefanyaMuto sale con el mal; v167: en el juego, la camara recentra al monstruo del mal; el historial, en docs/HISTORIAL_MOTOR.md
+MOTOR_VERSION = 'motor v173'      # v173: en Aparece GENoZilla aparece donde su primera presa es una vecina de la cara visible; v172: en Aparece GENoZilla el monstruo aparece junto a lo que puede comer pequeno (en un mundo casi lleno no llegaba a grande); v171: la partida GENoZilla acaba tambien al colapso numero Rondas; v170: con la partida acabada, el reloj del marcador cuenta atras hasta la siguiente; v169: cada partida acabada deja su linea bajo el marcador y otra empieza a los Reiniciopartida s (6 min); v168: el mal se hereda y NefanyaMuto sale con el mal; v167: en el juego, la camara recentra al monstruo del mal; el historial, en docs/HISTORIAL_MOTOR.md
 
 import math
 import time as _time
@@ -18479,19 +18479,24 @@ def celda_aparicion(W, cfg, vis=None):
 
 def celda_aparicion_comida(W, cfg, acum=0, vis=None):
     """Motor v172 (Aparece GENoZilla): como celda_aparicion, pero entre las celdas vacias
-    elige la que tiene al lado mas comida para el monstruo pequeno (ni mal, ni fusion, ni
-    corona), hasta lo que le falta para la forma grande (Ocupacionmax - acum); despues, lo
-    de la segunda corona y el borde de entrada. En un mundo casi lleno, la vacia del borde
-    podia quedar lejos de todo lo comestible y el capitulo acababa sin la forma grande.
-    Sin celdas vacias, celda_aparicion."""
+    elige la que tiene al lado su primera presa y mas comida para el monstruo pequeno (ni
+    mal, ni fusion, ni corona), hasta lo que le falta para la forma grande (Ocupacionmax -
+    acum); despues, el borde de entrada. En un mundo casi lleno, la vacia del borde podia
+    quedar lejos de todo lo comestible y el capitulo acababa sin la forma grande. Sin
+    celdas vacias, celda_aparicion. Motor v173: la presa, la que elegiria objetivo() (con la
+    luz: solo cuenta la comida de la cara visible, como la busca el monstruo)."""
     J = W['juego']
     vis = cara_visible(cfg) if vis is None else vis
     mar = mar_mon(W, cfg)
-    tope = min(cfg['th_fusion'], cfg['th_crown'])
-    falta = max(1, int(cfg['ocupacion_max']) - int(acum))
+    luz = frozenset(vis) if luz_mon_on(cfg) else None
+    om = max(1, int(cfg['ocupacion_max']))
+    falta = max(1, om - int(acum))
+    ti = max(0.1, min(1.0, cfg['tam_inicial']))
+    tam = ti + (1.0 - ti) * min(1.0, int(acum) / float(om))
 
     def comida(celdas):
-        return sum(W['occ'][x] for x in celdas if 0 < W['occ'][x] < tope and W['sp'][x] != MAL)
+        return sum(W['occ'][x] for x in celdas if x not in mar and (luz is None or x in luz)
+                   and comestible(W, cfg, dict(tam=tam), x))
 
     libre = []
     for grupo in (vis, range(N)):
@@ -18504,10 +18509,12 @@ def celda_aparicion_comida(W, cfg, acum=0, vis=None):
     sg = J.get('giro', 1.0)
 
     def clave(i):
+        presa, _ = objetivo(W, cfg, dict(celda=i, tam=tam, acum=int(acum)), luz=luz is not None)
         cerca = comida(NEIGH[i])
         anillo = set(x for v in NEIGH[i] for x in NEIGH[v]) - set(NEIGH[i]) - {i}
         d = (lonlat_celda(i)[1] - lon0 + 180.0) % 360.0 - 180.0
-        return (min(falta, cerca), min(falta, cerca + comida(anillo)), sg * d, _hash01(i, J['mon']['n'] + 1, 33))
+        return (presa in NEIGH[i], min(falta, cerca), min(falta, cerca + comida(anillo)), sg * d,
+                _hash01(i, J['mon']['n'] + 1, 33))
     return max(libre, key=clave)
 
 
