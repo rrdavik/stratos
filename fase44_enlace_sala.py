@@ -64,18 +64,20 @@ LA PRUEBA DEL ENLACE
 
 COMO USARLO
 -----------
-    exec(open('fase44_enlace_sala.py').read())
+    exec(open('src/fase44_enlace_sala.py').read())
   y despues la sala: sala_virtual.py en su propio proyecto, Sala.toe.
 =============================================================================
 """
 
-CARPETA = '.'   # relativa a la raiz del repositorio: la carpeta donde se guarda el .toe
+CARPETA = 'src'   # relativa a la carpeta del .toe: los scripts en src/, junto a Estratos.toe y Sala.toe
 try:
     import os as _os
-    if _os.path.isfile(project.folder + '/estratos_comun.py'):   # TouchDesigner: la carpeta del .toe
-        CARPETA = project.folder.replace('\\', '/')
+    for _c in (project.folder + '/src', project.folder):   # TouchDesigner: la carpeta del .toe
+        if _os.path.isfile(_c + '/estratos_comun.py'):
+            CARPETA = _c.replace('\\', '/')
+            break
 except NameError:
-    pass
+    CARPETA = '.'   # fuera de TouchDesigner (pruebas): la carpeta del repositorio
 exec(open(CARPETA + '/estratos_comun.py', encoding='utf-8').read())
 
 VERSION = 'fase44 v5  (v5: A en bandas por OSC, sin Touch In; v4: la direccion del OSC Out es address en TD; v3: M4 y M5: la sala en Sala.toe; FASE1 limpia lo que una sala de antes le dejo y la para)'

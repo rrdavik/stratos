@@ -30,7 +30,7 @@ nodo de la cadena hasta 'salida' tiene errores.
 
 COMO USARLO
 -----------
-    exec(open('fase12_base.py').read())
+    exec(open('src/fase12_base.py').read())
 
 Viewer Active sobre 'salida'. Despues, las fases 3 a 10 en orden.
 

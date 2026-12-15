@@ -8,7 +8,7 @@
 | 41 | `fase41_nefanyamuto.py` | NefanyaMuto (aparece al 50 %, siembra el mal), el baile con Trumpzilla y los dos golpes especiales | v142 | v99 |
 
 ```python
-exec(open('fase41_nefanyamuto.py').read())
+exec(open('src/fase41_nefanyamuto.py').read())
 ```
 
 **Antes de lanzarla:** copia la carpeta `sprites/` del repositorio dentro de la carpeta de los scripts (`sprites/nefanyamuto_emociones.png`). Si falta, el informe dice `FALLO nefanyamuto_atlas: no encuentro ...`.

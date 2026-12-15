@@ -22,7 +22,7 @@
 
 Fuentes leídas para este plan:
 
-- el repositorio `rrdavik/stratos` (rama `main` al 27 de octubre de 2026, commit `8fe3543`, etiqueta `v4.0`: el merge del PR #32, el conversor CV → OSC de `modular/`; revisadas también todas las ramas y PR abiertos), que es el contenido de la raíz del proyecto (`.`): `estratos_motor.py`, `estratos_comun.py`, los scripts de fase, `MONTAJE_FASE1.md`, `MONTAJE_FASES_3_10.md`, `MONTAJE_FASES_11_18.md` y `pruebas/`;
+- el repositorio `rrdavik/stratos` (rama `main` al 27 de octubre de 2026, commit `8fe3543`, etiqueta `v4.0`: el merge del PR #32, el conversor CV → OSC de `modular/`; revisadas también todas las ramas y PR abiertos), que es el contenido de `src/`, la carpeta de los scripts junto a los `.toe`: `estratos_motor.py`, `estratos_comun.py`, los scripts de fase, `MONTAJE_FASE1.md`, `MONTAJE_FASES_3_10.md`, `MONTAJE_FASES_11_18.md` y `pruebas/`;
 - los documentos *Estratos — Marco conceptual v4: El estrato humano* y *Marco conceptual v5: La huella inevitable*;
 - la *Especificación TouchDesigner: casilla probable* (19 de octubre de 2026), que define la cámara de la fase 22;
 - las dos hojas *Estratos_parametros* de Drive (24 y 25 de octubre de 2026).

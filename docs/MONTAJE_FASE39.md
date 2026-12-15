@@ -10,7 +10,7 @@
 | 39 v3 | `fase39_mal.py` | La discoteca y sus focos (haces que barren el cielo), el neón de las construcciones finales, los yates en el mar y los demonios grandes un 30 % más pequeños | v120 | v89 |
 
 ```python
-exec(open('fase39_mal.py').read())
+exec(open('src/fase39_mal.py').read())
 ```
 
 **Antes de lanzarla:** copia la carpeta `sprites/` del repositorio dentro de la carpeta de los scripts (`sprites/mal_emblemas.png`). Si falta, el informe dice `FALLO mal_atlas: no encuentro ...`.

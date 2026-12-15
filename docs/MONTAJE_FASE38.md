@@ -8,7 +8,7 @@
 | 38 | `fase38_trumpzilla.py` | El monstruo en sprite: atlas de emociones, sombra, volteo, animaciones | v112 | v83 |
 
 ```python
-exec(open('fase38_trumpzilla.py').read())
+exec(open('src/fase38_trumpzilla.py').read())
 ```
 
 **Antes de lanzarla:** copia la carpeta `sprites/` del repositorio dentro de la carpeta de los scripts (`sprites/trumpzilla_emociones.png`). Si falta, el informe dice `FALLO trumpzilla_atlas: no encuentro ...`.

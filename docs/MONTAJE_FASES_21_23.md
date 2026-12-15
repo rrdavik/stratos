@@ -10,7 +10,7 @@
 Cualquier fase recarga el motor y todo lo común (`install_core`), así que **no hace falta lanzar una fase concreta para actualizar**. Para no pensar cuál, un solo comando las deja todas al día, en orden, conservando el mundo:
 
 ```python
-exec(open('recargar_todo.py').read())
+exec(open('src/recargar_todo.py').read())
 ```
 
 - Proyecto nuevo (no existe `/project1/FASE1`): empieza por `fase12_base.py`. Si ya existe, no la lanza.
@@ -43,7 +43,7 @@ La sala entra en la pieza: desde la fase 21 el micrófono escucha al público, y
 | `pruebas/` | El TouchDesigner simulado sabe Audio Device In CHOP (sin dispositivo) y Switch CHOP y TOP con sus parámetros reales, y `numpyArray()` en un CHOP; `correr_fases.py` corre las fases 21 a 23 que existan y mete onsets en la sesión | — |
 
 ```python
-exec(open('fase21_microfono.py').read())
+exec(open('src/fase21_microfono.py').read())
 ```
 
 ---
@@ -169,7 +169,7 @@ Lo que la simulación no puede comprobar: el audio real (el ruido de la sala, la
 ## FASE 22 · Cámara cenital (casilla probable)
 
 ```python
-exec(open('fase22_camara.py').read())
+exec(open('src/fase22_camara.py').read())
 ```
 
 ### Qué hace
@@ -290,7 +290,7 @@ En TouchDesigner el Kinect TOP sin Kinect enchufado no da ningún error: saca un
 ## FASE 23 · Luz de sala por DMX
 
 ```python
-exec(open('fase23_sala.py').read())
+exec(open('src/fase23_sala.py').read())
 ```
 
 ### Qué hace
@@ -394,7 +394,7 @@ SALA     balance 1.50 (30 s, forzado)   erosion dominante   estrobo 3.0 Hz   des
 > **Desde la sala v33 (sala_virtual v49, pasos M4 y M5) la sala va en su propio proyecto, `Sala.toe`, abierto a la vez que `Estratos.toe`, y solo habla con FASE1 por el contrato (`contrato_sala.py`: latido, imagen por Spout, luz por Art-Net, personas, micrófono, demos y órdenes). Cómo montarla y llevarte la de antes: `MONTAJE_SALA_SEPARADA.md`. Lo que sigue cuenta la sala por versiones; donde hable de `out_render`, `imagen_fase1`, `Chopmic` = `/project1/SALA/audio_mic`, de que la sala pone al día el motor de FASE1 o de que mira su render, es de antes de la v49.**
 
 ```python
-exec(open('sala_virtual.py').read())
+exec(open('src/sala_virtual.py').read())
 ```
 
 Habla con Estratos **por los mismos sitios que el hardware real**, así que la pieza no sabe si la sala es de verdad:

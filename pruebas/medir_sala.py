@@ -5,7 +5,7 @@ ESTRATOS - M0: CUANTO CUESTA LA SALA VIRTUAL (no es una fase: no cambia nada)
 El primer paso del requerimiento «La sala virtual en su propio proyecto»: medir
 antes de decidir. Con Estratos y la sala en el mismo proyecto, una sola vez:
 
-    exec(open('pruebas/medir_sala.py').read())
+    exec(open('src/pruebas/medir_sala.py').read())
 
 Tarda algo mas de un minuto y no hay que tocar nada mientras tanto. Pasa por
 cinco tramos de MEDIR segundos (despues de ASENTAR segundos para que se asiente
@@ -37,13 +37,15 @@ Copia y pega la tabla del final.
 =============================================================================
 """
 
-CARPETA_MEDIR = '.'   # relativa a la raiz del repositorio: la carpeta donde se guarda el .toe
+CARPETA_MEDIR = 'src'   # relativa a la carpeta del .toe: los scripts en src/, junto a Estratos.toe y Sala.toe
 try:
     import os as _os
-    if _os.path.isfile(project.folder + '/estratos_comun.py'):   # TouchDesigner: la carpeta del .toe
-        CARPETA_MEDIR = project.folder.replace('\\', '/')
+    for _c in (project.folder + '/src', project.folder):   # TouchDesigner: la carpeta del .toe
+        if _os.path.isfile(_c + '/estratos_comun.py'):
+            CARPETA_MEDIR = _c.replace('\\', '/')
+            break
 except NameError:
-    pass
+    CARPETA_MEDIR = '.'   # fuera de TouchDesigner (pruebas): la carpeta del repositorio
 ASENTAR = 3.0           # s de espera tras cada cambio
 MEDIR = 10.0            # s de medida en cada tramo
 

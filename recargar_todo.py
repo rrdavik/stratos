@@ -8,7 +8,7 @@ Cada fase carga el motor (estratos_motor.py), las piezas comunes y las
 migraciones de los parametros ("al dia") sobre el proyecto, y conserva el
 mundo. Despues de tocar cualquier archivo del repositorio basta con esto:
 
-    exec(open('recargar_todo.py').read())
+    exec(open('src/recargar_todo.py').read())
 
 QUE HACE
 --------
@@ -41,13 +41,15 @@ todo al dia de una vez.
 
 import sys
 
-CARPETA = '.'   # relativa a la raiz del repositorio: la carpeta donde se guarda el .toe
+CARPETA = 'src'   # relativa a la carpeta del .toe: los scripts en src/, junto a Estratos.toe y Sala.toe
 try:
     import os as _os
-    if _os.path.isfile(project.folder + '/estratos_comun.py'):   # TouchDesigner: la carpeta del .toe
-        CARPETA = project.folder.replace('\\', '/')
+    for _c in (project.folder + '/src', project.folder):   # TouchDesigner: la carpeta del .toe
+        if _os.path.isfile(_c + '/estratos_comun.py'):
+            CARPETA = _c.replace('\\', '/')
+            break
 except NameError:
-    pass
+    CARPETA = '.'   # fuera de TouchDesigner (pruebas): la carpeta del repositorio
 SALA = False        # True: este proyecto es Sala.toe: montar la sala virtual aunque no exista todavia
 RADAR = False       # True: montar el radar de la camara (radar_camara.py) aunque no este
 
@@ -188,8 +190,8 @@ def _recargar():
             print('         %s' % motivo)
     if faltan:
         print('NO ESTAN en %s (saltadas): %s' % (CARPETA, ' '.join(faltan)))
-        print('         CARPETA es la raiz del repositorio: guarda el .toe ahi (Estratos.toe y Sala.toe,'
-              ' junto a recargar_todo.py) y vuelve a lanzar. Ahora se busca en %s'
+        print('         los scripts van en src/, en la carpeta de Estratos.toe y Sala.toe:'
+              ' ponlos ahi y vuelve a lanzar. Ahora se busca en %s'
               % _os.path.abspath(CARPETA).replace('\\', '/'))
     if all(r[0] for r in resumen) and resumen:
         print('RECARGAR TODO OK: %d scripts' % len(resumen))

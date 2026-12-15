@@ -36,7 +36,7 @@ COMO VA
 
 COMO USARLO
 -----------
-    exec(open('fase45_demo_sala.py').read())
+    exec(open('src/fase45_demo_sala.py').read())
   y despues la sala: sala_virtual.py en su propio proyecto, Sala.toe.
 
   v2 (M4): lo que FASE1 oye del microfono de la sala (el drone sin onsets, una
@@ -45,13 +45,15 @@ COMO USARLO
 =============================================================================
 """
 
-CARPETA = '.'   # relativa a la raiz del repositorio: la carpeta donde se guarda el .toe
+CARPETA = 'src'   # relativa a la carpeta del .toe: los scripts en src/, junto a Estratos.toe y Sala.toe
 try:
     import os as _os
-    if _os.path.isfile(project.folder + '/estratos_comun.py'):   # TouchDesigner: la carpeta del .toe
-        CARPETA = project.folder.replace('\\', '/')
+    for _c in (project.folder + '/src', project.folder):   # TouchDesigner: la carpeta del .toe
+        if _os.path.isfile(_c + '/estratos_comun.py'):
+            CARPETA = _c.replace('\\', '/')
+            break
 except NameError:
-    pass
+    CARPETA = '.'   # fuera de TouchDesigner (pruebas): la carpeta del repositorio
 exec(open(CARPETA + '/estratos_comun.py', encoding='utf-8').read())
 
 VERSION = 'fase45 v7  (motor v167: en el juego, la camara recentra al monstruo del mal en la cara oscura y se queda quieta; la sala va con ella; v6: la camara persigue al monstruo del mal; v5: El grito no espera conchas; v4: Cebo y zanja trampa no espera: una concha mas y hasta el agua; v3: acaba la demo que hubiera en marcha al recargar; v2, M4: lo que FASE1 oye del microfono de la sala se prueba aqui; la sala, en Sala.toe)'

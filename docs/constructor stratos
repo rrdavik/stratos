@@ -1,41 +1,41 @@
 constructor stratos
 
 
-exec(open('fase12_base.py').read())
+exec(open('src/fase12_base.py').read())
 
 
 
-exec(open('fase3_semilla.py').read())
-exec(open('fase4_desborde.py').read())
-exec(open('fase5_especies.py').read())
-exec(open('fase6_ciclo.py').read())
-exec(open('fase7_erosion.py').read())
-exec(open('fase8_conchas.py').read())
-exec(open('fase9_arqueologia.py').read())
-exec(open('fase10_direccion.py').read())
-exec(open('fase11_piel.py').read())
-exec(open('fase12_moduladores.py').read())
-exec(open('fase13_tejido.py').read())
-exec(open('fase14_destructores.py').read())
-exec(open('fase15_era.py').read())
-exec(open('fase16_cortes.py').read())
-exec(open('fase17_tiempo.py').read())
-exec(open('fase18_escenas.py').read())
-exec(open('fase19_modular.py').read())
+exec(open('src/fase3_semilla.py').read())
+exec(open('src/fase4_desborde.py').read())
+exec(open('src/fase5_especies.py').read())
+exec(open('src/fase6_ciclo.py').read())
+exec(open('src/fase7_erosion.py').read())
+exec(open('src/fase8_conchas.py').read())
+exec(open('src/fase9_arqueologia.py').read())
+exec(open('src/fase10_direccion.py').read())
+exec(open('src/fase11_piel.py').read())
+exec(open('src/fase12_moduladores.py').read())
+exec(open('src/fase13_tejido.py').read())
+exec(open('src/fase14_destructores.py').read())
+exec(open('src/fase15_era.py').read())
+exec(open('src/fase16_cortes.py').read())
+exec(open('src/fase17_tiempo.py').read())
+exec(open('src/fase18_escenas.py').read())
+exec(open('src/fase19_modular.py').read())
 
-exec(open('fase21_microfono.py').read())
+exec(open('src/fase21_microfono.py').read())
 
 
 # ajuste de la vista (opcional): pone los valores calibrados aunque los hayas tocado a mano
-exec(open('ajuste_vista.py').read())
-exec(open('sala_virtual.py').read())
+exec(open('src/ajuste_vista.py').read())
+exec(open('src/sala_virtual.py').read())
 
 
 # TODO DE UNA VEZ: recarga todas las fases en orden (3 a 21, las que haya) y para en la primera que falle.
 # Sustituye a lanzar las de arriba a mano; no hace falta lanzar las dos cosas.
-exec(open('recargar_todo.py').read())
+exec(open('src/recargar_todo.py').read())
 
 
 # diagnostico_fps
-exec(open('pruebas/diagnostico_fps.py').read())
+exec(open('src/pruebas/diagnostico_fps.py').read())
 
