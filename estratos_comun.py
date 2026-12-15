@@ -29,7 +29,9 @@ No se ejecuta solo: lo carga cada script de fase. Contiene:
     tarjeta grafica instancia y coloca sola), y escala_al_dia(). comun v75
     (motor v97): la malla es de 512 x 1024 y el shader le suma el relieve
     fino; con Oceano flota sobre las losetas y es el mar. calidad_al_dia():
-    el menu Resolucion del render y (comun v109) el menu Antialias (4x por defecto)
+    el menu Resolucion del render y (comun v109) el menu Antialias (4x por defecto).
+    comun v113 (rama feature/optimized, tarjeta grafica potente): la malla pasa
+    a 1024 x 2048; perfil_maximo.py pone los menus y el detalle al maximo
   - set_render(), set_legend(), autoprueba
 =============================================================================
 """
@@ -39,7 +41,7 @@ import copy
 import math
 import re
 
-VERSION_COMUN = 'comun v112'
+VERSION_COMUN = 'comun v113'
 COMP_PATH = '/project1/FASE1'
 
 RENDER_ORDER = ['nucleo', 'estratos', 'terreno', 'pradera', 'tejido', 'rios', 'reticula', 'formas_porosas', 'formas_pulidas',
@@ -5732,7 +5734,10 @@ def instanciar_modelos(base, m):
 # comun v75: la malla, el doble de fina que el mapa de alturas (antes 256 x 512, un vertice
 # por texel): el mapa da la forma y el shader le suma el relieve fino (relieveFino), que
 # necesita vertices donde ponerse. Medio millon de vertices: nada para la tarjeta grafica.
-TERRENO_FILAS, TERRENO_COLS = 512, 1024
+# comun v113 (rama feature/optimized): con la tarjeta grafica potente, el doble otra vez
+# (1024 x 2048, dos millones de vertices en una sola malla): el relieve fino del shader tiene
+# cuatro veces mas vertices donde ponerse. En main sigue en 512 x 1024.
+TERRENO_FILAS, TERRENO_COLS = 1024, 2048
 
 
 RESOLUCIONES = ['720p', '1080p', '1440p', '2160p']
