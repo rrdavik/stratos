@@ -115,6 +115,15 @@ def _informe_diag(antes, ahora):
             print(linea)
     except Exception as e:
         print('  (el motor no lo cuenta: %s; hace falta el motor v102)' % e)
+    d = op('/project1/FASE1/demo_sala')
+    if d is not None:
+        print('')
+        print('  EL DIRECTOR DE LAS DEMOS (demo_tick, fase 45; Python que no sale arriba: es un Execute DAT)')
+        try:
+            for linea in d.module.diag_texto():
+                print(linea)
+        except Exception as e:
+            print('  (no lo cuenta: %s; hace falta demo_sala v2)' % e)
     print('=' * 100)
 
 
@@ -128,6 +137,10 @@ else:
     _raiz_diag.store('diag_fps', _ahora_diag)
     try:                                    # motor v102: las cuentas del latido, desde aqui
         op('/project1/FASE1').op('motor').module.diag_reset()
+    except Exception:
+        pass
+    try:                                    # demo_sala v2: lo que tarda el director de las demos
+        op('/project1/FASE1/demo_sala').module.diag_reset()
     except Exception:
         pass
     print('DIAGNOSTICO DE FOTOGRAMAS: foto hecha (%d operadores). Espera unos 10 s y lanzalo otra vez.'

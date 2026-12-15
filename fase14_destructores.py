@@ -259,7 +259,7 @@ def _prueba(t, m):
     ev2 = m.erosion(W, c, pad, 100, now + (c['ventana_escalada'] + 1) * W['paso'])
     m.reset_world()
     W, c = zona('naturaleza', m.GEO, 64, veces=4)
-    ev3 = m.erosion(W, c, pad, 100, now)
+    m.erosion(W, c, pad, 100, now)
     W, c = zona('naturaleza', m.GEO, 70, veces=4)        # el otro lado del planeta
     ev4 = m.erosion(W, c, pad, 100, now)
     t.check('fuera de Ventanaescalada o en otra zona no escala',

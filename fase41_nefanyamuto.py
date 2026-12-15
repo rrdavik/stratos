@@ -8,10 +8,13 @@ uno de los dos lanza su golpe especial, se giran y se van por caminos contrarios
 
 QUE HACE
 --------
-  APARECE      cuando la cara visible esta construida (del publico) Umbralnefa o
-               mas (0,5: al 50 %), en la celda vacia de la cara visible por la que
-               entran las celdas con el giro, lejos de Trumpzilla y de Godzilla.
-               Si se ahoga, vuelve Esperamonstruo s despues.
+  APARECE      v3 (motor v168): con Trumpzilla en el planeta, cuando el mal ocupa
+               Umbralnefa o mas de la cara visible (0,15: el 15 %), en la celda
+               vacia de la cara visible por la que entran las celdas con el giro,
+               lejos de Trumpzilla y de Godzilla. Si se ahoga, vuelve
+               Esperamonstruo s despues. (v1 y v2: con la cara visible construida
+               por el publico al 50 %; con Trumpzilla devorando, casi nunca
+               llegaba, y el Godzilla azul, que sale con el, tampoco.)
   DEVORA       como Trumpzilla, con sus mismas reglas (objetivo, ritmo, dano,
                paso, tamano, solo por tierra, la luz), y deja brotes del mal. Cae
                en las zanjas del publico y se ahoga como el. Las armas de la fase
@@ -62,7 +65,7 @@ COMO USARLO
 CARPETA = '.'
 exec(open(CARPETA + '/estratos_comun.py', encoding='utf-8').read())
 
-VERSION = 'fase41 v2  (sus parametros, en la pagina Monstruos con los de todos los monstruos)'
+VERSION = 'fase41 v3  (motor v168: sale con Trumpzilla en el planeta y el mal en el 15 % de la cara visible; v2: sus parametros, en la pagina Monstruos con los de todos los monstruos)'
 banner(VERSION)
 
 base = require_base(41)
@@ -80,7 +83,13 @@ PARS_PAGINA = ('Nefanyamuto', 'Umbralnefa', 'Tiemposbaile', 'Golpebaile', 'Radio
 page, _movidos = sacar_a_monstruos(base, PARS_PAGINA)
 add_par(base, page, 'header', 'Hnefa', 'NefanyaMuto (fase 41)')
 add_par(base, page, 'toggle', 'Nefanyamuto', 'NefanyaMuto (el segundo monstruo del mal)', True)
-add_par(base, page, 'float', 'Umbralnefa', 'Construido para que aparezca (0 a 1)', 0.5, 0.0, 1.0, clamp=True)
+add_par(base, page, 'float', 'Umbralnefa', 'Mal en la cara visible para que aparezca (0 a 1)', 0.15, 0.0, 1.0,
+        clamp=True)
+renew_default(base, 'Umbralnefa', 0.5, 0.15)     # v3 (motor v168): ahora mide el mal, no lo construido
+try:
+    base.par.Umbralnefa.label = 'Mal en la cara visible para que aparezca (0 a 1)'
+except Exception:
+    pass
 add_par(base, page, 'int', 'Tiemposbaile', 'Tiempos del baile', 8, 1, 64, clamp=True)
 add_par(base, page, 'menu', 'Golpebaile', 'Quien lanza el golpe', 'azar', menu=list(m.GOLPES_BAILE),
         menu_labels=['Al azar', 'Trumpzilla', 'NefanyaMuto'])
@@ -93,7 +102,7 @@ add_par(base, page, 'menu', 'Emocionnefa', 'Emocion de NefanyaMuto', 'auto', men
 add_par(base, page, 'pulse', 'Simnefa', 'Simular NefanyaMuto (aparece ya)')
 add_par(base, page, 'pulse', 'Simbaile', 'Simular el baile (junto a Trumpzilla)')
 monstruos_al_dia(base, _movidos)
-ok('pagina Monstruos (Fase41): Nefanyamuto, Umbralnefa 0,5, Tiemposbaile 8, Golpebaile (azar), Radioabsorbe 2, '
+ok('pagina Monstruos (Fase41): Nefanyamuto, Umbralnefa 0,15 (v3: el mal de la cara visible), Tiemposbaile 8, Golpebaile (azar), Radioabsorbe 2, '
    'Largozanjanefa 5, Profzanjanefa 3, Altonefa 0,9, Emocionnefa (auto), Simnefa, Simbaile')
 
 # -----------------------------------------------------------------------------
@@ -106,8 +115,9 @@ nefanyamuto_al_dia(base, CARPETA)
 set_render(base)
 
 leeme(base, 41, """FASE 41 - NEFANYAMUTO, EL SEGUNDO MONSTRUO DEL MAL
-  Un MUTO con la cabeza de NefanyaMuto. Aparece cuando la cara visible esta
-  construida Umbralnefa (al 50 %) y siembra el mal como Trumpzilla, por su
+  Un MUTO con la cabeza de NefanyaMuto. Aparece con Trumpzilla en el planeta
+  y el mal en Umbralnefa (el 15 %) de la cara visible, y siembra el mal como
+  Trumpzilla, por su
   cuenta. Si se juntan, bailan Tiemposbaile tiempos (8) y uno de los dos
   (Golpebaile) lanza su golpe: Trumpzilla absorbe para el mal las
   construcciones a Radioabsorbe celdas (2); NefanyaMuto enciende su anillo y
@@ -159,7 +169,7 @@ def _prueba(t, m, copy):
     base.par.Umbralaparicion = 1.0          # Trumpzilla no aparece solo (salvo donde se pide)
     base.par.Spritemonstruo = True
     base.par.Emocion = 'auto'
-    for nm, v in (('Umbralnefa', 0.5), ('Tiemposbaile', 8), ('Golpebaile', 'azar'), ('Radioabsorbe', 2),
+    for nm, v in (('Umbralnefa', 0.15), ('Tiemposbaile', 8), ('Golpebaile', 'azar'), ('Radioabsorbe', 2),
                   ('Largozanjanefa', 5), ('Profzanjanefa', 3), ('Altonefa', 0.9), ('Emocionnefa', 'auto'),
                   ('Tregua', 16)):
         setattr(base.par, nm, v)
@@ -187,7 +197,7 @@ def _prueba(t, m, copy):
     dist, _ = m.dijkstra_mon(W, c, a)
     lejos = min(x for x in dist if abs(dist[x] - 3.0) < 1e-9)
 
-    # 2. la logica de la fase 40, sin NefanyaMuto o con el mundo construido por debajo de Umbralnefa
+    # 2. la logica de la fase 40, sin NefanyaMuto o con el mal por debajo de Umbralnefa
     def partida(cfg_):
         S2 = SalaJuego(base, m, absTime.seconds + 7600.0, nefanya=True)
         W2, _ = S2.nuevo(4)
@@ -202,35 +212,48 @@ def _prueba(t, m, copy):
     c = m.cfg()
     r40, _ = partida(dict(c, nivel=40))
     r_off, _ = partida(dict(c, nefanya=0))
-    r_bajo, n_bajo = partida(c)
-    t.check('sin NefanyaMuto, o con la cara visible construida por debajo de Umbralnefa, el juego da lo mismo '
+    r_bajo, n_bajo = partida(dict(c, umbral_nefa=0.95))
+    t.check('sin NefanyaMuto, o con el mal de la cara visible por debajo de Umbralnefa, el juego da lo mismo '
             'que tras la fase 40 (NefanyaMuto no sale)',
             r_off == r40 and r_bajo == r40 and r40[2]['comidos'] > 0 and (n_bajo or {}).get('n', 0) == 0,
             'comidos %d; iguales: apagado %s, por debajo %s; nefa %s'
             % (r40[2]['comidos'], r_off == r40, r_bajo == r40, (n_bajo or {}).get('estado')))
 
-    # 3. aparece al 50 % construido, lejos de Trumpzilla, y va a por el publico
+    # 3. (v3, motor v168) aparece con Trumpzilla en el planeta y el mal en Umbralnefa de la cara visible,
+    # lejos de Trumpzilla, y va a por el publico
     W, c = S.nuevo(4)
     vis = sorted(m.cara_visible(c))
-    mitad = (len(vis) + 1) // 2
+    umbral = float(c['umbral_nefa'])
+    k = int(math.ceil(umbral * len(vis) - 1e-9))
     libres = [x for x in vis if x != a and x not in m.NEIGH[a]]
-    for x in libres[:mitad - 1]:
-        _poner(m, W, x, 2)
+    for x in libres[:6]:
+        _poner(m, W, x, 2)                      # el publico: sus presas
+    malas = libres[6:6 + k]
+    for x in malas:
+        _poner(m, W, x, 1, m.MAL)
+    S.pasos(W, c, 2)
+    sin_trump = (W['juego'].get('nefa') or {}).get('estado', 'espera')
+    pct_sin = m.mal_visible(W, c)
+    leg_sin = m._legend_nefa(W, c)
+    W['occ'][malas[-1]] = 0                     # una menos: por debajo del umbral
+    W['sp'][malas[-1]] = W['own'][malas[-1]] = 0
     mo = m.aparecer(W, c, S.now, a)
     S.pasos(W, c, 2)
     antes = (W['juego'].get('nefa') or {}).get('estado', 'espera')
-    pct_antes = m.construida_visible(W, c)
+    pct_antes = m.mal_visible(W, c)
     leg0 = m._legend_nefa(W, c)
-    _poner(m, W, libres[mitad - 1], 2)
+    _poner(m, W, malas[-1], 1, m.MAL)
     S.pasos(W, c, 1)
     x = W['juego']['nefa']
     sale = x['estado'] in ('aparece', 'busca', 'devora') and x['celda'] not in ({mo['celda']} | set(m.NEIGH[mo['celda']]))
     presa = x['objetivo'] is not None and W['sp'][x['objetivo']] != m.MAL and W['occ'][x['objetivo']] > 0
-    t.check('al %.0f %% construido no sale (espera); al %.0f %%, aparece lejos de Trumpzilla y va a por una '
-            'construccion del publico' % (100 * pct_antes, 100 * m.construida_visible(W, c)),
-            antes == 'espera' and pct_antes < 0.5 and 'espera' in leg0 and sale and presa,
-            '%s %s -> %s celda %s objetivo %s | %s' % (antes, pct_antes, x['estado'], x['celda'], x['objetivo'],
-                                                       leg0.strip()))
+    t.check('(v3) sin Trumpzilla no sale aunque haya mal (%.0f %%); con Trumpzilla, al %.0f %% de mal no sale '
+            '(espera); al %.0f %% (Umbralnefa %.0f %%), aparece lejos de Trumpzilla y va a por una construccion del '
+            'publico' % (100 * pct_sin, 100 * pct_antes, 100 * m.mal_visible(W, c), 100 * umbral),
+            sin_trump == 'espera' and pct_sin >= umbral - 1e-9 and 'no esta' in leg_sin
+            and antes == 'espera' and pct_antes < umbral and 'espera' in leg0 and sale and presa,
+            '%s %s | %s %s -> %s celda %s objetivo %s | %s' % (sin_trump, pct_sin, antes, pct_antes, x['estado'],
+                                                             x['celda'], x['objetivo'], leg0.strip()))
 
     # 4. devora como Trumpzilla y deja un brote del mal; las caras; cae en las zanjas
     W, c = S.nuevo(4)

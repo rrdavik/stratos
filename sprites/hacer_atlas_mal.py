@@ -67,14 +67,6 @@ def tubo_arco(d, caja, a0, a1, col, alma, w):
         d.arc(caja, a0, a1, fill=c, width=ancho)
 
 
-def tubo_texto(d, x, y, txt, px, col, alma):
-    f = fuente(px)
-    d.text((x, y), txt, font=f, fill=col, anchor='mm', stroke_width=max(2, px // 9), stroke_fill=NEGRO)
-    f2 = fuente(int(px * 0.92))
-    d.text((x, y), txt, font=f2, fill=alma, anchor='mm')
-    d.text((x, y), txt, font=f2, fill=col, anchor='mm', stroke_width=0)
-
-
 def circulo(cx, cy, r):
     return (cx - r, cy - r, cx + r, cy + r)
 

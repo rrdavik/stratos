@@ -20,7 +20,6 @@ build_instances (no son los fotogramas de TouchDesigner, pero crecen con
 ellos). Al final, los criterios de cierre de la fase 18.
 """
 
-import math
 import os
 import statistics
 import sys
