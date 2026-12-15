@@ -5,7 +5,7 @@ ESTRATOS - M0: CUANTO CUESTA LA SALA VIRTUAL (no es una fase: no cambia nada)
 El primer paso del requerimiento «La sala virtual en su propio proyecto»: medir
 antes de decidir. Con Estratos y la sala en el mismo proyecto, una sola vez:
 
-    exec(open('C:/Users/DareDave/Downloads/est/medir_sala.py').read())
+    exec(open('pruebas/medir_sala.py').read())
 
 Tarda algo mas de un minuto y no hay que tocar nada mientras tanto. Pasa por
 cinco tramos de MEDIR segundos (despues de ASENTAR segundos para que se asiente
@@ -37,7 +37,7 @@ Copia y pega la tabla del final.
 =============================================================================
 """
 
-CARPETA_MEDIR = 'C:/Users/DareDave/Downloads/est'
+CARPETA_MEDIR = '.'
 ASENTAR = 3.0           # s de espera tras cada cambio
 MEDIR = 10.0            # s de medida en cada tramo
 

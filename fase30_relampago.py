@@ -33,11 +33,11 @@ PROBAR
 
 COMO USARLO
 -----------
-    exec(open('C:/Users/DareDave/Downloads/est/fase30_relampago.py').read())
+    exec(open('fase30_relampago.py').read())
 =============================================================================
 """
 
-CARPETA = 'C:/Users/DareDave/Downloads/est'
+CARPETA = '.'
 exec(open(CARPETA + '/estratos_comun.py', encoding='utf-8').read())
 
 VERSION = 'fase30 v2  (Version30, en la pagina Versiones con las demas: las paginas por temas, comun v104)'

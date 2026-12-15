@@ -41,11 +41,11 @@ PROBAR
 
 COMO USARLO
 -----------
-    exec(open('C:/Users/DareDave/Downloads/est/fase28_noche.py').read())
+    exec(open('fase28_noche.py').read())
 =============================================================================
 """
 
-CARPETA = 'C:/Users/DareDave/Downloads/est'
+CARPETA = '.'
 exec(open(CARPETA + '/estratos_comun.py', encoding='utf-8').read())
 
 VERSION = 'fase28 v4  (Version28, en la pagina Versiones con las demas: las paginas por temas, comun v104)'

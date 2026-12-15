@@ -48,11 +48,11 @@ LA MEZCLA DE ESPECIES (motor v121, fase 11 v22)
 
 COMO USARLO
 -----------
-    exec(open('C:/Users/DareDave/Downloads/est/fase15_era.py').read())
+    exec(open('fase15_era.py').read())
 =============================================================================
 """
 
-CARPETA = 'C:/Users/DareDave/Downloads/est'
+CARPETA = '.'
 exec(open(CARPETA + '/estratos_comun.py', encoding='utf-8').read())
 
 VERSION = 'fase15 v5  (el suelo firme de la mezcla lee la ocupacion por celda del registro; motor v143)'

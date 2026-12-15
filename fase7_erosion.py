@@ -158,11 +158,11 @@ confirmar). Si salen como "pad fuera de 1-8", ajusta Notabase.
 
 COMO USARLO
 -----------
-    exec(open('C:/Users/DareDave/Downloads/est/fase7_erosion.py').read())
+    exec(open('fase7_erosion.py').read())
 =============================================================================
 """
 
-CARPETA = 'C:/Users/DareDave/Downloads/est'
+CARPETA = '.'
 exec(open(CARPETA + '/estratos_comun.py', encoding='utf-8').read())
 
 VERSION = 'fase7 v20  (sin loseta de luz: el golpe se ve en la formacion y la especie, motor v125)'

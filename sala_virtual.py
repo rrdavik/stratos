@@ -324,7 +324,7 @@ COMO USARLO
 -----------
   En un proyecto nuevo de TouchDesigner, guardado como Sala.toe en la misma
   carpeta que Estratos.toe, desde su Textport:
-    exec(open('C:/Users/DareDave/Downloads/est/sala_virtual.py').read())
+    exec(open('sala_virtual.py').read())
   Estratos.toe abierto a la vez (con las fases 44 y 45): el rotulo dice
   ENLACE  enlazada con FASE1. Mira salida_sala (o monitor_sala): todo en una imagen. En la pagina Sala:
   Vista, Bruma, Modoluz, Palmada (una palmada junto al micro), Personas,
@@ -334,7 +334,7 @@ COMO USARLO
 
 import math
 
-CARPETA = 'C:/Users/DareDave/Downloads/est'
+CARPETA = '.'
 exec(open(CARPETA + '/estratos_comun.py', encoding='utf-8').read())
 
 VERSION = 'sala_virtual v53  (v53: el microfono a FASE1 en bandas por OSC, sin Touch Out; v52: el rider, tres focos y el estrobo; v51: Sala.toe a Fpssala, sin sombras salvo con Sombras, la miniatura sin focos; v50: la direccion del OSC Out es address en TD; sala v33: M4 y M5, la sala en su propio proyecto, Sala.toe; solo el contrato)'

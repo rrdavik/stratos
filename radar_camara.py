@@ -65,11 +65,11 @@ PARA LA KINECT V2 (lo que mirar, en orden)
 
 COMO USARLO
 -----------
-    exec(open('C:/Users/DareDave/Downloads/est/radar_camara.py').read())
+    exec(open('radar_camara.py').read())
 =============================================================================
 """
 
-CARPETA = 'C:/Users/DareDave/Downloads/est'
+CARPETA = '.'
 exec(open(CARPETA + '/estratos_comun.py', encoding='utf-8').read())
 
 VERSION = 'radar_camara v1  (lo que ve la camara cenital, su alcance, las personas y que falla)'

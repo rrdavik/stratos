@@ -30,11 +30,11 @@ QUE HACE
 
 COMO USARLO
 -----------
-    exec(open('C:/Users/DareDave/Downloads/est/fase37_armas.py').read())
+    exec(open('fase37_armas.py').read())
 =============================================================================
 """
 
-CARPETA = 'C:/Users/DareDave/Downloads/est'
+CARPETA = '.'
 exec(open(CARPETA + '/estratos_comun.py', encoding='utf-8').read())
 
 VERSION = 'fase37 v2  (autoprueba al dia con GENoZilla mas lento: una celda en 16 semicorcheas con el ruido)'

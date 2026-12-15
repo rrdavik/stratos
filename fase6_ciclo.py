@@ -59,11 +59,11 @@ Si el BeatStep no la envia, Cambioentierra no hace nada.
 
 COMO USARLO
 -----------
-    exec(open('C:/Users/DareDave/Downloads/est/fase6_ciclo.py').read())
+    exec(open('fase6_ciclo.py').read())
 =============================================================================
 """
 
-CARPETA = 'C:/Users/DareDave/Downloads/est'
+CARPETA = '.'
 exec(open(CARPETA + '/estratos_comun.py', encoding='utf-8').read())
 
 VERSION = 'fase6 v6  (pagina mas corta: el compas de la linea de tiempo, Giromin 1 sin giro vivo)'

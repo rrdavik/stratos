@@ -87,11 +87,11 @@ PROBAR SIN CAMARA
 
 COMO USARLO
 -----------
-    exec(open('C:/Users/DareDave/Downloads/est/fase22_camara.py').read())
+    exec(open('fase22_camara.py').read())
 =============================================================================
 """
 
-CARPETA = 'C:/Users/DareDave/Downloads/est'
+CARPETA = '.'
 exec(open(CARPETA + '/estratos_comun.py', encoding='utf-8').read())
 
 VERSION = 'fase22 v2  (camara cenital: Femto o Kinect v2, densidad por casilla y sorteo de cada senal)'

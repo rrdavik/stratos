@@ -107,7 +107,7 @@ PARAMETROS (pagina Proyector)
 
 COMO USARLO
 -----------
-    exec(open('C:/Users/DareDave/Downloads/est/proyector.py').read())
+    exec(open('proyector.py').read())
 
   1. Prepararfase1 (o a mano: Modoactuacion, Modocamara = globo).
   2. Monitor = el del proyector; Abrirventana.
@@ -123,7 +123,7 @@ Relanzar es seguro: conserva los parametros que hayas tocado.
 =============================================================================
 """
 
-CARPETA = 'C:/Users/DareDave/Downloads/est'
+CARPETA = '.'
 exec(open(CARPETA + '/estratos_comun.py', encoding='utf-8').read())
 
 VERSION = 'proyector v7  (el marcador y el cuerpo con el mismo margen, un 3 %, sin calculos entre fotogramas)'

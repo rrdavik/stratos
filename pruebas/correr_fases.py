@@ -675,9 +675,9 @@ def cerrar_sala(sim, fps=60.0):
 
 
 def main():
-    # las rutas de Windows de los scripts (C:/...) no existen aqui: lo que alguno cree con
-    # una ruta asi (la carpeta historico de la fase 31) cae en una carpeta temporal, no en
-    # el repositorio
+    # las rutas de los scripts son relativas a la raiz del proyecto (CARPETA = '.'): lo que
+    # alguno cree fuera del open simulado (la carpeta historico de la fase 31) cae en una
+    # carpeta temporal, no en el repositorio
     import tempfile
     os.chdir(tempfile.mkdtemp(prefix='estratos_pruebas_'))
     verbose = '-v' in sys.argv

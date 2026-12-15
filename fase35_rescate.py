@@ -34,11 +34,11 @@ PROBAR
 
 COMO USARLO
 -----------
-    exec(open('C:/Users/DareDave/Downloads/est/fase35_rescate.py').read())
+    exec(open('fase35_rescate.py').read())
 =============================================================================
 """
 
-CARPETA = 'C:/Users/DareDave/Downloads/est'
+CARPETA = '.'
 exec(open(CARPETA + '/estratos_comun.py', encoding='utf-8').read())
 
 VERSION = 'fase35 v2  (el devorador: rescatar brotes del mal entre tres)'

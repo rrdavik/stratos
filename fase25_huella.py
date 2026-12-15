@@ -53,11 +53,11 @@ PROBAR SIN CAMARA
 
 COMO USARLO
 -----------
-    exec(open('C:/Users/DareDave/Downloads/est/fase25_huella.py').read())
+    exec(open('fase25_huella.py').read())
 =============================================================================
 """
 
-CARPETA = 'C:/Users/DareDave/Downloads/est'
+CARPETA = '.'
 exec(open(CARPETA + '/estratos_comun.py', encoding='utf-8').read())
 
 VERSION = 'fase25 v3  (pone en malla las esferas instanciadas que quedaban en prim)'

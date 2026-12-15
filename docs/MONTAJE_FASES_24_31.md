@@ -23,7 +23,7 @@
 ## FASE 24 · Personas
 
 ```python
-exec(open('C:/Users/DareDave/Downloads/est/fase24_personas.py').read())
+exec(open('fase24_personas.py').read())
 ```
 
 ### Qué hace
@@ -88,7 +88,7 @@ PERSONAS 3 en sala   casillas 3/99   nuevas 12   simulada
 ## FASE 25 · Huella mínima
 
 ```python
-exec(open('C:/Users/DareDave/Downloads/est/fase25_huella.py').read())
+exec(open('fase25_huella.py').read())
 ```
 
 ### Qué hace
@@ -161,7 +161,7 @@ Además, `xvfb-run -a python3 pruebas/glsl_piel.py` compila el shader de la piel
 ## FASE 26 · Borrado por erosión
 
 ```python
-exec(open('C:/Users/DareDave/Downloads/est/fase26_borrado.py').read())
+exec(open('fase26_borrado.py').read())
 ```
 
 ### Qué hace
@@ -216,7 +216,7 @@ Las causas: `erosion` (un arañazo), `micro` (un onset), `corte` (la caja o cual
 ## FASE 27 · Clasificación al enterrar
 
 ```python
-exec(open('C:/Users/DareDave/Downloads/est/fase27_clasificacion.py').read())
+exec(open('fase27_clasificacion.py').read())
 ```
 
 ### Qué hace
@@ -277,7 +277,7 @@ Deja tres inclusiones (`Probllegada` 1 y `Simponer` en tres casillas) y `Forzarc
 ## FASE 28 · Noche de enterramiento
 
 ```python
-exec(open('C:/Users/DareDave/Downloads/est/fase28_noche.py').read())
+exec(open('fase28_noche.py').read())
 ```
 
 ### Qué hace
@@ -333,7 +333,7 @@ Que nada parpadee al entrar en la noche (no debe recompilarse ningún shader), y
 ## FASE 29 · Fila y escisión colectiva
 
 ```python
-exec(open('C:/Users/DareDave/Downloads/est/fase29_fila.py').read())
+exec(open('fase29_fila.py').read())
 ```
 
 ### Qué hace
@@ -406,7 +406,7 @@ Que la escisión se lea desde la cámara de globo (un pozo de una celda de ancho
 ## FASE 30 · Relámpago
 
 ```python
-exec(open('C:/Users/DareDave/Downloads/est/fase30_relampago.py').read())
+exec(open('fase30_relampago.py').read())
 ```
 
 ### Qué hace
@@ -450,7 +450,7 @@ Formar una fila (`Simfila` 3, `Simformarfila`): a los 5 s la leyenda dice `RELAM
 ## FASE 31 · Escisiones en el histórico
 
 ```python
-exec(open('C:/Users/DareDave/Downloads/est/fase31_historico.py').read())
+exec(open('fase31_historico.py').read())
 ```
 
 ### Qué hace
@@ -474,7 +474,7 @@ exec(open('C:/Users/DareDave/Downloads/est/fase31_historico.py').read())
 
 ### Parámetros (página Fase31)
 
-`Exportartestigo` (la sección de la última escisión, como está ahora, y la columna de hoy) · `Carpetahistorico` (por defecto `C:/Users/DareDave/Downloads/est/historico`)
+`Exportartestigo` (la sección de la última escisión, como está ahora, y la columna de hoy) · `Carpetahistorico` (por defecto `historico`)
 
 ### Leyenda
 

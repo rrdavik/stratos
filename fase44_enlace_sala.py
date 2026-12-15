@@ -64,12 +64,12 @@ LA PRUEBA DEL ENLACE
 
 COMO USARLO
 -----------
-    exec(open('C:/Users/DareDave/Downloads/est/fase44_enlace_sala.py').read())
+    exec(open('fase44_enlace_sala.py').read())
   y despues la sala: sala_virtual.py en su propio proyecto, Sala.toe.
 =============================================================================
 """
 
-CARPETA = 'C:/Users/DareDave/Downloads/est'
+CARPETA = '.'
 exec(open(CARPETA + '/estratos_comun.py', encoding='utf-8').read())
 
 VERSION = 'fase44 v5  (v5: A en bandas por OSC, sin Touch In; v4: la direccion del OSC Out es address en TD; v3: M4 y M5: la sala en Sala.toe; FASE1 limpia lo que una sala de antes le dejo y la para)'

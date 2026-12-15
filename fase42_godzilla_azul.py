@@ -48,11 +48,11 @@ PROBAR
 COMO USARLO
 -----------
   Copia la carpeta sprites del repositorio en la carpeta de los scripts y:
-    exec(open('C:/Users/DareDave/Downloads/est/fase42_godzilla_azul.py').read())
+    exec(open('fase42_godzilla_azul.py').read())
 =============================================================================
 """
 
-CARPETA = 'C:/Users/DareDave/Downloads/est'
+CARPETA = '.'
 exec(open(CARPETA + '/estratos_comun.py', encoding='utf-8').read())
 
 VERSION = 'fase42 v2  (el Godzilla azul sale con NefanyaMuto, su rival, y lucha por el bien)'

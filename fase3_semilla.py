@@ -79,13 +79,13 @@ COMO USARLO
 Los cuatro archivos tienen que estar en la misma carpeta:
     estratos_motor.py  estratos_comun.py  fase3_semilla.py  (y los demas)
 
-    exec(open('C:/Users/DareDave/Downloads/est/fase3_semilla.py').read())
+    exec(open('fase3_semilla.py').read())
 
 Si cambias de carpeta, cambia tambien CARPETA aqui abajo.
 =============================================================================
 """
 
-CARPETA = 'C:/Users/DareDave/Downloads/est'
+CARPETA = '.'
 exec(open(CARPETA + '/estratos_comun.py', encoding='utf-8').read())
 
 VERSION = 'fase3 v16  (sin loseta de luz en la celda: la nota se ve en la especie, motor v125)'

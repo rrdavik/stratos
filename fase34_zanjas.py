@@ -55,11 +55,11 @@ PROBAR
 
 COMO USARLO
 -----------
-    exec(open('C:/Users/DareDave/Downloads/est/fase34_zanjas.py').read())
+    exec(open('fase34_zanjas.py').read())
 =============================================================================
 """
 
-CARPETA = 'C:/Users/DareDave/Downloads/est'
+CARPETA = '.'
 exec(open(CARPETA + '/estratos_comun.py', encoding='utf-8').read())
 
 VERSION = 'fase34 v3  (motor v162: la excavacion y su agua; v2: una fila cava como mucho 3 conchas; v1: el devorador: zanjas de las filas, caida del monstruo y agua)'

@@ -8,7 +8,7 @@ Cada fase carga el motor (estratos_motor.py), las piezas comunes y las
 migraciones de los parametros ("al dia") sobre el proyecto, y conserva el
 mundo. Despues de tocar cualquier archivo del repositorio basta con esto:
 
-    exec(open('C:/Users/DareDave/Downloads/est/recargar_todo.py').read())
+    exec(open('recargar_todo.py').read())
 
 QUE HACE
 --------
@@ -41,7 +41,7 @@ todo al dia de una vez.
 
 import sys
 
-CARPETA = 'C:/Users/DareDave/Downloads/est'
+CARPETA = '.'
 SALA = False        # True: este proyecto es Sala.toe: montar la sala virtual aunque no exista todavia
 RADAR = False       # True: montar el radar de la camara (radar_camara.py) aunque no este
 

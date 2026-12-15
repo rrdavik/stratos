@@ -52,11 +52,11 @@ sale de Umbralram a Umbralcumbre y Satelite es la media de los dos.
 
 COMO USARLO
 -----------
-    exec(open('C:/Users/DareDave/Downloads/est/fase4_desborde.py').read())
+    exec(open('fase4_desborde.py').read())
 =============================================================================
 """
 
-CARPETA = 'C:/Users/DareDave/Downloads/est'
+CARPETA = '.'
 exec(open(CARPETA + '/estratos_comun.py', encoding='utf-8').read())
 
 VERSION = 'fase4 v8  (pagina mas corta: umbrales a paso fijo, un solo Satelite)'

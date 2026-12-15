@@ -44,11 +44,11 @@ PROBAR
 
 COMO USARLO
 -----------
-    exec(open('C:/Users/DareDave/Downloads/est/fase26_borrado.py').read())
+    exec(open('fase26_borrado.py').read())
 =============================================================================
 """
 
-CARPETA = 'C:/Users/DareDave/Downloads/est'
+CARPETA = '.'
 exec(open(CARPETA + '/estratos_comun.py', encoding='utf-8').read())
 
 VERSION = 'fase26 v2  (Version26, en la pagina Versiones con las demas: las paginas por temas, comun v104)'

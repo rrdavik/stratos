@@ -43,11 +43,11 @@ PROBAR SIN BEATSTEP
 
 COMO USARLO
 -----------
-    exec(open('C:/Users/DareDave/Downloads/est/fase18_escenas.py').read())
+    exec(open('fase18_escenas.py').read())
 =============================================================================
 """
 
-CARPETA = 'C:/Users/DareDave/Downloads/est'
+CARPETA = '.'
 exec(open(CARPETA + '/estratos_comun.py', encoding='utf-8').read())
 
 VERSION = 'fase18 v4  (la escena mezcla: Tema auto, la mezcla de especies de la fase 11 v22)'

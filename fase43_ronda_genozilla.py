@@ -108,11 +108,11 @@ PROBAR
 COMO USARLO
 -----------
   Copia la carpeta sprites del repositorio (v11: marcador_atlas.png) y:
-    exec(open('C:/Users/DareDave/Downloads/est/fase43_ronda_genozilla.py').read())
+    exec(open('fase43_ronda_genozilla.py').read())
 =============================================================================
 """
 
-CARPETA = 'C:/Users/DareDave/Downloads/est'
+CARPETA = '.'
 exec(open(CARPETA + '/estratos_comun.py', encoding='utf-8').read())
 
 VERSION = 'fase43 v17  (la partida acaba tambien al colapso numero Rondas, 3)'

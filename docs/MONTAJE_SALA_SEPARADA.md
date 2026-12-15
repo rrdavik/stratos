@@ -15,7 +15,7 @@ La pieza (`Estratos.toe`, con `/project1/FASE1`) y la maqueta de la sala (`Sala.
 | Su página | Salavirtual (enlace, puertos, `Publicosala`, `Oirsala`, las demos: `Demosala`...) | Sala y Enlace (`Hostfase1`, puertos, `Spoutfase1`, `Universodmx`) |
 | Su ventana | la de la obra (al proyector) | la de la sala (`salida_sala`; puede ir a otro monitor) |
 
-Los dos cargan los scripts de la misma carpeta (`C:/Users/DareDave/Downloads/est`): `estratos_comun.py`, `contrato_sala.py` y `sala_comun.py` son una sola copia para los dos.
+Los dos cargan los scripts de la misma carpeta (la raíz del proyecto, `.`): `estratos_comun.py`, `contrato_sala.py` y `sala_comun.py` son una sola copia para los dos.
 
 ## Montarlo la primera vez
 
@@ -24,7 +24,7 @@ Los dos cargan los scripts de la misma carpeta (`C:/Users/DareDave/Downloads/est
 3. **Sala.toe.** En TouchDesigner, un proyecto nuevo (*File › New*); guárdalo como `Sala.toe` (mejor en la misma carpeta que Estratos.toe). Si traes la sala de antes, pégala (Ctrl+V) en `/project1`. Abre su Textport (Alt+T) y lanza:
 
    ```python
-   exec(open('C:/Users/DareDave/Downloads/est/sala_virtual.py').read())
+   exec(open('sala_virtual.py').read())
    ```
 
    Monta la sala (o pone al día la que pegaste: conserva su tabla de equipos y su `dmx_patch`; si venía parada por la fase 44, la pone en marcha como estaba: *Allow Cooking*, `Activa` y cada operador que la fase 44 paró, con su valor o su expresión, que la fase 44 guardó en el storage de la sala, `parada_fase44`) y su autoprueba acaba en `AUTOPRUEBA OK`. Si la lanzas en Estratos.toe, se niega y dice esto mismo.
@@ -33,7 +33,7 @@ Los dos cargan los scripts de la misma carpeta (`C:/Users/DareDave/Downloads/est
 6. **La prueba del enlace**, en Estratos.toe con Sala.toe abierto (unos 30 s, sin tocar nada):
 
    ```python
-   exec(open('C:/Users/DareDave/Downloads/est/probar_enlace.py').read())
+   exec(open('pruebas/probar_enlace.py').read())
    ```
 
    Copia la tabla del final: H, V, P, A, E, K y L, cada uno OK o FALLO con lo que midió.

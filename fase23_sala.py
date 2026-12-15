@@ -60,11 +60,11 @@ PROBAR SIN PUBLICO NI DMX
 
 COMO USARLO
 -----------
-    exec(open('C:/Users/DareDave/Downloads/est/fase23_sala.py').read())
+    exec(open('fase23_sala.py').read())
 =============================================================================
 """
 
-CARPETA = 'C:/Users/DareDave/Downloads/est'
+CARPETA = '.'
 exec(open(CARPETA + '/estratos_comun.py', encoding='utf-8').read())
 
 VERSION = 'fase23 v4  (la tabla de fabrica, al rider: 3 focos y el estrobo; v3: dmx_canales sin filas recupera la de fabrica; la autoprueba del DMX dice por que falla)'

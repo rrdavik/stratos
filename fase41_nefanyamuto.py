@@ -58,11 +58,11 @@ PROBAR
 COMO USARLO
 -----------
   Copia la carpeta sprites del repositorio en la carpeta de los scripts y:
-    exec(open('C:/Users/DareDave/Downloads/est/fase41_nefanyamuto.py').read())
+    exec(open('fase41_nefanyamuto.py').read())
 =============================================================================
 """
 
-CARPETA = 'C:/Users/DareDave/Downloads/est'
+CARPETA = '.'
 exec(open(CARPETA + '/estratos_comun.py', encoding='utf-8').read())
 
 VERSION = 'fase41 v3  (motor v168: sale con Trumpzilla en el planeta y el mal en el 15 % de la cara visible; v2: sus parametros, en la pagina Monstruos con los de todos los monstruos)'

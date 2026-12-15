@@ -36,7 +36,7 @@ COMO VA
 
 COMO USARLO
 -----------
-    exec(open('C:/Users/DareDave/Downloads/est/fase45_demo_sala.py').read())
+    exec(open('fase45_demo_sala.py').read())
   y despues la sala: sala_virtual.py en su propio proyecto, Sala.toe.
 
   v2 (M4): lo que FASE1 oye del microfono de la sala (el drone sin onsets, una
@@ -45,7 +45,7 @@ COMO USARLO
 =============================================================================
 """
 
-CARPETA = 'C:/Users/DareDave/Downloads/est'
+CARPETA = '.'
 exec(open(CARPETA + '/estratos_comun.py', encoding='utf-8').read())
 
 VERSION = 'fase45 v7  (motor v167: en el juego, la camara recentra al monstruo del mal en la cara oscura y se queda quieta; la sala va con ella; v6: la camara persigue al monstruo del mal; v5: El grito no espera conchas; v4: Cebo y zanja trampa no espera: una concha mas y hasta el agua; v3: acaba la demo que hubiera en marcha al recargar; v2, M4: lo que FASE1 oye del microfono de la sala se prueba aqui; la sala, en Sala.toe)'

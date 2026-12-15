@@ -50,11 +50,11 @@ PROBAR SIN CAMARA
 
 COMO USARLO
 -----------
-    exec(open('C:/Users/DareDave/Downloads/est/fase24_personas.py').read())
+    exec(open('fase24_personas.py').read())
 =============================================================================
 """
 
-CARPETA = 'C:/Users/DareDave/Downloads/est'
+CARPETA = '.'
 exec(open(CARPETA + '/estratos_comun.py', encoding='utf-8').read())
 
 VERSION = 'fase24 v2  (autoprueba: personas_chop.chans() es un metodo en TouchDesigner)'
