@@ -27,7 +27,7 @@
 #   contrato()          el modulo contrato_sala (la luz por DMX)
 # =============================================================================
 
-COMUN_VERSION = 'sala_comun v8  (Aparece GENoZilla: el fallo dice donde aparecio, lo que comio y lo que tenia al lado; v7: probabilidad, el grupo: P >= 0,65 (antes 0,75; en TouchDesigner daba 0,73 creciendo la testigo) y el fallo dice que condicion no se cumple; v6: El grito no espera conchas: cava 2 y, si no las hay, encuentra el agua; v5: Canal: con 3 conchas o mas debajo la zanja de la fila queda seca y vale; v4: Cebo y zanja trampa no espera: entierra una concha y la fila cava hasta el agua; v3: el rider: tres focos, a los lados de la proyeccion y encima de la entrada; v2: probabilidad: el grupo, en una casilla interior y dentro de la camara; v1, M3: lo comun a la sala y a FASE1)'
+COMUN_VERSION = 'sala_comun v9  (Aparece GENoZilla: el fallo cuenta segundo a segundo lo que hace el monstruo y si esta Godzilla; v8: el fallo dice donde aparecio, lo que comio y lo que tenia al lado; v7: probabilidad, el grupo: P >= 0,65 (antes 0,75; en TouchDesigner daba 0,73 creciendo la testigo) y el fallo dice que condicion no se cumple; v6: El grito no espera conchas: cava 2 y, si no las hay, encuentra el agua; v5: Canal: con 3 conchas o mas debajo la zanja de la fila queda seca y vale; v4: Cebo y zanja trampa no espera: entierra una concha y la fila cava hasta el agua; v3: el rider: tres focos, a los lados de la proyeccion y encima de la entrada; v2: probabilidad: el grupo, en una casilla interior y dentro de la camara; v1, M3: lo comun a la sala y a FASE1)'
 
 import math
 
@@ -2189,6 +2189,13 @@ def observar(F, now, tc):
         reg['tam_max'] = max(reg.get('tam_max', 0.0), mo.get('tam', 0.0))
         reg.setdefault('acum_ini', mo.get('acum', 0))
         reg['acum_max'] = max(reg.get('acum_max', 0), mo.get('acum', 0))
+        if reg.get('cap') == 2 and int(tc) > reg.get('t_traza', -1):     # v9: segundo a segundo (para el fallo)
+            reg['t_traza'] = int(tc)
+            bien_ = J.get('bien') or {}
+            reg.setdefault('traza', []).append('%ds %s c%s->%s a%s%s' % (
+                int(tc), mo.get('estado'), mo.get('celda'), mo.get('objetivo'), mo.get('acum'),
+                '' if bien_.get('estado') in (None, 'espera') else ' godzilla %s c%s' % (bien_.get('estado'),
+                                                                                       bien_.get('celda'))))
         if 'celda_ini' not in reg:      # v8: donde aparece y lo que tiene al lado (para el fallo)
             reg['celda_ini'] = mo.get('celda')
             reg['vecinas_ini'] = [(x, W['occ'][x]) for x in m.NEIGH[mo['celda']]]
@@ -2273,8 +2280,9 @@ def comprobar_capitulo(F, k, reg, now):
         bien = mal >= 1 and reg.get('tam_max', 0.0) >= 1.0 - 1e-9
         return (bien, '%d brotes del mal, tamano maximo %.2f%s' % (
             mal, reg.get('tam_max', 0.0), '' if bien else
-            '; aparecio en la celda %s, acum %s -> %s, vecinas (celda, ocupacion) %s' % (
-                reg.get('celda_ini'), reg.get('acum_ini'), reg.get('acum_max'), reg.get('vecinas_ini'))))
+            '; aparecio en la celda %s, acum %s -> %s, vecinas (celda, ocupacion) %s; traza: %s' % (
+                reg.get('celda_ini'), reg.get('acum_ini'), reg.get('acum_max'), reg.get('vecinas_ini'),
+                ' | '.join(reg.get('traza', ())))))
     if k == 3:
         b = refs.get('brote')
         if b is None:
