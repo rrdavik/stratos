@@ -25,7 +25,7 @@
 # guardar el .toe y a recargar el motor.
 # =============================================================================
 
-MOTOR_VERSION = 'motor v171'      # v171: la partida GENoZilla acaba tambien al colapso numero Rondas; v170: con la partida acabada, el reloj del marcador cuenta atras hasta la siguiente; v169: cada partida acabada deja su linea bajo el marcador y otra empieza a los Reiniciopartida s (6 min); v168: el mal se hereda y NefanyaMuto sale con el mal; v167: en el juego, la camara recentra al monstruo del mal; el historial, en docs/HISTORIAL_MOTOR.md
+MOTOR_VERSION = 'motor v172'      # v172: en Aparece GENoZilla el monstruo aparece junto a lo que puede comer pequeno (en un mundo casi lleno no llegaba a grande); v171: la partida GENoZilla acaba tambien al colapso numero Rondas; v170: con la partida acabada, el reloj del marcador cuenta atras hasta la siguiente; v169: cada partida acabada deja su linea bajo el marcador y otra empieza a los Reiniciopartida s (6 min); v168: el mal se hereda y NefanyaMuto sale con el mal; v167: en el juego, la camara recentra al monstruo del mal; el historial, en docs/HISTORIAL_MOTOR.md
 
 import math
 import time as _time
@@ -18477,6 +18477,40 @@ def celda_aparicion(W, cfg, vis=None):
     return max(libre, key=borde)
 
 
+def celda_aparicion_comida(W, cfg, acum=0, vis=None):
+    """Motor v172 (Aparece GENoZilla): como celda_aparicion, pero entre las celdas vacias
+    elige la que tiene al lado mas comida para el monstruo pequeno (ni mal, ni fusion, ni
+    corona), hasta lo que le falta para la forma grande (Ocupacionmax - acum); despues, lo
+    de la segunda corona y el borde de entrada. En un mundo casi lleno, la vacia del borde
+    podia quedar lejos de todo lo comestible y el capitulo acababa sin la forma grande.
+    Sin celdas vacias, celda_aparicion."""
+    J = W['juego']
+    vis = cara_visible(cfg) if vis is None else vis
+    mar = mar_mon(W, cfg)
+    tope = min(cfg['th_fusion'], cfg['th_crown'])
+    falta = max(1, int(cfg['ocupacion_max']) - int(acum))
+
+    def comida(celdas):
+        return sum(W['occ'][x] for x in celdas if 0 < W['occ'][x] < tope and W['sp'][x] != MAL)
+
+    libre = []
+    for grupo in (vis, range(N)):
+        libre = [i for i in grupo if W['occ'][i] <= 0 and i not in J['zanjas'] and i not in mar]
+        if libre:
+            break
+    if not libre:
+        return celda_aparicion(W, cfg, vis)
+    lon0 = float(cfg.get('lon_central', 0.0))
+    sg = J.get('giro', 1.0)
+
+    def clave(i):
+        cerca = comida(NEIGH[i])
+        anillo = set(x for v in NEIGH[i] for x in NEIGH[v]) - set(NEIGH[i]) - {i}
+        d = (lonlat_celda(i)[1] - lon0 + 180.0) % 360.0 - 180.0
+        return (min(falta, cerca), min(falta, cerca + comida(anillo)), sg * d, _hash01(i, J['mon']['n'] + 1, 33))
+    return max(libre, key=clave)
+
+
 def aparecer(W, cfg, now, celda):
     J = W['juego']
     n = J['mon']['n'] + 1
@@ -22224,7 +22258,8 @@ def _demo_tick(W, cfg, cap, now, t, r):
     if J is not None and t >= 0.0:
         m = J['mon']
         if cap == 2 and t >= 1.0 and _una_vez('aparece'):
-            c = celda_aparicion(W, cfg)     # v122: con 2 ya comidos (con la mitad de dano llega a grande igual)
+            # v122: con 2 ya comidos (con la mitad de dano llega a grande igual); v172: junto a su comida
+            c = celda_aparicion_comida(W, cfg, acum=2)
             if _demo_monstruo(W, cfg, now, c, acum=2) is not None:
                 hecho.append('aparece en %d' % c)
         elif cap == 5 and t >= 6.0 and _una_vez('aparece'):
