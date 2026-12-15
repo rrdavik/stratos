@@ -25,7 +25,7 @@
 # guardar el .toe y a recargar el motor.
 # =============================================================================
 
-MOTOR_VERSION = 'motor v174'      # v174: en Aparece GENoZilla, mientras es pequeno, va a la presa mas cercana de la cara visible; v173: en Aparece GENoZilla aparece donde su primera presa es una vecina de la cara visible; v172: en Aparece GENoZilla el monstruo aparece junto a lo que puede comer pequeno (en un mundo casi lleno no llegaba a grande); v171: la partida GENoZilla acaba tambien al colapso numero Rondas; v170: con la partida acabada, el reloj del marcador cuenta atras hasta la siguiente; v169: cada partida acabada deja su linea bajo el marcador y otra empieza a los Reiniciopartida s (6 min); v168: el mal se hereda y NefanyaMuto sale con el mal; v167: en el juego, la camara recentra al monstruo del mal; el historial, en docs/HISTORIAL_MOTOR.md
+MOTOR_VERSION = 'motor v175'      # v175: en Aparece GENoZilla, la presa que mas comida le da por paso que anda; v174: en Aparece GENoZilla, mientras es pequeno, va a la presa mas cercana (lo que le cuesta andar); v173: en Aparece GENoZilla aparece donde su primera presa es una vecina de la cara visible; v172: en Aparece GENoZilla el monstruo aparece junto a lo que puede comer pequeno (en un mundo casi lleno no llegaba a grande); v171: la partida GENoZilla acaba tambien al colapso numero Rondas; v170: con la partida acabada, el reloj del marcador cuenta atras hasta la siguiente; v169: cada partida acabada deja su linea bajo el marcador y otra empieza a los Reiniciopartida s (6 min); v168: el mal se hereda y NefanyaMuto sale con el mal; v167: en el juego, la camara recentra al monstruo del mal; el historial, en docs/HISTORIAL_MOTOR.md
 
 import math
 import time as _time
@@ -22175,20 +22175,23 @@ def _demo_monstruo(W, cfg, now, celda, acum=0):
 
 
 def _demo_presa_cercana(W, cfg, m):
-    """Motor v174 (Aparece GENoZilla): mientras es pequeno y busca, a la presa comestible
-    mas cercana (de la cara visible, como la busca el), no a la mas prospera: en un mundo
-    casi lleno la mas prospera podia quedar a 3 o 4 celdas (unos 4 s cada una) y el
-    capitulo acababa sin la forma grande. Devuelve la presa nueva o None."""
+    """Motor v174 (Aparece GENoZilla): mientras es pequeno y busca, a la presa que mas le
+    acerca a la forma grande por paso que anda, no a la mas prospera: en un mundo casi
+    lleno la mas prospera podia quedar a 3 o 4 celdas (unos 4 s cada una) y el capitulo
+    acababa sin la forma grande. Motor v175: comida por paso, min(occ, lo que le falta) /
+    (1 + pasos), con los pasos de verdad (sin el castigo de la cara oculta, que solo
+    desempata): la v174 iba a la mas cercana y comia celdas de 1 en 1. Devuelve la presa
+    nueva o None."""
     if m.get('celda') is None or grande(m) or m.get('estado') != 'busca':
         return None
     vis = frozenset(cara_visible(cfg)) if luz_mon_on(cfg) else None
-    dist, prev = dijkstra_mon(W, cfg, m['celda'], (), True, vis)
+    dist, prev = dijkstra_mon(W, cfg, m['celda'], (), True, None)
     cand = [c for c in dist if comestible(W, cfg, m, c)]
-    if vis is not None:
-        cand = [c for c in cand if c in vis] or cand
     if not cand:
         return None
-    t = min(cand, key=lambda c: (dist[c], -W['occ'][c], c))
+    falta = max(1, int(cfg['ocupacion_max']) - int(m.get('acum', 0)))
+    t = max(cand, key=lambda c: (min(W['occ'][c], falta) / (1.0 + dist[c]), -dist[c],
+                                 vis is None or c in vis, W['occ'][c], -c))
     if t == m.get('objetivo'):
         return None
     camino = []
@@ -22319,7 +22322,7 @@ def _demo_tick(W, cfg, cap, now, t, r):
         elif cap == 12 and t >= 3.0 and _una_vez('fin'):
             J['fin_ya'] = True          # el fin de ronda, ya (v143: tambien en la partida libre)
             hecho.append('fin de ronda')
-        if cap == 2 and 'aparece' in _GUION['hechos']:     # v174: pequeno, a lo mas cercano
+        if cap == 2 and 'aparece' in _GUION['hechos']:     # v174: pequeno, a lo mas cercano (v175: comida por paso)
             p_ = _demo_presa_cercana(W, cfg, J['mon'])
             if p_ is not None:
                 hecho.append('a la presa mas cercana, celda %d' % p_)
