@@ -556,4 +556,30 @@ Text DAT `motor` no cargue ~530 lineas de comentarios; las notas nuevas van en e
                 La paciencia solo cuenta celdas con suelo firme. Fuera Reservanaturaleza y
                 Techonaturaleza. Leyenda: MEZCLA crec ... suelo 48% / MEZCLA madurez ...
                 sorteo 20/40/40 ... agua 5.
+                Motor v179 (fase 38 v6): LOS SONIDOS DE TRUMPZILLA SUENAN SIEMPRE. En
+                TouchDesigner Trumpzilla no sonaba nunca: Carpetasontrump estaba en modo
+                expresion con la ruta escrita tal cual (C:\\Users\\...\\sonidos\\trump),
+                que no es Python; eval() fallaba y sonar_trump hacia return None sin
+                avisar (debajo quedaba el valor de la v4, D:/Docs/..., que no existe). Ahora
+                carpeta_trump_par da las candidatas en orden (lo que da eval(), la
+                expresion tomada como ruta, el valor constante y SON_TRUMP_DEFECTO,
+                sonidos/trump); sonar_trump suena con la primera que tenga mp3
+                (sonidos_de_par) y avisa una vez si eval() falla o si suena otra carpeta.
+                La fase 38 v6, en cada ejecucion, deja Carpetasontrump en modo constante
+                con la primera candidata con mp3 (sonidos/trump si es la del proyecto).
+                _say acepta cuantas veces avisa (veces, 8 por defecto).
+                Motor v180 (comun v117, fase 38 v7): DELAY Y REVERB EN LOS SONIDOS DE
+                TRUMPZILLA. son_trump -> son_trump_fx (Script CHOP en Time Slice, sus
+                callbacks solo llaman a son_fx_cook) -> son_trump_out. v = x + Delaytrump
+                * delay(x) (d[n] = x[n] + Feedbackdelay * d[n-D], D = Tiempodelay s; la
+                linea, 1,5 s + 258 muestras), luego y = v + Reverbtrump * reverb(v): una
+                Freeverb reducida por canal (4 peines de 1116, 1188, 1277 y 1356 muestras a
+                44,1 kHz, g = 0,7 + 0,28 Salareverb, amortiguado FIR 0,7 y[n-D] + 0,3
+                y[n-D-1], entrada x 0,09; 2 pasa todo de 556 y 441, g 0,5; el derecho, 23
+                muestras mas). Cada bloque va en trozos de SON_FX_TROZO (256) muestras como
+                mucho, menos que el retardo mas corto, y cada filtro realimentado se
+                calcula con numpy sin bucle por muestra (son_fx_bloque; el estado en
+                _SON_FX, que se rehace si cambian los canales o el rate). Con las dos
+                mezclas a 0, la entrada tal cual y sin colas. (La v178 y la comun v116 son
+                de una copia local que no estaba en el repositorio.)
 ```

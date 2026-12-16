@@ -25,7 +25,7 @@
 # guardar el .toe y a recargar el motor.
 # =============================================================================
 
-MOTOR_VERSION = 'motor v177'      # v177: los sonidos de Trumpzilla, en el proyecto (sonidos/trump: relativa, desde src/ o la carpeta del .toe); v176: los sonidos de Trumpzilla (un mp3 al azar de Carpetasontrump al aparecer y al encontrarse con Godzilla o NefanyaMuto); v175: en Aparece GENoZilla, la presa que mas comida le da por paso que anda; v174: en Aparece GENoZilla, mientras es pequeno, va a la presa mas cercana (lo que le cuesta andar); v173: en Aparece GENoZilla aparece donde su primera presa es una vecina de la cara visible; v172: en Aparece GENoZilla el monstruo aparece junto a lo que puede comer pequeno (en un mundo casi lleno no llegaba a grande); v171: la partida GENoZilla acaba tambien al colapso numero Rondas; v170: con la partida acabada, el reloj del marcador cuenta atras hasta la siguiente; v169: cada partida acabada deja su linea bajo el marcador y otra empieza a los Reiniciopartida s (6 min); v168: el mal se hereda y NefanyaMuto sale con el mal; v167: en el juego, la camara recentra al monstruo del mal; el historial, en docs/HISTORIAL_MOTOR.md
+MOTOR_VERSION = 'motor v180'      # v180: delay y reverb en los sonidos de Trumpzilla (son_trump_fx: Delaytrump, Tiempodelay, Feedbackdelay, Reverbtrump, Salareverb); v179: los sonidos de Trumpzilla suenan aunque Carpetasontrump no se evalue (candidatas: eval, expr como ruta, val, sonidos/trump) y lo avisan; v177: los sonidos de Trumpzilla, en el proyecto (sonidos/trump: relativa, desde src/ o la carpeta del .toe); v176: los sonidos de Trumpzilla (un mp3 al azar de Carpetasontrump al aparecer y al encontrarse con Godzilla o NefanyaMuto); v175: en Aparece GENoZilla, la presa que mas comida le da por paso que anda; v174: en Aparece GENoZilla, mientras es pequeno, va a la presa mas cercana (lo que le cuesta andar); v173: en Aparece GENoZilla aparece donde su primera presa es una vecina de la cara visible; v172: en Aparece GENoZilla el monstruo aparece junto a lo que puede comer pequeno (en un mundo casi lleno no llegaba a grande); v171: la partida GENoZilla acaba tambien al colapso numero Rondas; v170: con la partida acabada, el reloj del marcador cuenta atras hasta la siguiente; v169: cada partida acabada deja su linea bajo el marcador y otra empieza a los Reiniciopartida s (6 min); v168: el mal se hereda y NefanyaMuto sale con el mal; v167: en el juego, la camara recentra al monstruo del mal; el historial, en docs/HISTORIAL_MOTOR.md
 
 import math
 import time as _time
@@ -23270,9 +23270,9 @@ def _log(row):
         t.deleteRow(1)
 
 
-def _say(key, text):
+def _say(key, text, veces=8):
     n = _CACHE['printed'].get(key, 0)
-    if n < 8:
+    if n < veces:
         print(text)
         _CACHE['printed'][key] = n + 1
 
@@ -23558,20 +23558,74 @@ def elegir_sonido(lista, ultimo=None, azar=None):
     return (azar or random).choice(opciones)
 
 
+SON_TRUMP_DEFECTO = 'sonidos/trump'     # motor v179: la del proyecto, la ultima candidata
+
+
+def _ruta_limpia(c):
+    """Una ruta escrita a mano: sin comillas ni espacios, con barras / (motor v179)."""
+    c = str(c if c is not None else '').strip().strip('"\'').strip()
+    return c.replace('\\\\', '/').replace('\\', '/').rstrip('/')
+
+
+def carpeta_trump_par(p):
+    """Motor v179: las carpetas candidatas de los sonidos, en orden y sin repetir: lo que
+    da p.eval(); la expresion tomada como ruta (en modo expresion con una ruta escrita tal
+    cual, C:\\..., eval() falla); el valor constante (p.val); y sonidos/trump. Si eval()
+    falla, lo avisa una vez."""
+    cands = []
+
+    def poner(c):
+        c = _ruta_limpia(c)
+        if c and c not in cands:
+            cands.append(c)
+    if p is not None:
+        try:
+            poner(p.eval())
+        except Exception as e:
+            _say('son_trump_par', 'AVISO  Carpetasontrump no se evalua (%s): ponlo en modo constante (sin '
+                 'expresion) o relanza fase38_trumpzilla.py; busco los mp3 en su texto y en %s'
+                 % (str(e).splitlines()[0] if str(e) else type(e).__name__, SON_TRUMP_DEFECTO), 1)
+        for campo in ('expr', 'val'):
+            try:
+                poner(getattr(p, campo))
+            except Exception:
+                pass
+    poner(SON_TRUMP_DEFECTO)
+    return cands
+
+
+def sonidos_de_par(p):
+    """Motor v179: (carpeta, lista, candidatas): la primera candidata de carpeta_trump_par
+    con mp3 (o, si ninguna tiene, la primera con la lista vacia)."""
+    cands = carpeta_trump_par(p)
+    for c in cands:
+        lista = lista_sonidos(c)
+        if lista:
+            return c, lista, cands
+    return cands[0], [], cands
+
+
 def sonar_trump(motivo=''):
-    """Suena un archivo al azar de Carpetasontrump (si Sontrump esta encendido). Devuelve la ruta."""
+    """Suena un archivo al azar de Carpetasontrump (si Sontrump esta encendido). Devuelve la ruta.
+    Motor v179: si Carpetasontrump no se evalua o no tiene mp3, la primera candidata que tenga
+    (carpeta_trump_par), y lo avisa; ningun fallo se queda en silencio."""
     b = parent()
     try:
         if not bool(b.par.Sontrump.eval()):
             return None
-        carpeta = str(b.par.Carpetasontrump.eval())
-    except Exception:
+    except Exception as e:
+        _say('son_trump_on', 'AVISO  sonidos de Trumpzilla: Sontrump: %s' % e, 1)
         return None
-    lista = lista_sonidos(carpeta)
+    p = getattr(b.par, 'Carpetasontrump', None)
+    carpeta, lista, cands = sonidos_de_par(p)
     f = elegir_sonido(lista, _SON.get('ultimo'))
     if f is None:
-        _say('son_trump_vacia', 'AVISO  sonidos de Trumpzilla: no hay mp3 en %s' % _SON['carpeta'])
+        _say('son_trump_vacia', 'AVISO  sonidos de Trumpzilla: no hay mp3 en %s'
+             % ', '.join(carpeta_sonidos(c) for c in cands))
         return None
+    if carpeta != cands[0]:
+        _say('son_trump_otra', 'AVISO  sonidos de Trumpzilla: Carpetasontrump (%s) no tiene mp3; suenan los de %s'
+             % (cands[0], _SON['carpeta']), 1)
     o = b.op('son_trump')
     if o is None:
         _say('son_trump_op', 'AVISO  sonidos de Trumpzilla: falta son_trump (aplica fase38_trumpzilla.py)')
@@ -23604,6 +23658,168 @@ def sonidos_trump_tick(W, now):
         if 0.0 <= now - float(t) < SON_TRUMP_RECIENTE:
             sono = sonar_trump(motivo) or sono
     return sono
+
+
+# --- motor v180: delay y reverb en los sonidos de Trumpzilla ----------------------
+# son_trump -> son_trump_fx (Script CHOP, en Time Slice: un bloque de audio por cocinado)
+# -> son_trump_out. Primero el delay, v = x + Delaytrump * delay(x), con realimentacion
+# Feedbackdelay y Tiempodelay s entre ecos; luego la reverb, y = v + Reverbtrump * reverb(v):
+# una Freeverb reducida (4 peines con amortiguado y 2 pasa todo por canal; el derecho, 23
+# muestras mas largo). Salareverb, el largo de la cola. Con las dos mezclas a 0, la salida es
+# la entrada y se borran las colas. Cada bloque va en trozos de SON_FX_TROZO muestras como
+# mucho, menos que el retardo mas corto: asi cada filtro realimentado se calcula con numpy,
+# sin bucle por muestra.
+
+SON_FX_TROZO = 256
+SON_FX_PEINES = (1116, 1188, 1277, 1356)        # muestras a 44,1 kHz (se escalan con el rate)
+SON_FX_PASATODO = (556, 441)
+SON_FX_ESTEREO = 23                             # el canal derecho, tantas muestras mas
+SON_FX_AMORT = 0.3                              # el amortiguado de los peines
+SON_FX_ENTRADA = 0.09                           # la entrada a los peines (mezcla 1: la cola al nivel del original)
+SON_FX_G_PASATODO = 0.5
+SON_FX_DELAY_MAX = 1.5                          # s
+SON_FX_PARS = (('Delaytrump', 'delay', 0.25, 0.0, 1.0), ('Tiempodelay', 'tiempo', 0.3, 0.02, SON_FX_DELAY_MAX),
+               ('Feedbackdelay', 'feedback', 0.35, 0.0, 0.9), ('Reverbtrump', 'reverb', 0.3, 0.0, 1.0),
+               ('Salareverb', 'sala', 0.6, 0.0, 1.0))
+_SON_FX = {}
+
+
+class _Linea(object):
+    """Una linea de retardo circular (numpy): leer(D, n) da las n muestras de hace D (D >= n),
+    escribir(v) anade las nuevas."""
+    __slots__ = ('b', 'w', 'L')
+
+    def __init__(self, L):
+        import numpy
+        self.b = numpy.zeros(int(L), dtype=numpy.float64)
+        self.w = 0
+        self.L = int(L)
+
+    def leer(self, D, n):
+        import numpy
+        i = (self.w - D) % self.L
+        if i + n <= self.L:
+            return self.b[i:i + n].copy()
+        return numpy.concatenate((self.b[i:], self.b[:n - (self.L - i)]))
+
+    def escribir(self, v):
+        n = len(v)
+        i = self.w
+        if i + n <= self.L:
+            self.b[i:i + n] = v
+        else:
+            k = self.L - i
+            self.b[i:] = v[:k]
+            self.b[:n - k] = v[k:]
+        self.w = (i + n) % self.L
+
+
+def _son_fx_estado(nch, rate):
+    """Las lineas de cada canal (se rehacen si cambian los canales o el rate)."""
+    clave = (int(nch), float(rate))
+    if _SON_FX.get('clave') != clave:
+        esc = float(rate) / 44100.0
+        canales = []
+        for i in range(int(nch)):
+            extra = SON_FX_ESTEREO * (i % 2)
+            peines = [max(2, int(round(d * esc)) + extra) for d in SON_FX_PEINES]
+            pasa = [max(2, int(round(d * esc)) + extra) for d in SON_FX_PASATODO]
+            canales.append(dict(
+                delay=_Linea(int(SON_FX_DELAY_MAX * rate) + 258),
+                peines=[(_Linea(d + 2), d) for d in peines],
+                pasa=[(_Linea(d + 1), d) for d in pasa]))
+        _SON_FX.clear()
+        _SON_FX.update(clave=clave, canales=canales,
+                       minimo=min([d for c in canales for _, d in c['peines'] + c['pasa']] or [SON_FX_TROZO]))
+    return _SON_FX
+
+
+def son_fx_pars(p=None):
+    """Los cinco parametros del efecto (de FASE1 o, sin el, su valor por defecto), acotados."""
+    out = {}
+    for nombre, k, defecto, lo, hi in SON_FX_PARS:
+        v = defecto
+        try:
+            if p is not None and getattr(p, nombre, None) is not None:
+                v = float(getattr(p, nombre).eval())
+        except Exception:
+            pass
+        out[k] = min(hi, max(lo, v))
+    return out
+
+
+def son_fx_bloque(x, rate, pars):
+    """El delay y la reverb de un bloque x (canales x muestras); devuelve y (igual forma).
+    Con las dos mezclas a 0, x tal cual y sin colas."""
+    import numpy
+    x = numpy.asarray(x, dtype=numpy.float64)
+    if x.ndim == 1:
+        x = x[None, :]
+    dm, rm = float(pars.get('delay', 0.0)), float(pars.get('reverb', 0.0))
+    if (dm <= 0.0 and rm <= 0.0) or x.size == 0 or not rate:
+        _SON_FX.clear()
+        return x.copy()
+    nch, n = x.shape
+    E = _son_fx_estado(nch, rate)
+    Ldel = int(SON_FX_DELAY_MAX * rate) + 258
+    D = int(round(min(SON_FX_DELAY_MAX, max(0.001, float(pars.get('tiempo', 0.3)))) * rate))
+    D = max(1, min(Ldel - 2, D))
+    fb = min(0.95, max(0.0, float(pars.get('feedback', 0.0))))
+    g = 0.7 + 0.28 * min(1.0, max(0.0, float(pars.get('sala', 0.5))))
+    trozo = max(1, min(SON_FX_TROZO, D, E['minimo']))
+    a, b_ = 1.0 - SON_FX_AMORT, SON_FX_AMORT
+    y = numpy.empty_like(x)
+    for ci in range(nch):
+        C = E['canales'][ci]
+        xc = x[ci]
+        for k0 in range(0, n, trozo):
+            xs = xc[k0:k0 + trozo]
+            m = len(xs)
+            # delay: d[n] = x[n] + fb * d[n-D]; con efecto, d[n-D]
+            dl = C['delay']
+            eco = dl.leer(D, m)
+            dl.escribir(xs + fb * eco)
+            v = xs + dm * eco
+            if rm > 0.0:
+                ent = v * SON_FX_ENTRADA
+                suma = numpy.zeros(m)
+                for L, Dc in C['peines']:
+                    h = L.leer(Dc + 1, m + 1)          # y[n-D-1] .. y[n-D+m-1]
+                    sal = a * h[1:] + b_ * h[:-1]       # (1-amort) y[n-D] + amort y[n-D-1]
+                    L.escribir(ent + g * sal)
+                    suma += h[1:]                       # la salida del peine: y[n-D]
+                s_ = suma
+                for L, Da in C['pasa']:
+                    bd = L.leer(Da, m)                  # b[n-D]
+                    L.escribir(s_ + SON_FX_G_PASATODO * bd)
+                    s_ = bd - s_
+                v = v + rm * s_
+            y[ci, k0:k0 + m] = v
+    return y
+
+
+def son_fx_cook(scriptOp):
+    """onCook del Script CHOP son_trump_fx (motor v180): copia son_trump y, si hay mezcla,
+    le pone el delay y la reverb. En Time Slice: no toca numSamples."""
+    inp = scriptOp.inputs[0] if scriptOp.inputs else None
+    scriptOp.clear()
+    if inp is None:
+        return
+    scriptOp.copy(inp)
+    pars = son_fx_pars(getattr(parent(), 'par', None))
+    if pars['delay'] <= 0.0 and pars['reverb'] <= 0.0:
+        _SON_FX.clear()
+        return
+    try:
+        x = inp.numpyArray()
+        if x is None or not getattr(x, 'size', 0):
+            return
+        y = son_fx_bloque(x, float(getattr(inp, 'rate', 44100.0) or 44100.0), pars)
+        for i, ch in enumerate(scriptOp.chans()):
+            if i < y.shape[0]:
+                ch.vals = y[i].tolist()
+    except Exception as e:
+        _say('son_trump_fx', 'AVISO  son_trump_fx: %s' % e)
 
 
 def frame_tick():
