@@ -63,7 +63,7 @@ except NameError:
     CARPETA = '.'   # fuera de TouchDesigner (pruebas): la carpeta del repositorio
 exec(open(CARPETA + '/estratos_comun.py', encoding='utf-8').read())
 
-VERSION = 'fase42 v2  (el Godzilla azul sale con NefanyaMuto, su rival, y lucha por el bien)'
+VERSION = 'fase42 v3  (motor v178: la prueba de solo Trumpzilla, 4 movimientos (16 pasos cada uno); v2: el Godzilla azul sale con NefanyaMuto, su rival, y lucha por el bien)'
 banner(VERSION)
 
 base = require_base(42)
@@ -189,7 +189,8 @@ def _prueba(t, m, copy):
         for k, x in enumerate(vis_[::7]):
             _poner(m, W2, x, 2 + k % 3)
         m.aparecer(W2, cfg_, S2.now, a)
-        for _ in range(16):
+        # v3 (motor v178): 4 movimientos del monstruo, como antes (32 pasos a 8 por movimiento)
+        for _ in range(2 * max(1, int(cfg_['paso_monstruo']) // int(cfg_['paso_juego']))):
             S2.pasos(W2, cfg_, 2)
             m.build_instances(W2, cfg_, S2.now)
         J = W2['juego']

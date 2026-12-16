@@ -31,7 +31,7 @@ QUE HACE
                borde y se dan manotazos Pasoslucha pasos de juego (8): ni andan
                ni devoran; uno da (furia, se echa encima) y el otro recibe (mueca,
                tiembla), por turnos. Luego cada uno vuelve a la celda de la que
-               venia y hay Tregua pasos (16) en que no se cruzan ni se pelean.
+               venia y hay Tregua pasos (32) en que no se cruzan ni se pelean.
   EMOCIONES    el atlas sprites/godzilla_emociones.png (mismo formato que el de
                Trumpzilla, mismo shader): serio al aparecer, enfado al buscar
                (furia grande), rie al crear (carcajada grande), calma sin mal que
@@ -75,7 +75,7 @@ except NameError:
     CARPETA = '.'   # fuera de TouchDesigner (pruebas): la carpeta del repositorio
 exec(open(CARPETA + '/estratos_comun.py', encoding='utf-8').read())
 
-VERSION = 'fase40 v4  (sus parametros, en la pagina Monstruos con los de todos los monstruos)'
+VERSION = 'fase40 v5  (motor v178: Tregua 32 pasos, dos movimientos de 16; la ronda de la sala vacia, 20 movimientos; v4: sus parametros, en la pagina Monstruos con los de todos los monstruos)'
 banner(VERSION)
 
 base = require_base(40)
@@ -98,14 +98,15 @@ add_par(base, page, 'menu', 'Godzillasala', 'Cuando sale', 'vacia', menu=list(m.
 add_par(base, page, 'float', 'Tvacia', 'Sala vacia (s sin nadie)', 15.0, 0.0, 300.0, clamp=True)
 add_par(base, page, 'int', 'Malgodzilla', 'Celdas del mal para que aparezca', 1, 1, 64, clamp=True)
 add_par(base, page, 'int', 'Pasoslucha', 'Pasos de la lucha (manotazos)', 8, 1, 64, clamp=True)
-add_par(base, page, 'int', 'Tregua', 'Pasos de tregua tras la lucha', 16, 0, 256, clamp=True)
+add_par(base, page, 'int', 'Tregua', 'Pasos de tregua tras la lucha', 32, 0, 256, clamp=True)
+renew_default(base, 'Tregua', 16, 32)      # v5: dos movimientos de un monstruo (16 pasos cada uno)
 add_par(base, page, 'float', 'Altogodzilla', 'Alto de Godzilla (celdas, por tam)', 0.8, 0.2, 4.0, clamp=True)
 add_par(base, page, 'menu', 'Emociongodzilla', 'Emocion de Godzilla', 'auto', menu=['auto'] + list(m.EMOCIONES_MON),
         menu_labels=['Auto (por su estado)'] + [e.capitalize() for e in m.EMOCIONES_MON])
 add_par(base, page, 'pulse', 'Simgodzilla', 'Simular Godzilla (aparece ya)')
 add_par(base, page, 'pulse', 'Simlucha', 'Simular la lucha (junto a Trumpzilla)')
 monstruos_al_dia(base, _movidos)
-ok('pagina Monstruos (Fase40): Godzilla, Godzillasala (vacia), Tvacia 15 s, Malgodzilla 1, Pasoslucha 8, Tregua 16, '
+ok('pagina Monstruos (Fase40): Godzilla, Godzillasala (vacia), Tvacia 15 s, Malgodzilla 1, Pasoslucha 8, Tregua 32, '
    'Altogodzilla 0,8, Emociongodzilla (auto), Simgodzilla, Simlucha')
 
 # -----------------------------------------------------------------------------
@@ -125,7 +126,7 @@ leeme(base, 40, """FASE 40 - GODZILLA, EL MONSTRUO DE LA CREACION
   tierra (lo construido, tierra firme, carreteras y vias), como Trumpzilla. Si llega
   gente, saluda y se va. Si los dos monstruos quedan en celdas contiguas, se
   acercan al borde y se dan manotazos Pasoslucha pasos (8); luego cada uno
-  vuelve a la celda de la que venia, con Tregua pasos (16) sin cruzarse.
+  vuelve a la celda de la que venia, con Tregua pasos (32) sin cruzarse.
   Simgodzilla: aparece ya. Simlucha: la lucha junto a Trumpzilla.""")
 
 print_report()
@@ -177,7 +178,7 @@ def _prueba(t, m, copy):
     base.par.Spritemonstruo = True
     base.par.Emocion = 'auto'
     for nm, v in (('Godzillasala', 'vacia'), ('Tvacia', 15.0), ('Malgodzilla', 1), ('Pasoslucha', 8),
-                  ('Tregua', 16), ('Altogodzilla', 0.8), ('Emociongodzilla', 'auto')):
+                  ('Tregua', 32), ('Altogodzilla', 0.8), ('Emociongodzilla', 'auto')):
         setattr(base.par, nm, v)
     S = SalaJuego(base, m, absTime.seconds + 5100.0, godzilla=True)
 
@@ -354,7 +355,10 @@ def _prueba(t, m, copy):
             and sin['godzilla'] == [] and W['juego'] is not None and W['juego'].get('lucha') is None
             and apagado == [], '%s | %s | %s' % (msg_l, leg_g.strip(), leg_l.strip()))
 
-    # 7. sala vacia toda la ronda: el mal no se lo lleva todo, y el resultado es determinista
+    # 7. sala vacia toda la ronda: el mal no se lo lleva todo, y el resultado es determinista.
+    # v5 (motor v178): 20 movimientos de los monstruos, como antes (160 pasos a 8 por movimiento)
+    n_pasos = 20 * max(1, int(m.cfg()['paso_monstruo']) // int(m.cfg()['paso_juego']))
+
     def ronda(**over):
         S3 = SalaJuego(base, m, absTime.seconds + 6400.0, godzilla=True)
         W3, c3 = S3.nuevo(4)
@@ -362,15 +366,15 @@ def _prueba(t, m, copy):
         for k, x in enumerate(sorted(m.cara_visible(cfg_))[::3]):
             _poner(m, W3, x, 2 + k % 4)
         m.aparecer(W3, cfg_, S3.now, a)
-        for _ in range(40):
+        for _ in range(n_pasos // 4):
             S3.pasos(W3, cfg_, 4)
         J3 = W3['juego']
         return copy.deepcopy((W3['occ'], W3['sp'], J3['recuento'], J3.get('creados', 0), J3.get('luchas', 0)))
     r1 = ronda(t_vacia=0.0)
     r2 = ronda(t_vacia=0.0)
     solo = ronda(t_vacia=0.0, godzilla=0)
-    t.check('sala vacia 160 pasos: con Godzilla el mal acaba con menos celdas que sin el (crea %d, luchas %d); '
-            'dos veces la misma ronda, el mismo resultado' % (r1[3], r1[4]),
+    t.check('sala vacia %d pasos: con Godzilla el mal acaba con menos celdas que sin el (crea %d, luchas %d); '
+            'dos veces la misma ronda, el mismo resultado' % (n_pasos, r1[3], r1[4]),
             r1 == r2 and r1[3] > 0 and r1[2]['mal'] < solo[2]['mal'],
             'mal %d con Godzilla, %d sin; publico %d / %d' % (r1[2]['mal'], solo[2]['mal'], r1[2]['publico'],
                                                             solo[2]['publico']))

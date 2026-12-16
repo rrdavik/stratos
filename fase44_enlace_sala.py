@@ -80,7 +80,7 @@ except NameError:
     CARPETA = '.'   # fuera de TouchDesigner (pruebas): la carpeta del repositorio
 exec(open(CARPETA + '/estratos_comun.py', encoding='utf-8').read())
 
-VERSION = 'fase44 v5  (v5: A en bandas por OSC, sin Touch In; v4: la direccion del OSC Out es address en TD; v3: M4 y M5: la sala en Sala.toe; FASE1 limpia lo que una sala de antes le dejo y la para)'
+VERSION = 'fase44 v6  (motor v178: la prueba de P mide el suelo ya con Fuente = simulada; v5: A en bandas por OSC, sin Touch In; v4: la direccion del OSC Out es address en TD; v3: M4 y M5: la sala en Sala.toe; FASE1 limpia lo que una sala de antes le dejo y la para)'
 banner(VERSION)
 
 base = require_base(44)
@@ -618,10 +618,10 @@ def prueba_personas(t, m, k, e, oi):
         base.par.Enlacesala = True
         base.par.Fuente = 'camara'
         fuente0 = str(base.par.Fuente.eval())
-        c1 = m.cfg()
         now = absTime.seconds
         gente = [(0.0, 0.0, 1.7), (1.0, -0.5, 1.6)]
         manda(now, True, gente)
+        c1 = m.cfg()        # v6: ya con Fuente = simulada (con la camara, Salaalcance cambia el suelo)
         quiero = [['%.3f' % (x + 0.5 * c1['ancho_sala']), '%.3f' % (z + 0.5 * c1['fondo_sala']), '%.2f' % h]
                   for x, z, h in gente]
         filas = _tabla(tb)[1:]
