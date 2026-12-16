@@ -936,9 +936,19 @@ class OP(object):
 
     def copy(self, sop, **kw):
         """En un Script SOP: copia la geometria de otro SOP (en un COMP, TouchDesigner
-        copiaria el operador: aqui no hace falta)."""
+        copiaria el operador: aqui no hace falta). En un Script CHOP: los canales de otro
+        CHOP (nombres, muestras y rate), como scriptOp.copy(chop) en TouchDesigner."""
+        if self.OPType == 'scriptCHOP' and sop.OPType.endswith('CHOP'):
+            arr = sop.numpyArray()
+            nombres = [ch.name for ch in sop.chans()] if sop._chans else []
+            self._chans = []
+            self._n = int(arr.shape[1]) if getattr(arr, 'ndim', 0) == 2 else int(getattr(sop, '_n', 1))
+            self.rate = getattr(sop, 'rate', self.rate)
+            for k, nm in enumerate(nombres):
+                self.appendChan(nm)._vals = [float(v) for v in arr[k]]
+            return
         if not self.OPType.endswith('SOP'):
-            raise AttributeError('copy: solo en un Script SOP')
+            raise AttributeError('copy: solo en un Script SOP (o un Script CHOP)')
         self._geo = sop._geometria().copia()
 
     def appendPoint(self):
@@ -1229,11 +1239,11 @@ class OP(object):
 
     @property
     def isTimeSlice(self):
-        """Como en TouchDesigner: el Audio Device In va en Time Slice, y un CHOP
+        """Como en TouchDesigner: el Audio Device In (y el Audio File In) va en Time Slice, y un CHOP
         con una entrada en Time Slice tambien (salvo que se diga lo contrario)."""
         if self._timeslice is not None:
             return self._timeslice
-        if self.OPType == 'audiodeviceinCHOP':
+        if self.OPType in ('audiodeviceinCHOP', 'audiofileinCHOP'):
             return True
         return any(getattr(i, 'isTimeSlice', False) for i in self.inputs if i.OPType.endswith('CHOP'))
 

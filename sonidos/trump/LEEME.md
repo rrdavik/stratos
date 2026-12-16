@@ -6,3 +6,7 @@ dos veces seguidas. Basta con dejar o quitar archivos aquí: la lista se relee e
 
 En TouchDesigner, copia la carpeta `sonidos/` junto a `sprites/`, en la de los scripts
 (`src/sonidos/trump/`). Ver `docs/MONTAJE_FASE38.md`.
+
+Suenan con delay y reverb (`son_trump_fx`, fase 38 v7): `Delaytrump`, `Tiempodelay` y
+`Feedbackdelay` para el delay; `Reverbtrump` y `Salareverb` para la reverb, en la página
+Monstruos. Con `Delaytrump` y `Reverbtrump` a 0, suenan tal cual.

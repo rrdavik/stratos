@@ -6,6 +6,8 @@
 | Fase | Script | Qué hace | Motor | Comun |
 |---|---|---|---|---|
 | 38 | `fase38_trumpzilla.py` | El monstruo en sprite: atlas de emociones, sombra, volteo, animaciones | v112 | v83 |
+| 38 v6 | | Los sonidos suenan aunque `Carpetasontrump` no se evalúe; queda en modo constante | v179 | |
+| 38 v7 | | Delay y reverb en los sonidos (`son_trump_fx`) | v180 | v117 |
 
 ```python
 exec(open('src/fase38_trumpzilla.py').read())
@@ -76,6 +78,8 @@ Para añadir caras: más celdas en `COLS × FILAS`, el nombre en `EMOCIONES` del
 | `mat_sprite` | GLSL MAT | `sprite_vertex` y `sprite_pixel`; sampler `sAtlas`; uniformes `uSprite` (reloj `sprite_t` de `frame_u`, `Pixelsprite`, columnas y filas) `uSpriteInc` (`Inclinasprite`, `Brillosprite`) y las luces de la piel (`uLuz0` a `uLuz2Col`, `uAmbiente`). Blending One / One Minus Source Alpha, escribe profundidad, sin culling |
 | `trumpzilla_atlas` | Movie File In TOP | `sprites/trumpzilla_emociones.png` |
 | `sprite_vertex`, `sprite_pixel` | Text DAT | Los shaders |
+| `son_trump`, `son_trump_out` | Audio File In CHOP, Audio Device Out CHOP | (v4) Los sonidos de Trumpzilla |
+| `son_trump_fx`, `son_trump_fx_callbacks` | Script CHOP + Text DAT | (v7) El delay y la reverb, entre los dos |
 
 En cada fila de `trumpzilla`, el alfa lleva `cara + 16 × animación` (el sprite) o `256` (la sombra). El eje z local de la instancia es hacia donde camina; el shader lo usa para voltear el dibujo. La cara se lee del atlas con `texelFetch` (sin suavizar).
 
@@ -90,14 +94,34 @@ En cada fila de `trumpzilla`, el alfa lleva `cara + 16 × animación` (el sprite
 | `Inclinasprite` | 30 | Grados que se inclina hacia la vertical del planeta (180: del todo) |
 | `Brillosprite` | 1 | Multiplica la luz que recibe (0,1 a 3) |
 | `Sontrump` | encendido | (v4) Los sonidos de Trumpzilla |
-| `Carpetasontrump` | `sonidos/trump` | (v4) La carpeta de los mp3. v5: en el proyecto; una ruta relativa se busca en `src/` y luego en la carpeta del `.toe` |
+| `Carpetasontrump` | `sonidos/trump` | (v4) La carpeta de los mp3. v5: en el proyecto; una ruta relativa se busca en `src/` y luego en la carpeta del `.toe`. **v6: siempre en modo constante** (ver abajo) |
 | `Volumensontrump` | 1 | (v4) El volumen de `son_trump_out` (0 a 2) |
+| `Reverbtrump` | 0,3 | (v7) La mezcla de la reverb (0 a 1; 0, sin reverb) |
+| `Salareverb` | 0,6 | (v7) El tamaño de la sala: el largo de la cola (0 a 1) |
+| `Delaytrump` | 0,25 | (v7) La mezcla del delay (0 a 1; 0, sin delay) |
+| `Tiempodelay` | 0,3 | (v7) Segundos entre ecos (0,02 a 1,5) |
+| `Feedbackdelay` | 0,35 | (v7) La realimentación: cuántas repeticiones (0 a 0,9) |
 
 ### Los sonidos (v4: comun v114, motor v176)
 
 Cada vez que Trumpzilla **aparece** (evento `aparece`) o **se encuentra con otro monstruo** (la `lucha` con Godzilla, el `baile` con NefanyaMuto) suena un archivo al azar del array de los `.mp3` (y `.wav`) de `Carpetasontrump`, nunca el mismo dos veces seguidas. El array se relee en cada sonido: basta con dejar o quitar archivos en la carpeta. Suena por `son_trump` (Audio File In CHOP, Play Mode Sequential, sin Repeat; el motor le pone `file` y pulsa Cue Pulse) → `son_trump_out` (Audio Device Out CHOP). Un evento de hace más de 1,5 s (al recargar el motor) no suena. El Textport dice `SONIDO  Trumpzilla aparece: archivo.mp3`.
 
 **Los mp3, en el proyecto (v5).** Van en `sonidos/trump/` del repositorio, como `sprites/`: copia la carpeta `sonidos/` en la de los scripts (`src/sonidos/trump/`). Un proyecto que tenía la carpeta de la v4 (`D:/Docs/.../TRUMP`) pasa a `sonidos/trump` al relanzar la fase 38, una sola vez.
+
+**`Carpetasontrump`, en modo constante (v6: motor v179).** En el `.toe` real Trumpzilla no sonaba nunca: `Carpetasontrump` estaba en **modo expresión** con la ruta escrita tal cual (`C:\Users\...\src\sonidos\trump`). Eso no es Python: la expresión daba error y el motor callaba. No escribas una ruta en modo expresión: deja el parámetro en modo constante (o, si hace falta una expresión, que sea Python que dé un texto, con comillas). Desde la v6:
+
+- el motor prueba, en orden, lo que da el parámetro, el texto de la expresión tomado como ruta, el valor constante y `sonidos/trump`, y suena con la primera carpeta que tenga mp3. Si el parámetro no se evalúa, o suena otra carpeta, lo dice una vez en el Textport (`AVISO  Carpetasontrump no se evalua ...`);
+- al relanzar la fase 38 (cada vez, no una sola), si `Carpetasontrump` no se evalúa o no tiene mp3, queda **en modo constante** con la primera carpeta que tenga (`sonidos/trump` si es la del proyecto) y el informe lo dice.
+
+### Delay y reverb (v7: comun v117, motor v180)
+
+La cadena es `son_trump` (Audio File In) → **`son_trump_fx`** (Script CHOP, en Time Slice) → `son_trump_out` (Audio Device Out). El callbacks DAT `son_trump_fx_callbacks` solo llama a `op('motor').module.son_fx_cook(scriptOp)`, como `mic_flujo`; el cálculo está en el motor:
+
+- **Delay:** `v = x + Delaytrump · eco`, con `d[n] = x[n] + Feedbackdelay · d[n − D]` y `eco = d[n − D]`, `D = Tiempodelay` s.
+- **Reverb:** `y = v + Reverbtrump · reverb(v)`, una Freeverb reducida: 4 filtros peine (1116, 1188, 1277 y 1356 muestras a 44,1 kHz, escalados con el rate) con amortiguado, y 2 pasa todo (556 y 441). `Salareverb` alarga la cola. El canal derecho, 23 muestras más largo (estéreo).
+- Con `Delaytrump` y `Reverbtrump` a 0, el sonido sale **idéntico** y se borran las colas.
+
+Coste: unos 0,2–0,45 ms por bloque estéreo de 800 muestras (numpy, sin bucle por muestra). Mira `son_trump_fx` en el Performance Monitor.
 
 Los nombres de los parámetros del Audio File In (`playmode`, `repeat`, `cuepulse`) no están comprobados en TouchDesigner: si alguno no está, el informe lo dice con `..` y hay que ponerlo a mano.
 
@@ -110,6 +134,7 @@ Los nombres de los parámetros del Audio File In (`playmode`, `repeat`, `cuepuls
 3. Con una fila de 3 a su paso (`Simfila` 3, `Simformarfila`): cae con **susto** y **llora** en la zanja. Con 4 (zanja con agua): **pánico**, y al ahogarse se hunde.
 4. `Emocion`: pasa por las diez caras. `Pixelsprite` 96 y 64: más arcade. `Inclinasprite` 0 y 180: siempre vertical en pantalla / siempre de pie sobre el planeta.
 5. `Spritemonstruo` apagado: vuelve la esfera de la fase 33.
+6. (v6, v7) `Simmonstruo`: suena un mp3 y el Textport dice `SONIDO  Trumpzilla aparece: ...`. Con `Delaytrump` 0,5 se oyen los ecos cada `Tiempodelay` s; con `Reverbtrump` 1 y `Salareverb` 1, una cola larga; con las dos mezclas a 0, seco.
 
 ## Qué ajustar en sala
 
@@ -120,4 +145,4 @@ Los nombres de los parámetros del Audio File In (`playmode`, `repeat`, `cuepuls
 
 ## Pruebas
 
-`python3 pruebas/correr_fases.py` corre las fases 3 a 38 en el TouchDesigner simulado (la autoprueba de la fase 38: once comprobaciones). La autoprueba de la fase 33 (v2) apaga `Spritemonstruo` para seguir probando el cuerpo provisional.
+`python3 pruebas/correr_fases.py` corre las fases 3 a 38 en el TouchDesigner simulado (la autoprueba de la fase 38: once comprobaciones; v6 y v7: la carpeta en modo expresión con una ruta, la cadena con `son_trump_fx`, los ecos exactos del delay, la salida idéntica sin mezcla y la cola de la reverb). La autoprueba de la fase 33 (v2) apaga `Spritemonstruo` para seguir probando el cuerpo provisional.

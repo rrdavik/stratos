@@ -44,6 +44,10 @@ QUE HACE
                (la lucha con Godzilla, el baile con NefanyaMuto) suena un archivo
                al azar del array de mp3 de Carpetasontrump (nunca el mismo dos
                veces seguidas). Sontrump lo apaga; Volumensontrump, el volumen.
+  DELAY Y      (v7) los sonidos pasan por son_trump_fx: un delay (Delaytrump, la
+  REVERB       mezcla; Tiempodelay s entre ecos; Feedbackdelay, cuantas repeticiones)
+               y una reverb (Reverbtrump, la mezcla; Salareverb, el largo de la
+               cola). Con las dos mezclas a 0, el sonido sale tal cual.
 
 OPERADORES (en /project1/FASE1)
 -------------------------------
@@ -51,6 +55,8 @@ OPERADORES (en /project1/FASE1)
                y su sombra) con mat_sprite (GLSL MAT: sprite_vertex y sprite_pixel).
   son_trump, son_trump_out   (v4) Audio File In CHOP -> Audio Device Out CHOP:
                el motor le pone el archivo y lo arranca (Cue Pulse).
+  son_trump_fx, son_trump_fx_callbacks   (v7) Script CHOP entre los dos (en Time
+               Slice): el delay y la reverb (son_fx_cook del motor).
   trumpzilla_atlas   Movie File In TOP con sprites/trumpzilla_emociones.png
                (sampler sAtlas de mat_sprite). Las caras se rehacen con
                sprites/hacer_atlas_trumpzilla.py.
@@ -75,6 +81,14 @@ PROBAR
   sprites/: copia la carpeta sonidos del repositorio en la de los scripts (src/).
   Una ruta relativa se busca en src/ y luego en la carpeta del .toe. Un proyecto
   con la carpeta de la v4 (D:/Docs/.../TRUMP) pasa a sonidos/trump, una sola vez.
+  v6 (motor v179): Trumpzilla no sonaba nunca: Carpetasontrump estaba en modo
+  expresion con la ruta escrita tal cual (C:\\Users\\...), que no es Python; eval()
+  fallaba y el motor callaba. Ahora el motor prueba, en orden, lo que da eval(), la
+  expresion como ruta, el valor constante y sonidos/trump, suena con la primera que
+  tenga mp3 y lo avisa. Y cada vez que se aplica la fase, si Carpetasontrump no se
+  evalua o no tiene mp3, queda en modo constante con la primera carpeta que tenga
+  (sonidos/trump si es la del proyecto). Carpetasontrump, siempre en modo constante.
+  v7 (comun v117, motor v180): el delay y la reverb (son_trump_fx).
 
 COMO USARLO
 -----------
@@ -94,7 +108,7 @@ except NameError:
     CARPETA = '.'   # fuera de TouchDesigner (pruebas): la carpeta del repositorio
 exec(open(CARPETA + '/estratos_comun.py', encoding='utf-8').read())
 
-VERSION = 'fase38 v5  (los sonidos de Trumpzilla en el proyecto: sonidos/trump; v4: los sonidos de Trumpzilla: un mp3 al azar al aparecer y al encontrarse con otro monstruo; v3: pagina Monstruos; los tres sprites con la misma claridad)'
+VERSION = 'fase38 v7  (delay y reverb en los sonidos de Trumpzilla; v6: suenan aunque Carpetasontrump no se evalue, y queda en constante; v5: los sonidos de Trumpzilla en el proyecto: sonidos/trump; v4: los sonidos de Trumpzilla: un mp3 al azar al aparecer y al encontrarse con otro monstruo; v3: pagina Monstruos; los tres sprites con la misma claridad)'
 banner(VERSION)
 
 base = require_base(38)
@@ -123,13 +137,23 @@ add_par(base, page, 'header', 'Hsontrump', 'Los sonidos de Trumpzilla (fase 38 v
 add_par(base, page, 'toggle', 'Sontrump', 'Sonidos de Trumpzilla (al aparecer y al encontrarse con otro)', True)
 add_par(base, page, 'str', 'Carpetasontrump', 'Carpeta de los mp3 de Trumpzilla', SON_TRUMP_CARPETA)
 add_par(base, page, 'float', 'Volumensontrump', 'Volumen de los sonidos de Trumpzilla', 1.0, 0.0, 2.0, clamp=True)
+# v7: el delay y la reverb (son_trump_fx); con las dos mezclas a 0, el sonido tal cual
+add_par(base, page, 'float', 'Reverbtrump', 'Reverb de Trumpzilla (mezcla; 0 sin reverb)', 0.3, 0.0, 1.0, clamp=True)
+add_par(base, page, 'float', 'Salareverb', 'Sala de la reverb (largo de la cola)', 0.6, 0.0, 1.0, clamp=True)
+add_par(base, page, 'float', 'Delaytrump', 'Delay de Trumpzilla (mezcla; 0 sin delay)', 0.25, 0.0, 1.0, clamp=True)
+add_par(base, page, 'float', 'Tiempodelay', 'Tiempo del delay (s entre ecos)', 0.3, 0.02, 1.5, clamp=True)
+add_par(base, page, 'float', 'Feedbackdelay', 'Feedback del delay (repeticiones)', 0.35, 0.0, 0.9, clamp=True)
 # v5: un proyecto con la carpeta de la v4 (D:/...) pasa a la del proyecto, una sola vez
 try:
     _hechas5 = set(base.fetch('migraciones', [], search=False) or [])
 except Exception:
     _hechas5 = set()
 if 'fase38:sonidos_proyecto' not in _hechas5:
-    if str(base.par.Carpetasontrump.eval()).replace('\\', '/').rstrip('/') == SON_TRUMP_CARPETA_V4:
+    try:                                # v6: en modo expresion con una ruta, eval() falla
+        _v4 = str(base.par.Carpetasontrump.eval()).replace('\\', '/').rstrip('/') == SON_TRUMP_CARPETA_V4
+    except Exception:
+        _v4 = False
+    if _v4:
         base.par.Carpetasontrump = SON_TRUMP_CARPETA
         ok('Carpetasontrump: de la carpeta de la v4 a %s, en el proyecto' % SON_TRUMP_CARPETA)
     try:
@@ -158,15 +182,47 @@ if 'fase38:altosprite0.8' not in _hechas:
 # OPERADORES
 # -----------------------------------------------------------------------------
 
+def carpeta_trump_al_dia(base, m):
+    """v6: en cada ejecucion, si Carpetasontrump no se evalua o no tiene mp3, queda en modo
+    constante con la primera candidata del motor (carpeta_trump_par) que tenga; si es la del
+    proyecto, en forma relativa (sonidos/trump). Devuelve (antes, despues) si la cambio."""
+    import os
+    p = base.par.Carpetasontrump
+    try:
+        antes = str(p.eval())
+        if m.lista_sonidos(antes):
+            return None
+    except Exception:
+        antes = p.expr or str(p.val)
+    for c in m.carpeta_trump_par(p):
+        if not m.lista_sonidos(c):
+            continue
+        proyecto = os.path.normcase(os.path.abspath(m.carpeta_sonidos(SON_TRUMP_CARPETA)))
+        nueva = SON_TRUMP_CARPETA if os.path.normcase(os.path.abspath(m.carpeta_sonidos(c))) == proyecto else c
+        try:
+            p.mode = td.ParMode.CONSTANT
+        except Exception:
+            pass
+        p.val = nueva                   # por script: queda en modo constante
+        return antes, nueva
+    return None
+
+
 materiales_piel(base)                   # mat_respaldo, para Materialrespaldo
 trumpzilla_al_dia(base, CARPETA)
-if sonidos_trump_al_dia(base):          # v4: son_trump -> son_trump_out
-    _lista = m.lista_sonidos(base.par.Carpetasontrump.eval())
-    ok('son_trump -> son_trump_out: %d sonidos en %s' % (len(_lista), m.carpeta_sonidos(base.par.Carpetasontrump.eval())))
+_cambio = carpeta_trump_al_dia(base, m)
+if _cambio:
+    ok('Carpetasontrump: de %s (no se evaluaba o sin mp3) a %s, en modo constante' % _cambio)
+if sonidos_trump_al_dia(base):          # v4: son_trump -> son_trump_out; v7: con son_trump_fx en medio
+    _carpeta, _lista, _ = m.sonidos_de_par(base.par.Carpetasontrump)
+    ok('son_trump -> son_trump_fx -> son_trump_out: %d sonidos en %s; delay %.2f (%.2f s, feedback %.2f), '
+       'reverb %.2f (sala %.2f)' % ((len(_lista), m.carpeta_sonidos(_carpeta))
+                                     + tuple(m.son_fx_pars(base.par)[k] for k in
+                                             ('delay', 'tiempo', 'feedback', 'reverb', 'sala'))))
     if not _lista:
-        info('Carpetasontrump: no hay mp3 en %s (Trumpzilla no sonara)' % m.carpeta_sonidos(base.par.Carpetasontrump.eval()))
+        info('Carpetasontrump: no hay mp3 en %s (Trumpzilla no sonara)' % m.carpeta_sonidos(_carpeta))
 else:
-    fail('son_trump: no pude enlazar son_trump -> son_trump_out')
+    fail('son_trump: no pude enlazar son_trump -> son_trump_fx -> son_trump_out')
 set_render(base)
 
 leeme(base, 38, """FASE 38 - TRUMPZILLA, EL MONSTRUO EN SPRITE
@@ -181,7 +237,11 @@ leeme(base, 38, """FASE 38 - TRUMPZILLA, EL MONSTRUO EN SPRITE
   la vertical del planeta (30 grados; 180, del todo). La logica no cambia.
   v4: al aparecer y al encontrarse con Godzilla o NefanyaMuto suena un mp3
   al azar de Carpetasontrump (son_trump -> son_trump_out); Sontrump lo
-  apaga, Volumensontrump el volumen.""")
+  apaga, Volumensontrump el volumen. v6: Carpetasontrump, siempre en modo
+  constante (no una ruta escrita en modo expresion); si no se evalua, el
+  motor suena con sonidos/trump y lo avisa. v7: delay y reverb
+  (son_trump_fx): Delaytrump y Reverbtrump, las mezclas (0, sin efecto);
+  Tiempodelay, Feedbackdelay y Salareverb.""")
 
 print_report()
 
@@ -191,7 +251,8 @@ print_report()
 # -----------------------------------------------------------------------------
 
 PARS38 = ('Fuente', 'Probllegada', 'Temaenciclo', 'Modojuego', 'Umbralaparicion', 'Simbalance', 'Colapsoon',
-          'Spritemonstruo', 'Emocion', 'Altosprite', 'Brillosprite', 'Sontrump', 'Carpetasontrump')
+          'Spritemonstruo', 'Emocion', 'Altosprite', 'Brillosprite', 'Sontrump', 'Carpetasontrump',
+          'Delaytrump', 'Tiempodelay', 'Feedbackdelay', 'Reverbtrump', 'Salareverb')
 
 
 def prueba(t):
@@ -430,16 +491,130 @@ def _prueba_sonidos(t, m):
                 all(x in lista for x in sonidos) and seguidos and repite is None and viejo is None
                 and apagado is None and str(o.par.file.eval()) == '',
                 ' '.join(x.rsplit('/', 1)[-1] for x in sonidos))
-        t.check('son_trump (Audio File In) -> son_trump_out (Audio Device Out), sin bucle, con el volumen de '
-                'Volumensontrump',
-                o is not None and base.op('son_trump_out') is not None
-                and o in [c_ for c_ in base.op('son_trump_out').inputs]
-                and 'Volumensontrump' in (base.op('son_trump_out').par.volume.expr or ''))
+        fx, out = base.op('son_trump_fx'), base.op('son_trump_out')
+        t.check('v7: son_trump (Audio File In) -> son_trump_fx (Script CHOP, son_fx_cook) -> son_trump_out (Audio '
+                'Device Out), sin bucle, con el volumen de Volumensontrump',
+                o is not None and fx is not None and out is not None
+                and list(fx.inputs) == [o] and list(out.inputs) == [fx]
+                and not bool(o.par.repeat.eval())
+                and str(fx.par.callbacks.eval()) == 'son_trump_fx_callbacks'
+                and 'son_fx_cook' in base.op('son_trump_fx_callbacks').text
+                and 'Volumensontrump' in (out.par.volume.expr or ''))
+        _prueba_carpeta(t, m, d)
     finally:
         m._SON['vistos'].clear()
         m._SON['vistos'].update(vistos)
         m._SON['ultimo'] = None
         shutil.rmtree(d, ignore_errors=True)
+    _prueba_fx(t, m)
+
+
+def _prueba_carpeta(t, m, d):
+    """v6: Carpetasontrump en modo expresion con la ruta escrita tal cual (el caso real)."""
+    p = base.par.Carpetasontrump
+    ruta = 'C:\\Users\\x\\src\\sonidos\\nada'      # no es Python: eval() falla
+    p.val = 'D:/no/existe'
+    p.expr = ruta
+    try:
+        p.eval()
+        falla = False
+    except Exception:
+        falla = True
+    cands = m.carpeta_trump_par(p)
+    lista_def = m.lista_sonidos(SON_TRUMP_CARPETA)
+    p.val = 'D:/no/existe'
+    p.expr = d.replace('/', '\\')             # la ruta de la carpeta de prueba, con barras \\
+    carpeta, lista, _ = m.sonidos_de_par(p)
+    o = base.op('son_trump')
+    o.par.file = ''
+    sono = m.sonar_trump('prueba')
+    t.check('v6: con Carpetasontrump en modo expresion y una ruta (eval falla), las candidatas son la expresion '
+            'como ruta, el valor y sonidos/trump; suena con la primera que tenga mp3',
+            falla and cands == ['C:/Users/x/src/sonidos/nada', 'D:/no/existe', m.SON_TRUMP_DEFECTO]
+            and carpeta == d.replace('\\', '/') and len(lista) == 3 and sono in lista
+            and str(o.par.file.eval()) == sono, '%s -> %s' % (cands, sono))
+    import os
+    import shutil
+    import tempfile
+    cwd, tmp = None, None
+    if not lista_def and m.carpeta_sonidos(SON_TRUMP_CARPETA).startswith('./'):
+        # fuera de TouchDesigner (las pruebas corren en una carpeta temporal): un sonidos/trump de prueba
+        cwd, tmp = os.getcwd(), tempfile.mkdtemp(prefix='son_proyecto_')
+        os.makedirs(os.path.join(tmp, SON_TRUMP_CARPETA))
+        open(os.path.join(tmp, SON_TRUMP_CARPETA, 'x.mp3'), 'wb').close()
+        os.chdir(tmp)
+    try:
+        hay_proyecto = bool(m.lista_sonidos(SON_TRUMP_CARPETA))
+        p.val = 'D:/no/existe'
+        p.expr = ruta
+        cambio = carpeta_trump_al_dia(base, m)
+        modo_ok = str(getattr(p, 'mode', 'ParMode.CONSTANT')).endswith('CONSTANT')
+        t.check('v6: la fase deja Carpetasontrump en modo constante con la primera carpeta con mp3 (sonidos/trump, '
+                'la del proyecto, en forma relativa)',
+                hay_proyecto and cambio is not None and modo_ok and str(p.eval()) == SON_TRUMP_CARPETA,
+                '%s (mp3 en el proyecto: %s)' % (cambio, hay_proyecto))
+        t.check('v6: con Carpetasontrump bien, la fase no la toca', carpeta_trump_al_dia(base, m) is None)
+    finally:
+        if cwd is not None:
+            os.chdir(cwd)
+            shutil.rmtree(tmp, ignore_errors=True)
+    p.expr = ''
+    p.val = SON_TRUMP_CARPETA
+
+
+def _prueba_fx(t, m):
+    """v7: el delay y la reverb (son_fx_bloque), con un impulso a 48 kHz en bloques de 800."""
+    try:
+        import numpy as np
+    except Exception:
+        info('sin numpy: no pruebo el delay ni la reverb')
+        return
+    rate, n = 48000.0, 48000
+
+    def pasar(pars, bloques=(800,), nch=1):
+        m._SON_FX.clear()
+        x = np.zeros((nch, n))
+        x[:, 0] = 1.0
+        out, k, i = [], 0, 0
+        while k < n:
+            b = bloques[i % len(bloques)]
+            out.append(m.son_fx_bloque(x[:, k:k + b], rate, pars))
+            k, i = k + b, i + 1
+        m._SON_FX.clear()
+        return x, np.concatenate(out, axis=1)
+    P = dict(delay=0.5, tiempo=0.3, feedback=0.5, reverb=0.0, sala=0.6)
+    _, y = pasar(P)
+    _, y2 = pasar(P, (800, 1600, 37, 2400, 1))
+    t.check('v7: delay 0,5, 0,3 s y feedback 0,5: ecos de 0,5 a los 0,3 s y de 0,25 a los 0,6 s (exactos; igual '
+            'con bloques irregulares)',
+            y[0, 0] == 1.0 and y[0, 14400] == 0.5 and y[0, 28800] == 0.25 and y[0, 43200] == 0.125
+            and np.count_nonzero(y[0]) == 4 and np.array_equal(y, y2),
+            '%.3f %.3f %.3f' % (y[0, 14400], y[0, 28800], y[0, 43200]))
+    x, y = pasar(dict(P, delay=0.0, reverb=0.0), nch=2)
+    t.check('v7: con las dos mezclas a 0, la salida es la entrada', np.array_equal(x, y))
+    _, y = pasar(dict(P, delay=0.0, reverb=0.5), nch=2)
+    cola = float(np.abs(y[:, int(0.1 * rate):]).max())
+    t.check('v7: con reverb 0,5 queda cola despues de 0,1 s, todo finito y con un pico < 2',
+            cola > 1e-4 and bool(np.isfinite(y).all()) and float(np.abs(y).max()) < 2.0,
+            'cola %.4f, pico %.3f' % (cola, float(np.abs(y).max())))
+    # el Script CHOP: copia la entrada y escribe los canales, sin tocar numSamples (Time Slice)
+    fx = base.op('son_trump_fx')
+    guarda = {k: float(getattr(base.par, k).eval()) for k in ('Delaytrump', 'Reverbtrump')}
+    try:
+        cuece = fx is not None
+        if cuece:
+            base.par.Delaytrump, base.par.Reverbtrump = 0.0, 0.0
+            fx.cook(force=True)
+            sin = fx.numpyArray()
+            base.par.Delaytrump = 0.5
+            fx.cook(force=True)
+            con = fx.numpyArray()
+            cuece = sin is not None and con is not None and sin.shape == con.shape
+    finally:
+        for k, v in guarda.items():
+            setattr(base.par, k, v)
+        m._SON_FX.clear()
+    t.check('v7: son_trump_fx se cuece con y sin mezcla (copia son_trump; sin numSamples en Time Slice)', cuece)
 
 
 run_test(base, prueba)
