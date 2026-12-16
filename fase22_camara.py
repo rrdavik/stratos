@@ -2,12 +2,39 @@
 =============================================================================
 ESTRATOS - FASE 22: LA CAMARA CENITAL (CASILLA PROBABLE)
 =============================================================================
-Requiere la fase 21. Una camara de profundidad en el techo (Orbbec Femto Bolt,
-o una Kinect v2 para probar: Sensor) mide cuanta gente hay en cada casilla del suelo, y esa densidad inclina la
+Requiere la fase 21. Una camara de profundidad en el techo (la Kinect v2 de la sala,
+u una Orbbec Femto Bolt: Sensor) mide cuanta gente hay en cada casilla del suelo, y esa densidad inclina la
 probabilidad de que cada senal que llega al planeta actue. El publico no
 escribe: solo inclina donde prende lo que ya llega. Es el componente
 'presencia' de la "Especificacion TouchDesigner: casilla probable", dentro de
-FASE1 y con sus parametros en la pagina Fase22.
+FASE1. Sus parametros van en la pagina Sala de FASE1 (desde la comun v104 las paginas
+van por temas): Fuente, Sensor, Alturamin, Alturamax, Capturarfondo y lo de la sala a
+salvo, en la seccion "Camara cenital"; las casillas y el mapeo, en "El suelo y el
+planeta"; Activo, Cuanto y los pesos, en la pagina Presencia.
+
+v6 (16 de diciembre de 2026: el publico dejo de verse porque Sensor volvio a femto sin
+avisar):
+  - Sensor por defecto kinect (la Kinect v2 de la sala); un proyecto en femto pasa a kinect
+    una vez (migracion 'Sensor:'femto':'kinect'' en el storage migraciones).
+  - LA SALA A SALVO  Guardarsala guarda en sala_config.json (junto al .toe) Sensor, Fuente,
+    Alturacamara, Alturamin, Alturamax, Anchosala, Fondosala, Salaalcance, Espejo,
+    Archivofondo, Separacioncabezas, Confirmapersona y las esquinas de cornerpin1; tambien
+    Capturarfondo la guarda. Al relanzar cualquier fase, el informe dice lo que FASE1 tiene
+    distinto ('..  Sensor: femto, la sala guardada dice kinect'); Restaurarsala lo devuelve.
+    No se devuelve solo: un cambio a proposito no se pisa.
+  - EL AVISO DE LA CAMARA  con Fuente = camara, si la cadena falla (sin aparato, sin suelo
+    vacio, alturas todo a 0) mas de Avisocamara s (5), una linea en el Textport ('CAMARA  !!
+    aparato: kinect1: imagen de 128 x 128, sin aparato (Sensor = kinect)'), otra al
+    recuperarse, y una franja roja arriba a la derecha de la salida de FASE1 (aviso_cam),
+    tambien con Modoactuacion. El proyector no la toma (toma render y las capas). Con Fuente
+    = simulada, o con la Fuente en manos de la sala virtual o de una demo, nada.
+  - Kinectsegura: la Kinect en valores seguros (lo mismo que kinect_segura.py) y, a los
+    3 s, el radar en el Textport; si sale bien, guarda la sala.
+  - El ultimo bloque del informe dice el estado real: Sensor, Fuente, el aparato y el
+    suelo vacio.
+  - Loncentral vuelve a seguir al giro si la habia perdido: la autoprueba de la fase 33
+    (antes de la comun v118) la dejaba en modo constante, y la sala caia siempre en la
+    misma longitud aunque el planeta girara.
 
 QUE HACE
 --------
@@ -80,15 +107,16 @@ OPERADORES (en /project1/FASE1)
 PROBAR CON UNA KINECT V2
 ------------------------
   Windows, el adaptador USB 3 de la Kinect v2 y el Kinect for Windows SDK 2.0
-  (comprueba con su Kinect Studio o SDK Browser que da profundidad). Sensor =
-  Kinect y Fuente = Camara; la leyenda dice 'kinect 30 fps' (o 'kinect (sin
+  (comprueba con su Kinect Studio o SDK Browser que da profundidad). Pagina Sala,
+  seccion Camara cenital: Sensor = Kinect y Fuente = Camara (o Kinectsegura); la leyenda dice 'kinect 30 fps' (o 'kinect (sin
   camara)' y el primer error de kinect1). Cuelgala mirando al suelo: a 3 m ve
   unos 4,2 x 3,5 m (70 x 60 grados) y mide de 0,5 a 4,5 m, asi que baja
-  Anchosala y Fondosala a lo que cubra. Luego cornerpin1 y Capturarfondo.
+  Anchosala y Fondosala a lo que cubra. Luego cornerpin1 y Capturarfondo (que
+  guarda tambien la sala en sala_config.json).
 
 PROBAR SIN CAMARA
 -----------------
-  Fuente = simulada. Simcasilla (0 = junto a la pantalla, a la izquierda; 98 =
+  Fuente = simulada (pagina Sala, Camara cenital). Simcasilla (pagina Sala, Probar la sala) (0 = junto a la pantalla, a la izquierda; 98 =
   al fondo, a la derecha) y Simponer: una persona en esa casilla; su densidad
   sube en unos 2 s y la leyenda dice a que celda mira. Simquitar la saca y
   Simvaciar vacia la sala. Para llenar una casilla hacen falta varias personas
@@ -111,7 +139,7 @@ except NameError:
     CARPETA = '.'   # fuera de TouchDesigner (pruebas): la carpeta del repositorio
 exec(open(CARPETA + '/estratos_comun.py', encoding='utf-8').read())
 
-VERSION = 'fase22 v4  (autoprueba: Sensor en modo constante al probar cada aparato, y vuelve a su expresion; v3, motor v178: la sala en la pantalla, Mapeosala, y del tamano de lo que ve la camara, Salaalcance; v2: camara cenital: Femto o Kinect v2, densidad por casilla y sorteo de cada senal)'
+VERSION = 'fase22 v6  (v6: Sensor kinect por defecto; la sala a salvo en sala_config.json; el aviso de la camara en actuacion; Kinectsegura; v4: autoprueba: Sensor en modo constante al probar cada aparato, y vuelve a su expresion; v3, motor v178: la sala en la pantalla, Mapeosala, y del tamano de lo que ve la camara, Salaalcance; v2: camara cenital: Femto o Kinect v2, densidad por casilla y sorteo de cada senal)'
 banner(VERSION)
 
 base = require_base(22)
@@ -119,7 +147,7 @@ motor = install_core(base, CARPETA, 22)
 m = motor.module
 
 # -----------------------------------------------------------------------------
-# PARAMETROS (pagina Fase22)
+# PARAMETROS (add_par los pone en la pagina de su tema: Sala y Presencia)
 # -----------------------------------------------------------------------------
 
 page = get_page(base, 'Fase22')
@@ -132,12 +160,19 @@ add_par(base, page, 'pulse', 'Reiniciarcuentas', 'Reiniciar contadores')
 # captacion
 add_par(base, page, 'menu', 'Fuente', 'De donde llega la sala', 'camara',
         menu=list(m.FUENTES_SALA), menu_labels=['Camara', 'Simulada'])
-add_par(base, page, 'menu', 'Sensor', 'Camara del techo', 'femto',
+add_par(base, page, 'menu', 'Sensor', 'Camara del techo', 'kinect',
         menu=list(m.SENSORES_SALA), menu_labels=['Femto Bolt', 'Kinect v2'])
+renew_default(base, 'Sensor', 'femto', 'kinect')    # v6: la Kinect v2 de la sala (una vez por proyecto)
 add_par(base, page, 'float', 'Alturamin', 'Altura minima de un cuerpo (m)', 0.8, 0.0, 2.0, clamp=True)
 add_par(base, page, 'float', 'Alturamax', 'Altura maxima de un cuerpo (m)', 2.2, 1.0, 3.0, clamp=True)
 add_par(base, page, 'pulse', 'Capturarfondo', 'Capturar el suelo vacio')
 add_par(base, page, 'str', 'Archivofondo', 'Archivo del suelo vacio', 'fondo_suelo.exr')
+# v6: la sala a salvo y el aviso de la camara
+add_par(base, page, 'pulse', 'Kinectsegura', 'Kinect en valores seguros')
+add_par(base, page, 'pulse', 'Guardarsala', 'Guardar la sala (sala_config.json)')
+add_par(base, page, 'pulse', 'Restaurarsala', 'Restaurar la sala guardada')
+add_par(base, page, 'float', 'Avisocamara', 'Aviso si la camara falla mas de (s)', m.AVISO_CAMARA, 0.0, 60.0,
+        clamp=True)
 # rejilla
 add_par(base, page, 'float', 'Anchosala', 'Ancho del suelo cubierto (m)', 5.4, 1.0, 20.0)
 add_par(base, page, 'float', 'Fondosala', 'Fondo del suelo cubierto (m)', 4.5, 1.0, 20.0)
@@ -148,9 +183,13 @@ add_par(base, page, 'float', 'Subida', 'Densidad: subida (s)', 2.0, 0.0, 20.0, c
 add_par(base, page, 'float', 'Bajada', 'Densidad: bajada (s)', 5.0, 0.0, 20.0, clamp=True)
 # mapeo sala -> planeta
 LON_EXPR = "me.op('motor').module.lon_central(absTime.frame)"
-if add_par(base, page, 'float', 'Loncentral', 'Longitud central (sigue al giro)', 0.0, -180.0, 180.0):
-    if setexpr(base, 'Loncentral', LON_EXPR):
-        ok('Loncentral: enlazada al giro del planeta (la sala cae siempre en la cara visible)')
+nueva = add_par(base, page, 'float', 'Loncentral', 'Longitud central (sigue al giro)', 0.0, -180.0, 180.0)
+if nueva or not en_expresion(base.par.Loncentral, 'lon_central'):
+    # v6: tambien si la perdio (una autoprueba de antes de la comun v118 la dejaba en modo constante:
+    # la sala no seguia al giro y el publico podia caer en la cara de atras)
+    if setexpr(base, 'Loncentral', LON_EXPR) and en_expresion(base.par.Loncentral, 'lon_central'):
+        ok('Loncentral: enlazada al giro del planeta (la sala cae siempre en la cara visible)'
+           + ('' if nueva else ' (estaba en modo constante: otra vez con su expresion)'))
     else:
         fail('Loncentral: no pude enlazarla al giro; pon la expresion %s' % LON_EXPR)
 add_par(base, page, 'float', 'Anchoangular', 'Longitudes que cubre el ancho de la sala', 180.0, 0.0, 360.0,
@@ -165,7 +204,7 @@ add_par(base, page, 'pulse', 'Simponer', 'Probar: poner una persona')
 add_par(base, page, 'pulse', 'Simquitar', 'Probar: quitarla')
 add_par(base, page, 'pulse', 'Simvaciar', 'Probar: vaciar la sala')
 ok('parametros de la fase 22: Activo, Cuanto 0,5 (tope 0,5), Pesocrear 1, Pesoerosion 1, Reiniciarcuentas; '
-   'Fuente (camara), Sensor (femto o kinect), Alturamin 0,8, Alturamax 2,2, Capturarfondo, Archivofondo; Anchosala 5,4, '
+   'Fuente (camara), Sensor (kinect o femto), Kinectsegura, Guardarsala, Restaurarsala, Avisocamara 5, Alturamin 0,8, Alturamax 2,2, Capturarfondo, Archivofondo; Anchosala 5,4, '
    'Fondosala 4,5, Tamcasilla 0,5, Desenfoque 1, Ocupacionllena 0,6, Subida 2, Bajada 5; Loncentral '
    '(giro), Anchoangular 180, Latnorte 90, Latsur -90, Espejo; Simcasilla, Simponer, Simquitar, Simvaciar')
 
@@ -340,14 +379,11 @@ setmenu(dens, ['format'], FORMATOS_FLOAT)
 ok('orbbec1 (o kinect1 -> kinect_metros) -> sensor_cam -> cornerpin1 -> altura_cam (con fondo) -> fuente (o sala_sim) -> alturas_sala: '
    'el motor lee la imagen de alturas 30 veces por segundo; densidad la ensena')
 
-cols, filas = m.rejilla_sala(m.cfg())
-hay, texto = m.camara_encontrada()
-if hay:
-    ok('camara (Sensor = %s): %s, %g fps; rejilla de %d x %d casillas' % (m.sensor_sala()[0], texto, m.CAM_FPS,
-                                                                       cols, filas))
+if aviso_camara_al_dia(base):
+    ok('aviso de la camara: aviso_cam (franja roja arriba a la derecha) -> con_aviso_cam -> aviso_si -> salida: '
+       'se ve tambien con Modoactuacion; el proyector no lo toma')
 else:
-    info('camara (Sensor = %s): no la encuentro (%s). Rejilla de %d x %d casillas. Sin camara: Fuente = '
-         'simulada y Simponer' % (m.sensor_sala()[0], texto, cols, filas))
+    fail('aviso de la camara: no pude enchufar aviso_si a salida')
 
 set_render(base)
 
@@ -368,6 +404,30 @@ leeme(base, 22, """FASE 22 - LA CAMARA CENITAL (CASILLA PROBABLE)
 print_report()
 
 
+def estado_camara():
+    """v6: el estado real de la cadena (en vez de 'Ahora: sin camara...')."""
+    c = m.cfg()
+    cols, filas = m.rejilla_sala(c)
+    nombre, nop = m.sensor_sala(c)
+    print('ESTADO DE LA CAMARA  (pagina Sala, seccion Camara cenital)')
+    print('-' * 66)
+    fuente = m.FUENTES_SALA[c['fuente_sala']] if 0 <= c['fuente_sala'] < len(m.FUENTES_SALA) else '?'
+    pub = m._sala_virtual_manda()[0]
+    print('  %s  Sensor = %s (%s)' % ('OK ' if nombre == 'kinect' else '.. ', nombre, nop)
+          + ('' if nombre == 'kinect' else '   la sala tiene una Kinect v2: Sensor = kinect o Kinectsegura'))
+    print('  %s  Fuente = %s' % ('OK ' if fuente == 'camara' else '!! ', fuente)
+          + ('   (la tiene %s)' % pub if pub else '' if fuente == 'camara' else '   FASE1 no mira la camara'))
+    hay, texto = m.camara_encontrada(c)
+    print('  %s  aparato: %s' % ('OK ' if hay else '!! ', texto if hay else texto + ': sin aparato no hay personas'))
+    fb, ft = m._fondo_estado(c)
+    print('  %s  suelo vacio: %s' % ('OK ' if fb else '!! ', ft if fb else
+                                    ft + ': con la sala vacia, Capturarfondo'))
+    print('  ..   rejilla de %d x %d casillas; sala guardada: %s' % (
+        cols, filas, m.sala_config_ruta() if m.sala_config_leer() else 'ninguna todavia (Guardarsala)'))
+    print()
+
+
+
 # -----------------------------------------------------------------------------
 # AUTOPRUEBA
 # -----------------------------------------------------------------------------
@@ -375,7 +435,8 @@ print_report()
 PARS22 = ('Activo', 'Cuanto', 'Pesocrear', 'Pesoerosion', 'Fuente', 'Sensor', 'Alturamin', 'Alturamax', 'Anchosala',
           'Fondosala', 'Tamcasilla', 'Desenfoque', 'Ocupacionllena', 'Subida', 'Bajada', 'Anchoangular',
           'Latnorte', 'Latsur', 'Espejo', 'Simcasilla', 'Nota', 'Velprueba', 'Objetivo', 'Umbraldensidad',
-          'Mapeosala', 'Salaalcance', 'Alturacamara')
+          'Mapeosala', 'Salaalcance', 'Alturacamara',
+          'Avisocamara', 'Publicosala', 'Demosala', 'Marcajugador', 'Marcapublico', 'Radarcamara')
 
 
 def prueba(t):
@@ -416,6 +477,7 @@ def prueba(t):
             tb.appendRow(f)
         m.sala_reset()
         m.mic_reset()
+        m.aviso_reset()
 
 
 def _prueba(t, m):
@@ -686,14 +748,148 @@ def _prueba(t, m):
             abs(la - lat_c) < 0.5 and abs((lo - lon_c + 180.0) % 360.0 - 180.0) < 0.5 and err < 1e-6,
             'centro %.2f %.2f; vista %.2f %.2f; error %.2g' % (la, lo, lat_c, lon_c, err))
     m.on_pulse('Capturarfondo')
+    _prueba_v6(t, m, nuevo, imagenes)
     t.check('operadores: sensor_cam, sala_sim, fuente, alturas_sala y densidad',
             all(base.op(nm) is not None for nm in ('sensor_cam', 'sala_sim', 'fuente', 'alturas_sala', 'densidad',
                                                    'sala_personas')))
 
 
+def _prueba_v6(t, m, nuevo, imagenes):
+    """v6: el aviso de la camara, la sala a salvo, Kinectsegura y que una autoprueba no deje
+    Sensor en su defecto aunque lo muevan de pagina a mitad de prueba (comun v118)."""
+    import contextlib
+    import io
+
+    # 9. Sensor: la Kinect por defecto
+    t.check('Sensor: por defecto kinect (la Kinect v2 de la sala)', base.par.Sensor.default == 'kinect',
+            base.par.Sensor.default)
+
+    # 10. el aviso de la camara: solo con Fuente = camara, tras Avisocamara s, y se va al recuperarse
+    base.par.Avisocamara = 5.0
+    base.par.Sensor = 'kinect'
+    base.par.Fuente = 'camara'
+    W, c = nuevo()
+    m.aviso_reset()
+    hay = m.camara_encontrada(m.cfg())[0]
+    pub = m._sala_virtual_manda()[0]
+    if pub:
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            imagenes(W, m.cfg(), 7.0)
+        t.check('con la Fuente en manos de la sala virtual o de la demo (%s) no avisa' % pub.split(' (')[0],
+                not m.aviso_camara() and 'CAMARA  !!' not in out.getvalue())
+    elif not hay:
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            imagenes(W, m.cfg(), 4.0)
+            a4 = m.aviso_camara()
+            imagenes(W, m.cfg(), 1.5)
+            a6 = m.aviso_camara()
+            imagenes(W, m.cfg(), 3.0)
+        lineas = [x for x in out.getvalue().splitlines() if x.startswith('CAMARA  !!')]
+        t.check('sin aparato y Fuente = camara: a los 4 s sin aviso; a los 5,5 s, el aviso (aparato, kinect1), '
+                'una sola linea CAMARA !! en el Textport',
+                not a4 and 'aparato' in a6 and 'kinect1' in a6 and len(lineas) == 1,
+                '%r / %r; %d lineas' % (a4, a6, len(lineas)))
+        txt = m.aviso_camara_texto()
+        si = base.op('aviso_si')
+        t.check('el indicador: aviso_si pasa a con_aviso_cam (franja roja con el texto) entre modo y salida',
+                'CAMARA !!' in txt and si is not None and int(si.par.index.eval()) == 1
+                and [x.name for x in base.op('salida').inputs] == ['aviso_si']
+                and [x.name for x in si.inputs][1:] == ['con_aviso_cam'], txt)
+        base.par.Fuente = 'simulada'
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            imagenes(W, m.cfg(), 0.2)
+        t.check('con Fuente = simulada el aviso se va (y lo dice una vez); aviso_si vuelve a modo',
+                not m.aviso_camara() and 'CAMARA  OK' in out.getvalue() and int(si.par.index.eval()) == 0,
+                out.getvalue().strip()[:120])
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            imagenes(W, m.cfg(), 8.0)
+        t.check('con Fuente = simulada nunca avisa', not m.aviso_camara() and 'CAMARA  !!' not in out.getvalue())
+        if has_par(base, 'Demosala'):
+            base.par.Fuente = 'camara'
+            base.par.Demosala = 'paseo'
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                m.aviso_reset()
+                for _ in range(8):
+                    m.aviso_camara_tick(m.cfg(), 100.0 + _, m.camara_falla(m.cfg(), None, False))
+            base.par.Demosala = ''
+            t.check('con una demo de la sala (Demosala) no avisa', not m.aviso_camara())
+    else:
+        t.check('con el aparato enchufado (%s) no hay aviso' % m.camara_encontrada(m.cfg())[1],
+                not m.aviso_camara())
+    base.par.Fuente = 'simulada'
+    m.aviso_reset()
+
+    # 11. la sala a salvo: guardar, la diferencia en el informe, Restaurarsala
+    base.par.Sensor = 'kinect'
+    base.par.Alturamax = 2.4
+    with contextlib.redirect_stdout(io.StringIO()):
+        m.on_pulse('Guardarsala')
+    g = m.sala_config_leer() or {}
+    base.par.Sensor = 'femto'
+    lineas = m.sala_config_lineas()
+    t.check('Guardarsala: sala_config.json con Sensor, Alturamax y lo demas de la sala; con Sensor cambiado, '
+            'el informe dice "Sensor: femto, la sala guardada dice kinect"',
+            (g.get('pars') or {}).get('Sensor') == 'kinect' and abs((g.get('pars') or {}).get('Alturamax', 0) - 2.4)
+            < 1e-6 and lineas == ['Sensor: femto, la sala guardada dice kinect'],
+            '; '.join(lineas) or 'sin diferencias')
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out):
+        m.on_pulse('Restaurarsala')
+    t.check('Restaurarsala devuelve Sensor a kinect y ya no hay diferencias',
+            base.par.Sensor.eval() == 'kinect' and not m.sala_config_diferencias(), out.getvalue().strip()[:120])
+    base.par.Alturamax = 2.3
+    with contextlib.redirect_stdout(io.StringIO()):
+        m.on_pulse('Capturarfondo')
+    g2 = m.sala_config_leer() or {}
+    t.check('Capturarfondo tambien guarda la sala (Alturamax 2,3)',
+            abs((g2.get('pars') or {}).get('Alturamax', 0) - 2.3) < 1e-6 and g2.get('porque') == 'Capturarfondo')
+
+    # 12. Kinectsegura: los valores seguros; lo razonable no lo toca
+    base.par.Sensor = 'femto'
+    base.par.Fuente = 'simulada'
+    base.par.Alturamin = 1.5
+    base.par.Alturamax = 2.4
+    cambios = m.kinect_segura()
+    t.check('Kinectsegura: Sensor kinect, Fuente camara, Alturamin 1,5 -> 0,6 (Alturamax 2,4 se queda)',
+            base.par.Sensor.eval() == 'kinect' and base.par.Fuente.eval() == 'camara'
+            and abs(float(base.par.Alturamin.eval()) - 0.6) < 1e-6
+            and abs(float(base.par.Alturamax.eval()) - 2.4) < 1e-6, '; '.join(cambios))
+    base.par.Fuente = 'simulada'
+
+    # 13b. comun v118: guardar_sala / devolver_sala dejan Loncentral con su expresion (sigue al giro)
+    lon0 = float(base.par.Loncentral.eval())        # la prueba la tiene quieta (Prueba.a_fabrica)
+    setexpr(base, 'Loncentral', LON_EXPR)
+    g_, f_ = guardar_sala(base, ['Loncentral', 'Sensor'])
+    base.par.Loncentral = 12.0
+    with contextlib.redirect_stdout(io.StringIO()):
+        devolver_sala(base, m, g_, f_)
+    t.check('devolver_sala le devuelve a Loncentral su expresion (no su valor de ese momento en modo constante)',
+            en_expresion(base.par.Loncentral, 'lon_central'), '%s %r' % (base.par.Loncentral.mode,
+                                                                       base.par.Loncentral.expr))
+    base.par.Loncentral = lon0
+
+    # 13. comun v118: una autoprueba devuelve Sensor aunque lo destruyan y lo creen de nuevo a mitad
+    otro = [x for x in m.SENSORES_SALA if x != base.par.Sensor.default][0]
+    base.par.Sensor = otro
+    pg = base.par.Sensor.page.name
+    with contextlib.redirect_stdout(io.StringIO()):
+        t2 = Prueba(base)
+        en_prueba = base.par.Sensor.eval()
+        movido = mover_par(base, 'Sensor', get_page(base, 'Fase22')) and mover_par(base, 'Sensor', get_page(base, pg))
+        t2.finish()
+    t._cfg_foto(True)
+    fallos = [lb for b_, lb, _d in t2.checks if not b_]
+    t.check('una autoprueba que mueve Sensor de pagina a mitad (destruirlo y crearlo) lo devuelve a %s, no al '
+            'defecto (16 de diciembre de 2026)' % otro,
+            en_prueba == base.par.Sensor.default and movido and base.par.Sensor.eval() == otro and not fallos,
+            'durante %s, despues %s%s' % (en_prueba, base.par.Sensor.eval(), '; ' + ', '.join(fallos) if fallos else ''))
+
+
 run_test(base, prueba)
-print('  Ahora: sin camara, Fuente = simulada, Simcasilla y Simponer (la leyenda CAMARA dice')
-print('  la casilla mas densa y su celda). Con la camara: ajusta las esquinas de cornerpin1')
-print('  sobre cuatro marcas del suelo y pulsa Capturarfondo con la sala vacia.')
-print('  Con la Kinect v2: Sensor = Kinect y Fuente = Camara (mira los .. de kinect1 arriba).')
+estado_camara()         # v6: el estado real (Sensor, Fuente, aparato, suelo vacio), lo ultimo
 print('=' * 66)

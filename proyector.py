@@ -156,7 +156,7 @@ except NameError:
     CARPETA = '.'   # fuera de TouchDesigner (pruebas): la carpeta del repositorio
 exec(open(CARPETA + '/estratos_comun.py', encoding='utf-8').read())
 
-VERSION = 'proyector v9  (la mascara llega a las formaciones: Mascarahasta, por defecto lo mas alto posible)'
+VERSION = 'proyector v10  (v10: autoprueba del publico en el proyector, centro y esquina, dentro de la mascara; v9: la mascara llega a las formaciones, Mascarahasta)'
 banner(VERSION)
 PROY_PATH = '/project1/PROYECTOR'
 
@@ -984,6 +984,127 @@ def _prueba(t, m, mo, _m):
     pr.par.Patron = 'apagado'
     mo.tick()
     t.check('Patron apagado: el recorte', int(pr.op('con_patron').par.index.eval()) == 0)
+
+    # 7. v10: el publico, tambien en el proyector (con Modoactuacion y la mascara)
+    _prueba_publico(t, m, mo, _m)
+
+
+PARS_PUBLICO = ('Loncentral', 'Modoactuacion', 'Modocamara', 'Fuente', 'Simcasilla', 'Marcajugador', 'Marcapublico', 'Mapeosala',
+                'Salaalcance', 'Modojuego')
+
+
+def anillo_en_pantalla(m, g, filas):
+    """v10: [(px del centro del cuadro, visible)] de los listones de un anillo (filas de
+    filas_anillo, en el planeta): con el giro del planeta (world_dir) y la camara de globo
+    del motor, que mira al centro. visible: en la cara que mira a la camara."""
+    import math as _m
+    cs = m.camera_state()
+    pos = cs['pos']
+    d = _m.sqrt(sum(x * x for x in pos))
+    fh, fv = m.fovs(cs['fov'], cs['aspect'], cs['metodo'])
+    th = min(fh, fv)
+    lado = min(g['w'], g['h'])
+    giro = m._giro_planeta()
+    out = []
+    for f in filas:
+        P = m.world_dir((f[0], f[1], f[2]), *giro)
+        v = (P[0] - pos[0], P[1] - pos[1], P[2] - pos[2])
+        nv = _m.sqrt(sum(x * x for x in v)) or 1e-9
+        cosang = max(-1.0, min(1.0, -sum(a * b for a, b in zip(v, pos)) / (nv * d)))
+        ang = _m.acos(cosang)
+        px = _m.tan(ang) / _m.tan(th / 2.0) * lado / 2.0 if ang < _m.pi / 2 else float('inf')
+        visible = sum(a * b for a, b in zip(P, (pos[0] - P[0], pos[1] - P[1], pos[2] - P[2]))) > 0.0
+        out.append((px, visible))
+    return out
+
+
+def _prueba_publico(t, m, mo, _m):
+    """v10 (requerimiento de la Kinect, R5): con una persona simulada en el centro del suelo y
+    otra en una esquina, la marca (el anillo) esta en el render (marcas en su geometria), en una
+    celda de la cara que mira a la sala y, en pantalla, dentro de la mascara del proyector.
+    Con Modoactuacion (y, si los hay, Mapeosala = pantalla y Salaalcance)."""
+    if m.cfg()['nivel'] < 32 or fase1.op('marcas') is None:
+        t.check('el publico en el proyector: no aplica todavia (las marcas llegan con la fase 32)', True)
+        return
+    guarda = {}
+    for nm in PARS_PUBLICO:
+        if has_par(fase1, nm):
+            guarda[nm] = getattr(fase1.par, nm).eval()
+    tb = fase1.op('sala_personas')
+    filas0 = [[c_.val for c_ in tb.row(r)] for r in range(tb.numRows)]
+    try:
+        fase1.par.Modoactuacion = True
+        fase1.par.Modocamara = 'globo'
+        # la autoprueba tiene Loncentral quieta en 0 (comun v118): aqui, la de su expresion (sigue al giro)
+        if has_par(fase1, 'Loncentral'):
+            fase1.par.Loncentral = float(m.lon_central())
+        fase1.par.Fuente = 'simulada'
+        fase1.par.Marcajugador = True
+        if has_par(fase1, 'Modojuego'):
+            fase1.par.Modojuego = False
+        if has_par(fase1, 'Marcapublico'):
+            fase1.par.Marcapublico = True
+        if has_par(fase1, 'Mapeosala'):
+            fase1.par.Mapeosala = 'pantalla'
+        if has_par(fase1, 'Salaalcance'):
+            fase1.par.Salaalcance = True
+        mo.tick(forzar=True)
+        g = mo.ESTADO['geo']
+        geo = str(fase1.op('render').par.geometry.val).split()
+        t.check('con Modoactuacion, marcas sigue en la geometria del render (lo que toma el proyector)',
+                'marcas' in geo and int(fase1.par.Modoactuacion.eval()) == 1, ' '.join(geo[:12]))
+        cols, filas = m.rejilla_sala(m.cfg())
+        reloj = [absTime.seconds + 500.0]
+        # el centro: en cara_visible, de cara a la camara y dentro de la mascara. La esquina: dentro de la
+        # mascara (lo que pide el requerimiento); con el mapeo de la fase 22 (Anchoangular 180) cae en el borde
+        # del disco: cuantos listones dan a la camara y si el centro de su celda sale de cara_visible, en el
+        # detalle
+        for nombre, k, de_cara in (('en el centro del suelo', (filas // 2) * cols + cols // 2, True),
+                                   ('en una esquina del suelo (junto a la pantalla, a la izquierda)', 0, False)):
+            m.sala_reset()
+            tb.clear()
+            tb.appendRow(list(m.SALA_COLS))
+            fase1.par.Simcasilla = k
+            m.on_pulse('Simponer')
+            W, c = m.world(), m.cfg()
+            ps = []
+            for _ in range(int(6 * m.CAM_FPS)):
+                reloj[0] += 1.0 / m.CAM_FPS
+                m._SALA['t_img'] = -99.0
+                m.sala_tick(W, c, reloj[0])
+                ps = [p_ for p_ in m.personas_en_sala() if p_.get('casilla') is not None]
+                if ps:
+                    break
+            celda = m.celda_de_casilla(W, c, ps[0]['casilla']) if ps else None
+            filas_m = m.filas_marcas(W, c)
+            pant = anillo_en_pantalla(m, g, filas_m)
+            dentro = [px <= g['ro'] for px, vis in pant]
+            visibles = [vis for px, vis in pant]
+            abierta = g['abrir'] > 0.0 or not g['mascara']
+            t.check('una persona %s (casilla %d): su anillo en la celda que mira su casilla, en la cara de la sala '
+                    '(cara_visible)%s y, en pantalla, dentro de la mascara del proyector'
+                    % (nombre, k, ', de cara a la camara' if de_cara else ''),
+                    bool(ps) and celda is not None and (celda in m.cara_visible(c) or not de_cara)
+                    and len(filas_m) == m.MARCA_SEGMENTOS
+                    and (all(visibles) or not de_cara) and (abierta or all(dentro)),
+                    'celda %s%s; %d listones; de cara %d/%d; a %s px del centro (mascara %.0f px); camara %s, '
+                    'lon_central %.1f, celda en lon/lat %s, giro %s'
+                    % (celda, '' if celda in m.cara_visible(c) else ' (su centro, fuera de cara_visible)',
+                       len(filas_m), sum(visibles), len(visibles),
+                       ', '.join('%.0f' % px for px, _v in pant[:3]) or '-', g['ro'],
+                       tuple(round(x, 1) for x in m.camera_state()['pos']), c['lon_central'],
+                       None if celda is None else tuple(round(x, 1) for x in m.lonlat_celda(celda)),
+                       tuple(round(x, 1) for x in m._giro_planeta())))
+    finally:
+        for nm, v in guarda.items():
+            try:
+                getattr(fase1.par, nm).val = v
+            except Exception:
+                pass
+        tb.clear()
+        for f in filas0:
+            tb.appendRow(f)
+        m.sala_reset()
 
 
 run_test(fase1, prueba)
