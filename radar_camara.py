@@ -38,10 +38,20 @@ QUE ENSENA (abajo a la izquierda)
                  micro      Fuentemic, el microfono y sus onsets (y si
                             oye a la sala virtual, con Oirsala)
 
-PARAMETROS (pagina Fase22)
---------------------------
+PARAMETROS (pagina Sala, seccion Camara cenital)
+------------------------------------------------
   Radarcamara (encendido)  la ventana del radar.
   Alturacamara (3 m)       del suelo a la camara (para la baliza).
+  Fuente, Sensor, Alturamin, Alturamax y Capturarfondo estan en la misma
+  seccion (desde la comun v104 las paginas van por temas: ya no hay pagina
+  Fase22). v2: Kinectsegura, Guardarsala, Restaurarsala y Avisocamara tambien.
+
+EN ACTUACION
+------------
+  El radar solo se ve con la leyenda (no con Modoactuacion) y el proyector no
+  lo toma. En actuacion avisa fase22 v6: si la camara falla mas de Avisocamara
+  s, una linea CAMARA !! en el Textport y una franja roja arriba a la derecha
+  de la salida de FASE1.
 
 OPERADORES (en /project1/FASE1)
 -------------------------------
@@ -54,12 +64,14 @@ OPERADORES (en /project1/FASE1)
 
 PARA LA KINECT V2 (lo que mirar, en orden)
 ------------------------------------------
-  1. Fuente = Camara y Sensor = Kinect v2 (pagina Fase22). Si Sala.toe esta
+  1. Fuente = Camara y Sensor = Kinect v2 (pagina Sala, Camara cenital; o el
+     pulso Kinectsegura, o kinect_segura.py). Si Sala.toe esta
      abierta, la sala virtual vuelve a poner Fuente = simulada (y Fuentemic =
      chop): cierrala o apaga Publicosala y Oirsala (pagina Salavirtual).
   2. La imagen de la derecha: si esta rayada entera, la Kinect no da
      profundidad (SDK 2.0, USB 3, Kinect Studio).
-  3. La Kinect en el techo mirando al suelo. Con la sala vacia, Capturarfondo.
+  3. La Kinect en el techo mirando al suelo. Con la sala vacia, Capturarfondo
+     (que guarda tambien la sala en sala_config.json).
   4. Entra: tu anillo sale en la planta y en el globo. Si sales en el rayado,
      baja Anchosala y Fondosala a lo que ve (o sube la Kinect).
 
@@ -80,18 +92,18 @@ except NameError:
     CARPETA = '.'   # fuera de TouchDesigner (pruebas): la carpeta del repositorio
 exec(open(CARPETA + '/estratos_comun.py', encoding='utf-8').read())
 
-VERSION = 'radar_camara v1  (lo que ve la camara cenital, su alcance, las personas y que falla)'
+VERSION = 'radar_camara v2  (v2: la ayuda, con la pagina Sala; v1: lo que ve la camara cenital, su alcance, las personas y que falla)'
 banner(VERSION)
 
 base = require_base(24)
 motor = install_core(base, CARPETA, current_level(base))   # motor al dia, sin tocar el nivel
 m = motor.module
 
-page = get_page(base, 'Fase22')
+page = get_page(base, 'Sala')          # v2: add_par lo pone en su tema (Sala, Camara cenital)
 add_par(base, page, 'toggle', 'Radarcamara', 'Radar de la camara (encima de la salida, con la leyenda)', True)
 add_par(base, page, 'float', 'Alturacamara', 'Altura de la camara sobre el suelo (m, para el radar)', 3.0, 0.5, 8.0,
         clamp=True)
-ok('parametros del radar (pagina Fase22): Radarcamara (encendido) y Alturacamara 3 m')
+ok('parametros del radar (pagina Sala, Camara cenital): Radarcamara (encendido) y Alturacamara 3 m')
 
 # -----------------------------------------------------------------------------
 # OPERADORES

@@ -84,7 +84,7 @@ except NameError:
     CARPETA = '.'   # fuera de TouchDesigner (pruebas): la carpeta del repositorio
 exec(open(CARPETA + '/estratos_comun.py', encoding='utf-8').read())
 
-VERSION = 'fase10 v18  (autoprueba: sin loseta de luz, en actuacion la luz del golpe se ve en la especie, motor v125)'
+VERSION = 'fase10 v19  (v19: relanzada sobre la fase 22, vuelve a poner el aviso de la camara entre modo y salida; v18: autoprueba sin loseta de luz)'
 banner(VERSION)
 
 base = require_base(10)
@@ -226,6 +226,8 @@ connect(modo, render, 1)
 setexpr(modo, 'index', 'int(parent().par.Modoactuacion)')
 connect(salida, modo, 0)
 ok('salida: con leyenda (diagnostico) o sin ella (Modoactuacion)')
+if aviso_camara_al_dia(base):           # comun v118: desde la fase 22, el aviso de la camara entre modo y salida
+    ok('salida: el aviso de la camara (aviso_si) otra vez entre modo y salida')
 
 set_render(base)
 

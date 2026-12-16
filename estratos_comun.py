@@ -47,7 +47,7 @@ import copy
 import math
 import re
 
-VERSION_COMUN = 'comun v117'
+VERSION_COMUN = 'comun v118'
 COMP_PATH = '/project1/FASE1'
 
 RENDER_ORDER = ['nucleo', 'estratos', 'terreno', 'pradera', 'tejido', 'rios', 'reticula', 'formas_porosas', 'formas_pulidas',
@@ -97,6 +97,19 @@ def print_report():
             paginas_al_dia(b)
     except Exception as e:
         info('paginas por temas: %s' % e)
+    try:                                # comun v118: lo que FASE1 tiene distinto de sala_config.json
+        b = op(COMP_PATH)
+        mm = b.op('motor').module if b is not None and b.op('motor') is not None else None
+        clave = ('sala_cfg_informe', absTime.frame)    # recargar_todo: una vez, no en cada fase
+        if mm is not None and hasattr(mm, 'sala_config_lineas') and mm._CACHE.get('sala_cfg_informe') != clave:
+            mm._CACHE['sala_cfg_informe'] = clave
+            for linea in mm.sala_config_lineas():
+                info(linea)
+            if mm.sala_config_diferencias():
+                info('la sala guardada esta en %s: si el cambio no es a proposito, Restaurarsala (pagina Sala, '
+                     'Camara cenital)' % mm.sala_config_ruta())
+    except Exception as e:
+        info('sala guardada: no pude compararla (%s)' % e)
     print('CAMBIOS')
     print('-' * 66)
     for line in report:
@@ -660,7 +673,10 @@ PAGINAS_TEMAS = [
         ('Hmic', 'Microfono', ['Fuentemic', 'Chopmic', 'Canalmic', 'Umbralonset', 'Reduccionmic',
                                'Umbralcorte', 'Profundidadmic']),
         ('Hcamsala', 'Camara cenital', ['Fuente', 'Sensor', 'Alturamin', 'Alturamax', 'Capturarfondo',
-                                        'Archivofondo']),
+                                        'Archivofondo',
+                                        # comun v118 (fase22 v6): la sala a salvo y el aviso de la camara
+                                        'Kinectsegura', 'Guardarsala', 'Restaurarsala', 'Avisocamara',
+                                        'Alturacamara', 'Radarcamara']),     # comun v118: y el radar
         ('Hsuelo', 'El suelo y el planeta', ['Anchosala', 'Fondosala', 'Tamcasilla', 'Desenfoque',
                                              'Ocupacionllena', 'Subida', 'Bajada', 'Loncentral',
                                              'Anchoangular', 'Latnorte', 'Latsur', 'Espejo']),
@@ -952,7 +968,12 @@ def renew_default(base, name, old, new):
     except Exception:
         pass
     try:
-        if abs(float(p.eval()) - float(old)) < 1e-6:
+        if isinstance(old, str) or isinstance(new, str):    # comun v118: un menu o un texto
+            if str(p.eval()) == str(old):
+                p.val = new
+                info('%s: %s -> %s (nuevo valor por defecto)' % (name, old, new))
+                return True
+        elif abs(float(p.eval()) - float(old)) < 1e-6:
             p.val = new
             info('%s: %g -> %g (nuevo valor por defecto)' % (name, old, new))
             return True
@@ -6059,6 +6080,68 @@ def set_render(base):
     return a and b
 
 
+# --- comun v118: el aviso de la camara en la salida de FASE1 (fase22 v6) ----------------
+# Un Text TOP rojo arriba a la derecha (aviso_cam, con el texto de aviso_camara() del motor)
+# encima de lo que sale de 'modo': se ve tambien con Modoactuacion. Va entre modo y salida,
+# despues de todo lo que el proyector toma (render, con_marcador, con_titulo_capa): no llega
+# al proyector. aviso_si lo deja pasar solo con un aviso en pie (sin aviso, ni se cocina).
+AVISO_EXPR = "parent().op('motor').module.aviso_camara_texto(absTime.frame)"
+
+
+def aviso_camara_al_dia(base, x=1180, y=-140):
+    """Monta (o vuelve a enchufar) aviso_cam -> con_aviso_cam -> aviso_si -> salida. Lo
+    llaman la fase 22 (que lo crea) y la fase 10 (que rehace modo y enchufa salida a modo).
+    Devuelve si quedo enchufado."""
+    if current_level(base) < 22 or base.op('salida') is None:
+        return False
+    modo = base.op('modo') or base.op('con_rotulo') or base.op('render')
+    salida = base.op('salida')
+    if modo is None:
+        return False
+    txt = get_or_make(base, 'textTOP', 'aviso_cam', x, y + 160)
+    setmenu(txt, ['outputresolution'], ['custom'], None)
+    setp_any(txt, ['resolutionw'], 720)         # una franja: su fondo rojo es el punto del aviso
+    setp_any(txt, ['resolutionh'], 34)
+    setp_any(txt, ['font', 'fontfamily'], 'Consolas')
+    for n in ('fontsizex', 'fontsize', 'fontsizey'):
+        setp(txt, n, 15)
+    setp_any(txt, ['alignx'], 'center')
+    setp_any(txt, ['aligny'], 'center')
+    for ch, v in zip('rgb', (1.0, 1.0, 1.0)):
+        setp_any(txt, ['fontcolor' + ch, 'color' + ch], v)
+    for ch, v in zip('rgb', (0.85, 0.05, 0.05)):
+        setp_any(txt, ['bgcolor' + ch, 'backgroundcolor' + ch], v)
+    setp_any(txt, ['bgalpha', 'backgroundalpha', 'bgcolora'], 1.0)
+    setexpr(txt, 'text', AVISO_EXPR)
+    over = get_or_make(base, 'overTOP', 'con_aviso_cam', x + 160, y + 80)
+    for i in (1, 0):
+        try:
+            over.inputConnectors[i].disconnect()
+        except Exception:
+            pass
+    connect(over, txt, 0)
+    connect(over, modo, 1)
+    setmenu(over, ['size', 'outputresolution'], ['input2', 'in2'], None)
+    setmenu(over, ['prefit'], ['nativeres', 'native'], None)     # a su tamano, arriba a la derecha
+    setmenu(over, ['justifyh'], ['right'], None)
+    setmenu(over, ['justifyv'], ['top'], None)
+    si = get_or_make(base, 'switchTOP', 'aviso_si', x + 320, y)
+    for i in (1, 0):
+        try:
+            si.inputConnectors[i].disconnect()
+        except Exception:
+            pass
+    connect(si, modo, 0)
+    connect(si, over, 1)
+    setexpr(si, 'index', "1 if parent().op('motor').module.aviso_camara() else 0")
+    try:
+        salida.inputConnectors[0].disconnect()
+    except Exception:
+        pass
+    connect(salida, si, 0)
+    return [x_.name for x_ in salida.inputs] == ['aviso_si']
+
+
 def leeme(base, fase, text):
     d = get_or_make(base, 'textDAT', 'LEEME_fases', -440, -340)
     secs = d.fetch('secs', {})
@@ -6097,7 +6180,25 @@ class Prueba(object):
         except Exception:
             self.nota2 = None
         self._cfg_foto(True)
+        self._ruta_sala(True)
         self.a_fabrica()
+
+    def _ruta_sala(self, prueba):
+        """comun v118: durante la autoprueba, sala_config.json va a la carpeta temporal: lo que
+        la prueba guarde (Guardarsala, Capturarfondo) no pisa la sala de verdad."""
+        import os
+        try:
+            if prueba:
+                import tempfile
+                self._ruta0 = self.m.SALA_CONFIG_RUTA
+                self.m.SALA_CONFIG_RUTA = os.path.join(tempfile.gettempdir(),
+                                                       'estratos_sala_config_prueba.json').replace('\\', '/')
+                if os.path.exists(self.m.SALA_CONFIG_RUTA):
+                    os.remove(self.m.SALA_CONFIG_RUTA)
+            elif hasattr(self, '_ruta0'):
+                self.m.SALA_CONFIG_RUTA = self._ruta0
+        except Exception:
+            pass
 
     def _cfg_foto(self, off):
         """comun v51: la configuracion por fotograma del motor (v72), apagada
@@ -6125,7 +6226,7 @@ class Prueba(object):
                 v, d = p.val, p.default
                 if v != d:
                     p.val = d
-                    self.pars.append((p, v))
+                    self.pars.append((p.name, v))     # comun v118: por nombre (ver devolver_pars)
             except Exception:
                 pass
         # comun v65: las autopruebas corren sin el sorteo de la presencia (fase 22):
@@ -6134,7 +6235,19 @@ class Prueba(object):
             p = getattr(self.base.par, 'Activo', None)
             if p is not None and bool(p.val):
                 p.val = False
-                self.pars.append((p, True))
+                self.pars.append(('Activo', True))
+        except Exception:
+            pass
+        # comun v118: Loncentral (fase 22, sigue al giro y al recentrado del juego) quieta durante la
+        # prueba, en su defecto (0), como los demas: las partidas de prueba no dependen de hacia donde
+        # gire el planeta (asi corrian ya, sin saberlo: devolver_sala la dejaba en modo constante y
+        # a_fabrica la ponia en su defecto). Al acabar vuelve su expresion
+        try:
+            p = getattr(self.base.par, 'Loncentral', None)
+            if p is not None and en_expresion(p):
+                e = p.expr
+                p.val = float(p.default or 0.0)
+                self.pars.append(('Loncentral', ExprGuardada(e)))
         except Exception:
             pass
         # comun v70: y sin la noche de enterramiento (fases 23 y 28), que apaga lo que
@@ -6145,7 +6258,7 @@ class Prueba(object):
             if p is not None and float(p.val) != 0.0:
                 v = p.val
                 p.val = 0.0
-                self.pars.append((p, v))
+                self.pars.append(('Noche', v))
         except Exception:
             pass
         self._reticula()
@@ -6159,11 +6272,15 @@ class Prueba(object):
             pass
 
     def devolver_pars(self):
-        for p, v in reversed(self.pars):
-            try:
-                p.val = v
-            except Exception:
-                pass
+        """comun v118: devuelve cada parametro POR NOMBRE (getattr ahora), no por el objeto
+        Par guardado: si durante la prueba se destruyo y se volvio a crear (mover_par, las
+        paginas por temas), el Par viejo esta muerto y escribirle fallaba en silencio: el
+        parametro se quedaba en su defecto (Sensor = femto, 16 de diciembre de 2026). Si uno
+        no se puede devolver, lo dice: una linea FALLO en la autoprueba."""
+        for nombre, v in reversed(self.pars):
+            ok_, que = devolver_par(self.base, nombre, v)
+            if not ok_:
+                self.checks.append((False, 'devolver %s al acabar la prueba' % nombre, que))
         if self.pars:
             self._reticula()
         self.pars = []
@@ -6178,6 +6295,7 @@ class Prueba(object):
     def finish(self):
         self.devolver_pars()
         self._cfg_foto(False)
+        self._ruta_sala(False)
         if self.saved is None:
             self.m.reset_world()
         else:
@@ -6299,7 +6417,11 @@ def guardar_sala(base, nombres):
     for nm in list(nombres) + ['Godzilla', 'Nefanyamuto', 'Godzillaazul', 'Partidalibre',    # comun v102: y el azul
                                'Rondagenozilla']:     # comun v103: y la ronda GENoZilla (fase 43)
         try:
-            guarda[nm] = getattr(base.par, nm).eval()
+            p = getattr(base.par, nm)
+            # comun v118: uno por expresion (Loncentral, que sigue al giro) se guarda con su expresion:
+            # devolverle su valor de ese momento con .val lo dejaba en modo constante (la sala ya no
+            # seguia al giro y los anillos del publico podian caer en la cara de atras del planeta)
+            guarda[nm] = ExprGuardada(p.expr) if en_expresion(p) else p.eval()
         except Exception:
             pass
     tb = base.op('sala_personas')
@@ -6307,12 +6429,61 @@ def guardar_sala(base, nombres):
     return guarda, filas
 
 
+class ExprGuardada(object):
+    """comun v118: lo que guardar_sala guarda de un parametro que va por expresion."""
+
+    def __init__(self, expr):
+        self.expr = expr
+
+    def __repr__(self):
+        return 'la expresion %r' % self.expr
+
+
+def devolver_par(base, nombre, v):
+    """comun v118: le devuelve v al parametro nombre de base, buscandolo ahora por su
+    nombre. (bien, texto): si no esta, no se puede escribir o no se queda con v, bien es
+    False y el texto dice el valor que tenia y el que tiene. Uno por expresion o exportado
+    no se comprueba (su valor no es el que se le escribe)."""
+    p = getattr(base.par, nombre, None) if has_par(base, nombre) else None
+    if p is None:
+        return False, 'ya no esta en %s (tenia %r)' % (base.name, v)
+    if isinstance(v, ExprGuardada):
+        if not en_expresion(p, v.expr):
+            setexpr(base, nombre, v.expr)
+            try:
+                if not en_expresion(p, v.expr):
+                    p.mode = ParMode.EXPRESSION
+            except Exception:
+                pass
+        if not en_expresion(p, v.expr):
+            return False, 'tenia %r, esta en modo %s con %r' % (v, getattr(p, 'mode', '?'), p.val)
+        return True, ''
+    try:
+        p.val = v
+    except Exception as e:
+        return False, 'tenia %r, no pude escribirlo (%s)' % (v, e)
+    try:
+        modo = getattr(p, 'mode', None)
+        if modo is not None and 'CONSTANT' not in str(modo).upper():
+            return True, ''
+        ahora = p.val
+        if isinstance(v, (int, float)) and not isinstance(v, bool) and isinstance(ahora, (int, float)):
+            igual = abs(float(ahora) - float(v)) < 1e-6
+        else:
+            igual = str(ahora) == str(v)
+        if not igual:
+            return False, 'tenia %r, tiene %r' % (v, ahora)
+    except Exception:
+        pass
+    return True, ''
+
+
 def devolver_sala(base, m, guarda, filas):
+    """comun v118: por nombre y, si uno no se puede devolver, una linea FALLO."""
     for nm, v in guarda.items():
-        try:
-            getattr(base.par, nm).val = v
-        except Exception:
-            pass
+        bien, que = devolver_par(base, nm, v)
+        if not bien:
+            print('  FALLO  devolver %s al acabar la prueba de la sala: %s' % (nm, que))
     tb = base.op('sala_personas')
     if tb is not None:
         tb.clear()

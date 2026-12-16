@@ -25,7 +25,7 @@
 # guardar el .toe y a recargar el motor.
 # =============================================================================
 
-MOTOR_VERSION = 'motor v180'      # v180: delay y reverb en los sonidos de Trumpzilla (son_trump_fx: Delaytrump, Tiempodelay, Feedbackdelay, Reverbtrump, Salareverb); v179: los sonidos de Trumpzilla suenan aunque Carpetasontrump no se evalue (candidatas: eval, expr como ruta, val, sonidos/trump) y lo avisan; v177: los sonidos de Trumpzilla, en el proyecto (sonidos/trump: relativa, desde src/ o la carpeta del .toe); v176: los sonidos de Trumpzilla (un mp3 al azar de Carpetasontrump al aparecer y al encontrarse con Godzilla o NefanyaMuto); v175: en Aparece GENoZilla, la presa que mas comida le da por paso que anda; v174: en Aparece GENoZilla, mientras es pequeno, va a la presa mas cercana (lo que le cuesta andar); v173: en Aparece GENoZilla aparece donde su primera presa es una vecina de la cara visible; v172: en Aparece GENoZilla el monstruo aparece junto a lo que puede comer pequeno (en un mundo casi lleno no llegaba a grande); v171: la partida GENoZilla acaba tambien al colapso numero Rondas; v170: con la partida acabada, el reloj del marcador cuenta atras hasta la siguiente; v169: cada partida acabada deja su linea bajo el marcador y otra empieza a los Reiniciopartida s (6 min); v168: el mal se hereda y NefanyaMuto sale con el mal; v167: en el juego, la camara recentra al monstruo del mal; el historial, en docs/HISTORIAL_MOTOR.md
+MOTOR_VERSION = 'motor v181'      # v181: la sala a salvo (sala_config.json: Guardarsala, Restaurarsala, al Capturarfondo), el aviso de la camara en actuacion (aviso_camara, Avisocamara) y Kinectsegura; v180: delay y reverb en los sonidos de Trumpzilla (son_trump_fx: Delaytrump, Tiempodelay, Feedbackdelay, Reverbtrump, Salareverb); v179: los sonidos de Trumpzilla suenan aunque Carpetasontrump no se evalue (candidatas: eval, expr como ruta, val, sonidos/trump) y lo avisan; v177: los sonidos de Trumpzilla, en el proyecto (sonidos/trump: relativa, desde src/ o la carpeta del .toe); v176: los sonidos de Trumpzilla (un mp3 al azar de Carpetasontrump al aparecer y al encontrarse con Godzilla o NefanyaMuto); v175: en Aparece GENoZilla, la presa que mas comida le da por paso que anda; v174: en Aparece GENoZilla, mientras es pequeno, va a la presa mas cercana (lo que le cuesta andar); v173: en Aparece GENoZilla aparece donde su primera presa es una vecina de la cara visible; v172: en Aparece GENoZilla el monstruo aparece junto a lo que puede comer pequeno (en un mundo casi lleno no llegaba a grande); v171: la partida GENoZilla acaba tambien al colapso numero Rondas; v170: con la partida acabada, el reloj del marcador cuenta atras hasta la siguiente; v169: cada partida acabada deja su linea bajo el marcador y otra empieza a los Reiniciopartida s (6 min); v168: el mal se hereda y NefanyaMuto sale con el mal; v167: en el juego, la camara recentra al monstruo del mal; el historial, en docs/HISTORIAL_MOTOR.md
 
 import math
 import time as _time
@@ -24295,7 +24295,17 @@ def on_pulse(name):
         juego_al_dia(W, c, now)
         print(sim_lucha_azul(W, c, now))
     elif name == 'Capturarfondo':       # fase 22: el suelo vacio de referencia
-        print(capturar_fondo(c))
+        r = capturar_fondo(c)
+        print(r)
+        if 'guardado' in r:             # v181: la sala bien montada: su configuracion, a salvo
+            print(sala_config_guardar('Capturarfondo'))
+    elif name == 'Guardarsala':         # v181: sala_config.json
+        print(sala_config_guardar('Guardarsala'))
+    elif name == 'Restaurarsala':       # v181: lo de sala_config.json, a FASE1
+        for linea in sala_config_restaurar():
+            print(linea)
+    elif name == 'Kinectsegura':        # v181: la Kinect en valores seguros (kinect_segura.py)
+        kinect_segura_pulso()
     elif name == 'Reiniciarcuentas':    # fase 22: los contadores del sorteo
         reiniciar_cuentas()
         print('CAMARA  contadores de senales recibidas y prendidas, a cero')
@@ -24577,6 +24587,10 @@ def sala_tick(W, c, now):
         except Exception as e:
             _say('alturas_sala', 'AVISO  camara: %s' % e)
     _SALA.update(alt=alt, purgar=not viva, fuente=c['fuente_sala'])
+    try:                                # v181: el aviso de la camara (tambien en actuacion)
+        aviso_camara_tick(c, now, camara_falla(c, alt, viva))
+    except Exception as e:
+        _say('aviso_camara', 'AVISO  aviso de la camara: %s' % e)
     d = sala_bloque(W, c, alt, now)
     if c['nivel'] >= 24:                # fase 24: las personas de esta imagen
         try:
@@ -24714,6 +24728,356 @@ def capturar_fondo(c):
                 except Exception:
                     pass
     return 'FONDO  suelo vacio guardado en %s' % ruta
+
+
+# --- motor v181: la configuracion de la sala, a salvo (sala_config.json) -----------------
+# Lo que depende de la sala fisica (el aparato, sus alturas, el suelo cubierto, las esquinas
+# de cornerpin1) se guarda en un archivo junto al .toe: Guardarsala, y solo al pulsar
+# Capturarfondo (la sala bien montada). Al relanzar cualquier fase, el informe dice lo que
+# FASE1 tiene distinto del archivo (comun v118); Restaurarsala lo devuelve. Un parametro en
+# su valor por defecto no deja rastro en el .toe: el 16 de diciembre de 2026 Sensor volvio a
+# femto sin que nada lo dijera.
+
+SALA_CONFIG_ARCHIVO = 'sala_config.json'
+SALA_CONFIG_PARS = ('Sensor', 'Fuente', 'Alturacamara', 'Alturamin', 'Alturamax', 'Anchosala', 'Fondosala',
+                    'Salaalcance', 'Espejo', 'Archivofondo', 'Separacioncabezas', 'Confirmapersona')
+SALA_CONFIG_PIN = ('extract*', 'pin*')          # las esquinas de cornerpin1 (sus parametros)
+SALA_CONFIG_RUTA = None                         # las pruebas la cambian; None: junto al .toe
+
+
+def sala_config_ruta():
+    """La ruta de sala_config.json: en la carpeta del .toe. Fuera de TouchDesigner (pruebas),
+    en la carpeta temporal (nunca en el repositorio)."""
+    import os
+    if SALA_CONFIG_RUTA:
+        return SALA_CONFIG_RUTA
+    try:
+        return str(project.folder).replace('\\', '/') + '/' + SALA_CONFIG_ARCHIVO
+    except NameError:
+        import tempfile
+        return os.path.join(tempfile.gettempdir(), 'estratos_' + SALA_CONFIG_ARCHIVO).replace('\\', '/')
+
+
+def _valor_sala(p):
+    """El valor de un parametro para el archivo: el nombre de la opcion de un menu, un
+    numero, un booleano o un texto."""
+    v = p.eval()
+    if isinstance(v, bool):
+        return v
+    if isinstance(v, (int, float)):
+        return float(v) if isinstance(v, float) else int(v)
+    return str(v)
+
+
+def _pin_pars(o):
+    """Los parametros de las esquinas de cornerpin1 (los Extract y los Pin)."""
+    if o is None:
+        return []
+    try:
+        return [p for p in o.pars(*SALA_CONFIG_PIN) if not getattr(p, 'isPulse', False)]
+    except Exception:
+        return []
+
+
+def sala_config_actual():
+    """{'pars': {nombre: valor}, 'cornerpin1': {nombre: valor}} de FASE1 ahora. Fuente
+    no entra mientras la sala virtual o la demo la tienen (seria la suya, no la de la sala)."""
+    b = parent()
+    pars = {}
+    pub = _sala_virtual_manda()[0]
+    for nm in SALA_CONFIG_PARS:
+        if nm == 'Fuente' and pub:
+            continue
+        p = getattr(b.par, nm, None)
+        if p is None:
+            continue
+        try:
+            pars[nm] = _valor_sala(p)
+        except Exception:
+            pass
+    pin = {}
+    for p in _pin_pars(b.op('cornerpin1')):
+        try:
+            pin[p.name] = _valor_sala(p)
+        except Exception:
+            pass
+    return {'pars': pars, 'cornerpin1': pin}
+
+
+def sala_config_leer():
+    """Lo guardado en sala_config.json, o None si no hay archivo (o no se lee)."""
+    import json
+    try:
+        with open(sala_config_ruta(), encoding='utf-8') as f:
+            d = json.load(f)
+        return d if isinstance(d, dict) else None
+    except Exception:
+        return None
+
+
+def sala_config_guardar(porque='Guardarsala'):
+    """Guarda la configuracion de la sala en sala_config.json. Devuelve la linea para el Textport."""
+    import json
+    import time
+    d = sala_config_actual()
+    viejo = sala_config_leer() or {}
+    if 'Fuente' not in d['pars'] and 'Fuente' in (viejo.get('pars') or {}):
+        d['pars']['Fuente'] = viejo['pars']['Fuente']      # la de antes de la demo o la sala virtual
+    d['guardado'] = time.strftime('%Y-%m-%d %H:%M:%S')
+    d['porque'] = porque
+    d['motor'] = MOTOR_VERSION.split()[1] if ' ' in MOTOR_VERSION else MOTOR_VERSION
+    ruta = sala_config_ruta()
+    try:
+        with open(ruta, 'w', encoding='utf-8') as f:
+            json.dump(d, f, indent=2, sort_keys=True, ensure_ascii=False)
+    except Exception as e:
+        return 'SALA  no pude guardar %s: %s' % (ruta, e)
+    pars = d['pars']
+    return 'SALA  configuracion de la sala guardada en %s (%s): Sensor %s, Fuente %s, %d parametros y %d esquinas' % (
+        ruta, porque, pars.get('Sensor', '-'), pars.get('Fuente', '-'), len(pars), len(d['cornerpin1']))
+
+
+def _distinto_sala(a, b):
+    if isinstance(a, bool) or isinstance(b, bool):
+        return bool(a) != bool(b)
+    if isinstance(a, (int, float)) and isinstance(b, (int, float)):
+        return abs(float(a) - float(b)) > 1e-4
+    return str(a) != str(b)
+
+
+def _fmt_sala(v):
+    if isinstance(v, bool):
+        return 'encendido' if v else 'apagado'
+    if isinstance(v, float):
+        return ('%g' % v).replace('.', ',')
+    return str(v)
+
+
+def sala_config_diferencias():
+    """[(nombre, en FASE1, en el archivo)] de lo que FASE1 tiene distinto de sala_config.json
+    (las esquinas, 'cornerpin1.<parametro>'); [] sin archivo o si todo coincide."""
+    g = sala_config_leer()
+    if not g:
+        return []
+    ahora = sala_config_actual()
+    out = []
+    for nm, v in sorted((g.get('pars') or {}).items()):
+        if nm in ahora['pars'] and _distinto_sala(ahora['pars'][nm], v):
+            out.append((nm, ahora['pars'][nm], v))
+    for nm, v in sorted((g.get('cornerpin1') or {}).items()):
+        if nm in ahora['cornerpin1'] and _distinto_sala(ahora['cornerpin1'][nm], v):
+            out.append(('cornerpin1.' + nm, ahora['cornerpin1'][nm], v))
+    return out
+
+
+def sala_config_lineas():
+    """Las lineas del informe: '<nombre>: <en FASE1>, la sala guardada dice <en el archivo>'."""
+    return ['%s: %s, la sala guardada dice %s' % (nm, _fmt_sala(a), _fmt_sala(b))
+            for nm, a, b in sala_config_diferencias()]
+
+
+def sala_config_restaurar():
+    """Restaurarsala: devuelve a FASE1 lo de sala_config.json. Devuelve las lineas para el Textport."""
+    g = sala_config_leer()
+    if not g:
+        return ['SALA  no hay %s: Guardarsala (o Capturarfondo) con la sala bien montada' % sala_config_ruta()]
+    b = parent()
+    hechos, mal = [], []
+    difs = sala_config_diferencias()
+    for nm, a, v in difs:
+        if nm.startswith('cornerpin1.'):
+            o, pn = b.op('cornerpin1'), nm.split('.', 1)[1]
+        else:
+            o, pn = b, nm
+        p = getattr(o.par, pn, None) if o is not None else None
+        try:
+            p.val = v
+            if _distinto_sala(_valor_sala(p), v):
+                raise ValueError('sigue en %s' % _fmt_sala(_valor_sala(p)))
+            hechos.append('%s %s -> %s' % (nm, _fmt_sala(a), _fmt_sala(v)))
+        except Exception as e:
+            mal.append('%s (%s)' % (nm, e))
+    out = []
+    if hechos:
+        out.append('SALA  restaurada la sala guardada: ' + ', '.join(hechos))
+    elif not mal:
+        out.append('SALA  FASE1 ya coincide con la sala guardada (%s)' % sala_config_ruta())
+    if mal:
+        out.append('SALA  !! no pude devolver: ' + ', '.join(mal))
+    return out
+
+
+# --- motor v181: el aviso de la camara, tambien en actuacion ---------------------------
+# Con Fuente = camara, si la cadena falla (sin aparato, sin suelo vacio, alturas todo a 0)
+# mas de Avisocamara s, una linea en el Textport (una vez por cambio) y aviso_camara() da el
+# texto: fase22 v6 lo pinta en rojo en una esquina de la salida de FASE1 (aviso_cam), que el
+# proyector no toma. Con Fuente = simulada, o la sala virtual o una demo con la Fuente, nada.
+
+AVISO_CAMARA = 5.0              # s de fallo antes de avisar (Avisocamara)
+_AVISO = dict(desde=None, activo='', ultimo='')
+
+
+def aviso_reset():
+    _AVISO.update(desde=None, activo='', ultimo='')
+
+
+def camara_falla(c, alt=None, viva=None):
+    """Por que la camara no da personas ('' si da, o si no toca mirarla: Fuente simulada,
+    la sala virtual o una demo con la Fuente)."""
+    if c['fuente_sala'] == FUENTE_SIMULADA:
+        return ''
+    if _sala_virtual_manda()[0] or str(_p('Demosala', '') or '').strip():
+        return ''
+    hay, texto = camara_encontrada(c) if viva is None or not viva else (True, '')
+    if not hay:
+        return 'aparato: %s (Sensor = %s)' % (texto, sensor_sala(c)[0])
+    fb, ft = _fondo_estado(c)
+    if not fb:
+        return 'sin suelo vacio (%s): Capturarfondo con la sala vacia' % ft
+    np = _np()
+    if alt is None:
+        return 'alturas: sin imagen'
+    if np is not None:
+        a = np.asarray(alt, dtype=float)
+        if not a.size or float(a.max()) < 0.05:
+            return 'alturas: todo a 0 (la camara no da profundidad)'
+    return ''
+
+
+def aviso_camara_tick(c, now, fallo):
+    """La histeresis del aviso: avisa si el fallo dura Avisocamara s; se quita al
+    recuperarse. Imprime una linea por cambio de estado."""
+    A = _AVISO
+    if not fallo:
+        A['desde'] = None
+        if A['activo']:
+            print('CAMARA  OK  sin aviso: %s' % ('Fuente = simulada' if c['fuente_sala'] == FUENTE_SIMULADA
+                                                 else 'la camara vuelve a dar imagen (%s)'
+                                                 % camara_encontrada(c)[1]))
+            A['activo'] = ''
+        return ''
+    if A['desde'] is None or now < A['desde']:
+        A['desde'] = now
+    espera = max(0.0, float(_p('Avisocamara', AVISO_CAMARA)))
+    if now - A['desde'] + 1e-6 >= espera and A['activo'] != fallo:
+        print('CAMARA  !! %s' % fallo)
+        A['activo'] = fallo
+    return A['activo']
+
+
+def aviso_camara(frame=None):
+    """El aviso de la camara que esta en pie ('' si ninguno)."""
+    return _AVISO.get('activo', '')
+
+
+def aviso_camara_texto(frame=None):
+    """El texto del indicador del operador (Text TOP aviso_cam)."""
+    a = aviso_camara()
+    return ('  CAMARA !!  %s  ' % a) if a else ''
+
+
+# --- motor v181: la Kinect, en valores seguros (Kinectsegura, kinect_segura.py) ---------
+
+KINECT_SEGURA = (('Publicosala', False), ('Demosala', ''), ('Sensor', 'kinect'), ('Fuente', 'camara'),
+                 ('Salaalcance', True), ('Marcajugador', True), ('Marcapublico', True), ('Radarcamara', True))
+ALTURAS_SEGURAS = (0.6, 2.5)    # m: Alturamin y Alturamax si estan fuera de lo razonable
+ALTURAS_RAZONABLES = ((0.3, 1.0), (1.8, 2.8))
+
+
+def _poner_par(p, v):
+    try:
+        if not _distinto_sala(_valor_sala(p), v):
+            return False
+    except Exception:
+        pass
+    p.val = v
+    return True
+
+
+def kinect_segura():
+    """Pone la sala en valores seguros para la Kinect v2 del techo: Publicosala apagado,
+    Demosala vacia, Sensor = kinect, Fuente = camara, Salaalcance, las marcas y el radar
+    encendidos, las alturas (si estan fuera de lo razonable) de 0,6 a 2,5 m y kinect1 como lo
+    deja la fase 22. Devuelve las lineas de lo cambiado."""
+    b = parent()
+    out = []
+    for nm, v in KINECT_SEGURA:
+        p = getattr(b.par, nm, None)
+        if p is None:
+            continue
+        try:
+            antes = _fmt_sala(_valor_sala(p))
+            if _poner_par(p, v):
+                out.append('%s: %s -> %s' % (nm, antes, _fmt_sala(v)))
+        except Exception as e:
+            out.append('%s: no pude ponerlo (%s)' % (nm, e))
+    for nm, (lo, hi), v in zip(('Alturamin', 'Alturamax'), ALTURAS_RAZONABLES, ALTURAS_SEGURAS):
+        p = getattr(b.par, nm, None)
+        if p is None:
+            continue
+        try:
+            x = float(p.eval())
+            if not lo <= x <= hi:
+                p.val = v
+                out.append('%s: %s -> %s' % (nm, _fmt_sala(x), _fmt_sala(v)))
+        except Exception:
+            pass
+    k = b.op('kinect1')
+    if k is not None:
+        for nombres, valores in ((('hwversion', 'hardwareversion', 'version'), ('version2', 'kinect2', 'v2')),
+                                 (('image',), ('depthpointcloud', 'pointclouddepth', 'pointcloud'))):
+            for n in nombres:
+                p = getattr(k.par, n, None)
+                if p is None:
+                    continue
+                try:
+                    if str(p.eval()) not in valores:
+                        for v in valores:
+                            if v in list(getattr(p, 'menuNames', []) or []):
+                                p.val = v
+                                out.append('kinect1.%s -> %s' % (n, v))
+                                break
+                except Exception:
+                    pass
+                break
+        for n in ('remap', 'remapimage', 'cameraremap', 'cameraremapdepth'):
+            p = getattr(k.par, n, None)
+            if p is not None:
+                try:
+                    if p.eval():
+                        p.val = False
+                        out.append('kinect1.%s -> apagado' % n)
+                except Exception:
+                    pass
+    aviso_reset()
+    return out
+
+
+def kinect_segura_informe(guardar=True):
+    """Lo del radar (radar_diagnostico) tras kinect_segura, y si la camara, el suelo y las
+    alturas salen bien, guarda sala_config.json. Devuelve si salio todo bien."""
+    print('KINECT SEGURA  lo que ve la camara ahora (radar):')
+    lineas = radar_diagnostico()
+    for bien, t in lineas:
+        print('  %s %s' % ({True: 'OK ', False: '!! ', None: '   '}[bien], t))
+    claves = ('Fuente', 'aparato', 'suelo', 'sin suelo', 'alturas')
+    todo = all(bien for bien, t in lineas if bien is not None and t.startswith(claves))
+    if todo and guardar:
+        print(sala_config_guardar('Kinectsegura'))
+    elif not todo:
+        print('KINECT SEGURA  !! algo falla (las lineas !!): no guardo %s' % SALA_CONFIG_ARCHIVO)
+    return todo
+
+
+def kinect_segura_pulso():
+    """Kinectsegura (pagina Sala): kinect_segura() y, a los 3 s, el informe."""
+    lineas = kinect_segura()
+    print('KINECT SEGURA  ' + ('; '.join(lineas) if lineas else 'ya estaba todo en sus valores seguros'))
+    try:
+        run("op(%r).module.kinect_segura_informe()" % parent().op('motor').path, delayMilliSeconds=3000)
+    except Exception:
+        kinect_segura_informe()
+    return lineas
 
 
 def _legend_camara(W, c):
@@ -24916,7 +25280,7 @@ def radar_diagnostico(W=None, c=None):
     sim = c['fuente_sala'] == FUENTE_SIMULADA
     if sim:
         out.append((False, 'Fuente = simulada: FASE1 no mira la camara' +
-                    (' (la pone %s)' % pub if pub else ' (pagina Fase22: Fuente = Camara)')))
+                    (' (la pone %s)' % pub if pub else ' (pagina Sala, Camara cenital: Fuente = Camara)')))
     else:
         out.append((True, 'Fuente = camara, Sensor = %s' % ('Kinect v2' if nombre == 'kinect' else 'Femto Bolt')))
     hay, texto = camara_encontrada(c)
@@ -24928,7 +25292,7 @@ def radar_diagnostico(W=None, c=None):
         out.append((False, 'aparato: %s%s' % (texto, pista)))
     fb, ft = _fondo_estado(c)
     out.append((True, 'suelo vacio: %s' % ft) if fb else
-               (False, 'sin suelo vacio (%s): con la sala vacia, Capturarfondo (pagina Fase22)' % ft))
+               (False, 'sin suelo vacio (%s): con la sala vacia, Capturarfondo (pagina Sala, Camara cenital)' % ft))
     alt = _SALA.get('alt')
     np = _np()
     if alt is None or np is None:

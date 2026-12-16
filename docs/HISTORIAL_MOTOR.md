@@ -582,4 +582,55 @@ Text DAT `motor` no cargue ~530 lineas de comentarios; las notas nuevas van en e
                 _SON_FX, que se rehace si cambian los canales o el rate). Con las dos
                 mezclas a 0, la entrada tal cual y sin colas. (La v178 y la comun v116 son
                 de una copia local que no estaba en el repositorio.)
+                Motor v181 (comun v118, fase22 v6, fase10 v19, radar_camara v2, proyector
+                v10, kinect_segura.py): QUE LA KINECT NO DEJE DE VER AL PUBLICO SIN QUE NADIE
+                SE ENTERE (docs/REQUERIMIENTO_KINECT_SEGURA.md). El 16 de diciembre de 2026
+                el publico dejo de verse en la sala: Sensor habia vuelto a su defecto (femto)
+                con la Kinect v2 en el techo, en la misma sesion en que se aplico
+                perfil_maximo.py; un parametro en su defecto no deja rastro en el .toe.
+                La causa mas probable (comun v118, R1): Prueba.a_fabrica pone en su defecto
+                todos los parametros constantes de FASE1 y guardaba los OBJETOS Par;
+                devolver_pars les escribia al acabar con un except: pass. Si durante la
+                prueba el parametro se destruye y se crea otra vez (mover_par, las paginas
+                por temas, que pasan cada parametro a su tema destruyendolo y creandolo con
+                su valor de ese momento: el defecto), el Par guardado esta muerto, la
+                escritura falla en silencio y el parametro se queda en el defecto. Ahora
+                devolver_pars y devolver_sala devuelven POR NOMBRE (devolver_par: getattr en
+                el momento) y, si uno no se puede devolver, una linea FALLO con el valor que
+                tenia y el que tiene. El simulador no lo reproducia con los scripts de hoy
+                (ninguno mueve Sensor a mitad de una prueba); la fase 22 v6 lo prueba
+                moviendolo a proposito; el simulador, como TouchDesigner, da error al
+                escribir en el Par de un parametro quitado. Las autopruebas guardan
+                sala_config.json en la carpeta temporal (no pisan la sala de verdad).
+                Del mismo tipo, y confirmado: guardar_sala guardaba el valor evaluado de
+                Loncentral (fase 33, PARS33) y devolver_sala lo escribia con .val, que la
+                deja en modo constante: desde entonces la sala no seguia al giro. Ahora se
+                guarda su expresion (ExprGuardada) y se le devuelve; la fase 22 v6 se la
+                pone otra vez si la perdio. Durante cada autoprueba Loncentral se queda
+                quieta en su valor (a_fabrica): con la expresion viva el recentrado del
+                juego movia la sala a mitad de las partidas de prueba (fase 42).
+                La sala a salvo (R2): sala_config_guardar / _leer / _diferencias / _lineas /
+                _restaurar; sala_config.json junto al .toe (SALA_CONFIG_PARS y las esquinas
+                de cornerpin1, sus parametros extract* y pin*). Guardarsala, y tambien
+                Capturarfondo, lo guardan; Restaurarsala lo devuelve; print_report (comun
+                v118) dice al relanzar cualquier fase lo que FASE1 tiene distinto
+                ('..  Sensor: femto, la sala guardada dice kinect'), una vez por fotograma
+                (recargar_todo: una vez). Fuente no se guarda ni se compara mientras la
+                tienen la sala virtual o la demo (_sala_virtual_manda).
+                El aviso de la camara (R3): sala_tick llama a aviso_camara_tick con
+                camara_falla (sin aparato, sin suelo vacio, alturas sin imagen o todo a 0;
+                nada con Fuente simulada, la sala virtual o Demosala). Tras Avisocamara s (5)
+                imprime 'CAMARA  !! ...' una vez por cambio y 'CAMARA  OK  sin aviso: ...' al
+                recuperarse; aviso_camara() / aviso_camara_texto() lo dan a la franja roja
+                aviso_cam (comun aviso_camara_al_dia: modo -> aviso_si -> salida, fuera de lo
+                que toma el proyector; la fase 10 v19 la vuelve a enchufar al rehacer modo).
+                Kinectsegura (y kinect_segura.py): kinect_segura() pone Publicosala apagado,
+                Demosala vacia, Sensor kinect, Fuente camara, Salaalcance, Marcajugador,
+                Marcapublico y Radarcamara (los que haya), las alturas a 0,6 y 2,5 m solo si
+                estan fuera de lo razonable, y kinect1 como lo deja la fase 22;
+                kinect_segura_informe, a los 3 s, el radar y, si sale bien, guarda la sala.
+                Los textos del radar dicen 'pagina Sala, Camara cenital' (no Fase22, que ya
+                no existe desde la comun v104). (fase22 v3 a v5, proyector v9 y el
+                kinect_segura.py de antes son de una copia local que no estaba en el
+                repositorio; esta version parte de la fase22 v2 y el proyector v8.)
 ```

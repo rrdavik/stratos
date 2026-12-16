@@ -67,6 +67,15 @@ RADAR = 'radar_camara.py'          # tampoco: el radar de la camara (desde la fa
 # GENoZilla con lo de las fases 32 a 40); antes no, y sin ella no se juega la partida simulada
 SALA_DESDE = 'fase40_godzilla.py'
 PROYECTOR = 'proyector.py'         # no es una fase: la salida del proyector (mascara del planeta)
+# R6 (requerimiento de la Kinect, 16 de diciembre de 2026): los parametros de la sala fisica, con valores
+# que no son los de fabrica, siguen igual tras relanzar cada script. Los de aqui y, de los demas de la
+# sala (SALA_R6_OTROS), su defecto x 1,2.
+SALA_R6 = {'Sensor': 'kinect', 'Alturacamara': 2.7, 'Alturamin': 0.7, 'Alturamax': 2.4, 'Anchosala': 4.5,
+           'Fondosala': 4.0, 'Espejo': True, 'Archivofondo': 'fondo_sala_r6.exr'}
+SALA_R6_OTROS = ('Separacioncabezas', 'Confirmapersona')
+# y estos, que no son fases, despues de relanzarlas (kinect_segura respeta lo razonable)
+SALA_R6_SCRIPTS = ['recargar_todo.py', 'perfil_maximo.py', 'kinect_segura.py']     # recargar antes: con el
+# perfil maximo (Pradera 1.000.000...) el simulador tarda mucho
 
 
 def correr(sim, archivo, verbose=False):
@@ -97,6 +106,60 @@ def correr(sim, archivo, verbose=False):
         if not auto:
             print('         sin AUTOPRUEBA')
     return bien, out
+
+
+def sala_r6_poner(base):
+    """Pone los valores de SALA_R6 (y los de SALA_R6_OTROS) en FASE1. Devuelve {nombre: valor}."""
+    quiero = {}
+    for nm, v in SALA_R6.items():
+        p = getattr(base.par, nm, None)
+        if p is not None:
+            p.val = v
+            quiero[nm] = p.eval()
+    for nm in SALA_R6_OTROS:
+        p = getattr(base.par, nm, None)
+        if p is not None:
+            p.val = float(p.default) * 1.2
+            quiero[nm] = p.eval()
+    return quiero
+
+
+def sala_r6_cambios(base, quiero):
+    """[(nombre, ahora, el que tenia)] de los parametros de la sala que ya no tienen su valor."""
+    out = []
+    for nm, v in quiero.items():
+        p = getattr(base.par, nm, None)
+        ahora = None if p is None else p.eval()
+        if isinstance(v, float) and isinstance(ahora, (int, float)):
+            if abs(float(ahora) - v) < 1e-6:
+                continue
+        elif ahora == v:
+            continue
+        out.append((nm, ahora, v))
+    return out
+
+
+def foto_pars(base):
+    """{nombre: valor} de los parametros propios de FASE1 en modo constante (para devolverlos)."""
+    out = {}
+    for p in list(getattr(base, 'customPars', [])):
+        try:
+            if getattr(p, 'isPulse', False) or getattr(p, 'readOnly', False) or getattr(p, 'expr', ''):
+                continue
+            out[p.name] = p.val
+        except Exception:
+            pass
+    return out
+
+
+def devolver_foto(base, foto):
+    for nm, v in foto.items():
+        p = getattr(base.par, nm, None)
+        if p is not None and p.val != v:
+            try:
+                p.val = v
+            except Exception:
+                pass
 
 
 def sala_de(sim):
@@ -852,17 +915,58 @@ def main():
     parada = parar_como_fase44(sala) if con_sala and sala is not None else None
     # solo lo que se corrio: con --hasta, ni las fases de despues del corte (subirian el nivel
     # del proyecto) ni la sala si no se monto (M4: en su proyecto, Sala.toe)
+    b1 = sim.op('/project1/FASE1')
+    foto = foto_pars(b1)
+    r6 = sala_r6_poner(b1)          # R6: la sala con valores que no son los de fabrica
+    r6_mal = []
+
+    def r6_mira(script):
+        b_ = sim.op('/project1/FASE1')
+        for nm, ahora, antes in sala_r6_cambios(b_, r6):
+            r6_mal.append((script, nm, ahora, antes))
+        p_ = getattr(b_.par, 'Loncentral', None)       # y Loncentral, con su expresion (sigue al giro)
+        if p_ is not None and not ('lon_central' in (p_.expr or '') and 'EXPRESSION' in str(p_.mode).upper()):
+            r6_mal.append((script, 'Loncentral', 'modo %s' % p_.mode, 'su expresion'))
     for f in corridas[1:] + ([SALA] if con_sala else []):
         if not os.path.exists(os.path.join(REPO, f)):
             continue
         bien, _ = correr(sal if f == SALA else sim, f, verbose)
         todo = todo and bien
+        r6_mira(f)
     if os.path.exists(os.path.join(REPO, PROYECTOR)):        # el proyector, en Estratos
         bien, _ = correr(sim, PROYECTOR, verbose)
         todo = todo and bien
+        r6_mira(PROYECTOR)
     if con_radar:                       # el radar, al final (relanzar la fase 10 rehace modo)
         bien, _ = correr(sim, RADAR, verbose)
         todo = todo and bien
+        r6_mira(RADAR)
+    for f in SALA_R6_SCRIPTS:           # R6: los que no son fases (sin autoprueba: solo que no fallen)
+        if not os.path.exists(os.path.join(REPO, f)) or (f == 'kinect_segura.py' and 'fase22_camara.py' not in corridas):
+            continue
+        buf = io.StringIO()
+        err = None
+        with contextlib.redirect_stdout(buf):
+            try:
+                sim.ejecutar(f)
+                for _ in range(int(sim.fps * 3.5)):         # kinect_segura: su informe, a los 3 s
+                    sim.fotograma()
+            except Exception as e:
+                err = e
+        fl = [x for x in buf.getvalue().splitlines() if 'FALLO' in x and 'pegame' not in x]
+        bien = err is None and not fl
+        print('%-6s %-24s relanzado%s' % ('OK' if bien else 'FALLO', f, '' if err is None else ': %s' % err))
+        for x in fl[:8]:
+            print('         ' + x.strip()[:300])
+        todo = todo and bien
+        r6_mira(f)
+    print('%-6s la sala (%s) sigue igual tras relanzar cada script (fases, proyector, radar, %s)'
+          % ('OK' if not r6_mal else 'FALLO', ', '.join('%s %s' % (k, v) for k, v in sorted(r6.items())),
+             ', '.join(SALA_R6_SCRIPTS)))
+    for script, nm, ahora, antes in r6_mal[:12]:
+        print('         FALLO  %s cambia %s: %r -> %r' % (script, nm, antes, ahora))
+    todo = todo and not r6_mal
+    devolver_foto(sim.op('/project1/FASE1'), foto)
     if con_sala:
         hay = [o_.path for o_ in sim.op('/project1').children if o_.isCOMP and o_.op('sala_motor') is not None]
         print('%-6s Estratos sin la sala dentro (%s); la sala, en su proyecto (%s)'

@@ -226,6 +226,8 @@ class Par(object):
 
     @val.setter
     def val(self, v):
+        if getattr(self, '_muerto', False):     # tdError: Invalid Par object (lo quitaron: mover_par...)
+            raise RuntimeError('Invalid Par object: %s (el parametro ya no existe)' % self.name)
         prev = self._val
         if self.menuNames and isinstance(v, int) and not isinstance(v, bool):
             v = self.menuNames[max(0, min(len(self.menuNames) - 1, v))]
@@ -358,7 +360,9 @@ class ParCollection(object):
         p.val = value
 
     def _quitar(self, name):
-        self._pars.pop(name, None)
+        p = self._pars.pop(name, None)
+        if p is not None:
+            p._muerto = True        # como TouchDesigner: el Par de un parametro quitado ya no se escribe
 
     def _custom(self):
         return [p for p in self._pars.values() if p.custom]

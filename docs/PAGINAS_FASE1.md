@@ -511,8 +511,14 @@ tema y seccion; si no esta, se queda en la pagina que pida su fase.
 | `Sensor` | Camara del techo |
 | `Alturamin` | Altura minima de un cuerpo (m) |
 | `Alturamax` | Altura maxima de un cuerpo (m) |
-| `Capturarfondo` | Capturar el suelo vacio |
+| `Capturarfondo` | Capturar el suelo vacio (y guardar la sala en `sala_config.json`) |
 | `Archivofondo` | Archivo del suelo vacio |
+| `Kinectsegura` | Kinect en valores seguros (fase22 v6; lo mismo que `kinect_segura.py`) |
+| `Guardarsala` | Guardar la sala (`sala_config.json`, junto al .toe) |
+| `Restaurarsala` | Restaurar la sala guardada |
+| `Avisocamara` | Aviso si la camara falla mas de (s); 5 |
+| `Alturacamara` | Altura de la camara sobre el suelo (m, para el radar) |
+| `Radarcamara` | Radar de la camara (encima de la salida, con la leyenda) |
 
 **El suelo y el planeta**
 
