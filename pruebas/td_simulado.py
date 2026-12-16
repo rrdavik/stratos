@@ -83,6 +83,10 @@ STRICT = {
     'lightCOMP': list(_XFORM) + ['xord', 'rord', 'dimmer', 'cr', 'cg', 'cb', 'lighttype', 'coneangle', 'conedelta'],
     # fase 21 (sala): los parametros de su pagina principal
     'audiodeviceinCHOP': ['active', 'driver', 'device', 'rate', 'bufferlength'],
+    # fase 38 v4 (los sonidos de Trumpzilla): sin comprobar en TouchDesigner (el script avisa con '..')
+    'audiofileinCHOP': ['file', 'reloadpulse', 'play', 'playmode', 'cue', 'cuepulse', 'cuepoint', 'repeat',
+                        'volume'],
+    'audiodeviceoutCHOP': ['active', 'driver', 'device', 'volume'],
     'switchCHOP': ['index'],
     'switchTOP': ['index', 'blend'],
     # fase 22 (camara)
@@ -114,6 +118,9 @@ STRICT = {
 _TOP_DEF = dict(outputresolution='useinput', resolutionw=256, resolutionh=256, resmult=True, format='useinput',
                 inputfiltertype='linear')
 _SALA = {'audiodeviceinCHOP': dict(active=True, driver='default', device='', rate=44100.0, bufferlength=0.1),
+         'audiofileinCHOP': dict(file='', play=True, playmode='locked', cue=False, cuepoint=0.0, repeat=True,
+                                 volume=1.0),
+         'audiodeviceoutCHOP': dict(active=True, driver='default', device='', volume=1.0),
          'switchCHOP': dict(index=0.0), 'switchTOP': dict(index=0.0, blend=False),
          'orbbecTOP': dict(_TOP_DEF, active=True, sensor='', image='color', fps=30.0),
          'kinectTOP': dict(_TOP_DEF, active=True, hwversion='version2', sensor='', image='color', remap=False,
@@ -143,7 +150,8 @@ _MENUS_SALA = dict(driver=['default', 'asio'],
                    interface=['usbpro', 'artnet', 'sacn', 'kinet'],
                    protocol=['udp', 'udt', 'tcp'])
 # los menus que cambian de un operador a otro (tipo, parametro)
-_MENUS_TIPO = {('kinectTOP', 'image'): ['color', 'depth', 'infrared', 'playerindex', 'colorpointcloud',
+_MENUS_TIPO = {('audiofileinCHOP', 'playmode'): ['locked', 'sequential', 'specify'],
+               ('kinectTOP', 'image'): ['color', 'depth', 'infrared', 'playerindex', 'colorpointcloud',
                                         'depthpointcloud'],
                ('kinectTOP', 'hwversion'): ['version1', 'version2'],
                # el tipo de la Sphere SOP: las etiquetas son las de TouchDesigner; los nombres, sin
