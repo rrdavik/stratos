@@ -30,6 +30,9 @@ No se ejecuta solo: lo carga cada script de fase. Contiene:
     (motor v97): la malla es de 512 x 1024 y el shader le suma el relieve
     fino; con Oceano flota sobre las losetas y es el mar. calidad_al_dia():
     el menu Resolucion del render y (comun v109) el menu Antialias (4x por defecto).
+    comun v117 (fase 38 v7, motor v180): delay y reverb en los sonidos de
+    Trumpzilla: son_trump -> son_trump_fx (Script CHOP, son_fx_cook del motor)
+    -> son_trump_out
     comun v115 (fase 38 v5): los sonidos en el proyecto, sonidos/trump
     comun v114 (fase 38 v4): los sonidos de Trumpzilla, son_trump (Audio File In
     CHOP) -> son_trump_out (Audio Device Out CHOP): sonidos_trump_al_dia()
@@ -44,7 +47,7 @@ import copy
 import math
 import re
 
-VERSION_COMUN = 'comun v115'
+VERSION_COMUN = 'comun v117'
 COMP_PATH = '/project1/FASE1'
 
 RENDER_ORDER = ['nucleo', 'estratos', 'terreno', 'pradera', 'tejido', 'rios', 'reticula', 'formas_porosas', 'formas_pulidas',
@@ -3583,14 +3586,37 @@ SON_TRUMP_CARPETA = 'sonidos/trump'      # comun v115: en el proyecto (antes, D:
 SON_TRUMP_CARPETA_V4 = 'D:/Docs/Mega/BattlinJack/stratos sounds/TRUMP'
 
 
+SON_FX_CB = r'''# Script CHOP 'son_trump_fx' (fase 38 v7): el delay y la reverb de los sonidos de
+# Trumpzilla (son_trump -> son_trump_fx -> son_trump_out). Los calcula el motor
+# (son_fx_cook) con Delaytrump, Tiempodelay, Feedbackdelay, Reverbtrump y Salareverb.
+
+
+def onSetupParameters(scriptOp):
+    return
+
+
+def onCook(scriptOp):
+    op('motor').module.son_fx_cook(scriptOp)
+'''
+
+
 def sonidos_trump_al_dia(base):
     """comun v114 (fase 38 v4): los sonidos de Trumpzilla. son_trump (Audio File In CHOP,
     sin bucle, desde el principio con cuepulse) -> son_trump_out (Audio Device Out CHOP,
     volumen Volumensontrump). El motor (v176) le pone un archivo al azar de
     Carpetasontrump cada vez que Trumpzilla aparece o se encuentra con otro monstruo.
+    comun v117 (motor v180): entre los dos, son_trump_fx (Script CHOP en Time Slice,
+    callbacks son_trump_fx_callbacks): el delay y la reverb.
     Devuelve True si quedo todo enlazado."""
     src = get_or_make(base, 'audiofileinCHOP', 'son_trump', -440, 3020)
-    out = get_or_make(base, 'audiodeviceoutCHOP', 'son_trump_out', -300, 3020)
+    cb = get_or_make(base, 'textDAT', 'son_trump_fx_callbacks', -300, 3160)
+    cb.text = SON_FX_CB
+    fx = get_or_make(base, 'scriptCHOP', 'son_trump_fx', -300, 3020)
+    out = get_or_make(base, 'audiodeviceoutCHOP', 'son_trump_out', -160, 3020)
+    try:
+        out.nodeX, out.nodeY = -160, 3020   # comun v117: un sitio a la derecha, para son_trump_fx
+    except Exception:
+        pass
     bien = True
     if not setp_any(src, ['play'], True):
         info('son_trump: no encuentro el parametro play (enciende Play a mano)')
@@ -3600,7 +3626,9 @@ def sonidos_trump_al_dia(base):
         info('son_trump: apaga a mano Repeat (que no suene en bucle)')
     if getattr(src.par, 'cuepulse', None) is None:
         info('son_trump: no encuentro Cue Pulse: el mismo archivo dos veces seguidas no vuelve a empezar')
-    bien = connect(out, src) and bien
+    bien = bool(setp_any(fx, ['callbacks', 'callbackdat', 'dat'], 'son_trump_fx_callbacks')) and bien
+    bien = connect(fx, src) and bien
+    bien = connect(out, fx) and bien
     if has_par(base, 'Volumensontrump'):
         if not setexpr(out, 'volume', 'parent().par.Volumensontrump'):
             info('son_trump_out: no encuentro Volume (el volumen, a mano)')
