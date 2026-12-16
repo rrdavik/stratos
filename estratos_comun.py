@@ -30,6 +30,7 @@ No se ejecuta solo: lo carga cada script de fase. Contiene:
     (motor v97): la malla es de 512 x 1024 y el shader le suma el relieve
     fino; con Oceano flota sobre las losetas y es el mar. calidad_al_dia():
     el menu Resolucion del render y (comun v109) el menu Antialias (4x por defecto).
+    comun v115 (fase 38 v5): los sonidos en el proyecto, sonidos/trump
     comun v114 (fase 38 v4): los sonidos de Trumpzilla, son_trump (Audio File In
     CHOP) -> son_trump_out (Audio Device Out CHOP): sonidos_trump_al_dia()
     comun v113 (rama feature/optimized, tarjeta grafica potente): la malla pasa
@@ -43,7 +44,7 @@ import copy
 import math
 import re
 
-VERSION_COMUN = 'comun v114'
+VERSION_COMUN = 'comun v115'
 COMP_PATH = '/project1/FASE1'
 
 RENDER_ORDER = ['nucleo', 'estratos', 'terreno', 'pradera', 'tejido', 'rios', 'reticula', 'formas_porosas', 'formas_pulidas',
@@ -3578,7 +3579,8 @@ def trumpzilla_al_dia(base, carpeta, crear=False):
                           (-440, 2780), (1180, 300), (1400, 260), 'el monstruo en sprite')
 
 
-SON_TRUMP_CARPETA = 'D:/Docs/Mega/BattlinJack/stratos sounds/TRUMP'
+SON_TRUMP_CARPETA = 'sonidos/trump'      # comun v115: en el proyecto (antes, D:/Docs/.../stratos sounds/TRUMP)
+SON_TRUMP_CARPETA_V4 = 'D:/Docs/Mega/BattlinJack/stratos sounds/TRUMP'
 
 
 def sonidos_trump_al_dia(base):

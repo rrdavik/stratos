@@ -25,7 +25,7 @@
 # guardar el .toe y a recargar el motor.
 # =============================================================================
 
-MOTOR_VERSION = 'motor v176'      # v176: los sonidos de Trumpzilla (un mp3 al azar de Carpetasontrump al aparecer y al encontrarse con Godzilla o NefanyaMuto); v175: en Aparece GENoZilla, la presa que mas comida le da por paso que anda; v174: en Aparece GENoZilla, mientras es pequeno, va a la presa mas cercana (lo que le cuesta andar); v173: en Aparece GENoZilla aparece donde su primera presa es una vecina de la cara visible; v172: en Aparece GENoZilla el monstruo aparece junto a lo que puede comer pequeno (en un mundo casi lleno no llegaba a grande); v171: la partida GENoZilla acaba tambien al colapso numero Rondas; v170: con la partida acabada, el reloj del marcador cuenta atras hasta la siguiente; v169: cada partida acabada deja su linea bajo el marcador y otra empieza a los Reiniciopartida s (6 min); v168: el mal se hereda y NefanyaMuto sale con el mal; v167: en el juego, la camara recentra al monstruo del mal; el historial, en docs/HISTORIAL_MOTOR.md
+MOTOR_VERSION = 'motor v177'      # v177: los sonidos de Trumpzilla, en el proyecto (sonidos/trump: relativa, desde src/ o la carpeta del .toe); v176: los sonidos de Trumpzilla (un mp3 al azar de Carpetasontrump al aparecer y al encontrarse con Godzilla o NefanyaMuto); v175: en Aparece GENoZilla, la presa que mas comida le da por paso que anda; v174: en Aparece GENoZilla, mientras es pequeno, va a la presa mas cercana (lo que le cuesta andar); v173: en Aparece GENoZilla aparece donde su primera presa es una vecina de la cara visible; v172: en Aparece GENoZilla el monstruo aparece junto a lo que puede comer pequeno (en un mundo casi lleno no llegaba a grande); v171: la partida GENoZilla acaba tambien al colapso numero Rondas; v170: con la partida acabada, el reloj del marcador cuenta atras hasta la siguiente; v169: cada partida acabada deja su linea bajo el marcador y otra empieza a los Reiniciopartida s (6 min); v168: el mal se hereda y NefanyaMuto sale con el mal; v167: en el juego, la camara recentra al monstruo del mal; el historial, en docs/HISTORIAL_MOTOR.md
 
 import math
 import time as _time
@@ -23520,14 +23520,19 @@ _SON = dict(vistos={}, lista=[], carpeta=None, ultimo=None)
 
 
 def carpeta_sonidos(carpeta):
-    """La carpeta de los sonidos con barras /; relativa, desde la del .toe."""
+    """La carpeta de los sonidos con barras /. motor v177: relativa (sonidos/trump, en el
+    proyecto), desde la de los scripts (src/, como sprites/) o, si alli no esta, la del .toe."""
     import os
     c = str(carpeta or '').strip().strip('"').replace('\\', '/').rstrip('/')
     if c and not os.path.isabs(c) and not re.match(r'^[A-Za-z]:/', c):
         try:
-            c = str(project.folder).replace('\\', '/') + '/' + c
+            raiz = str(project.folder).replace('\\', '/')
         except NameError:
-            pass
+            raiz = '.'                  # fuera de TouchDesigner (pruebas): la carpeta del repositorio
+        for r in (raiz + '/src', raiz):
+            if os.path.isdir(r + '/' + c):
+                return r + '/' + c
+        return raiz + '/' + c
     return c
 
 

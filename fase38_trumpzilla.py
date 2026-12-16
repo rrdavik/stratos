@@ -68,10 +68,13 @@ PROBAR
   tres atlas, con la misma claridad (sprites/igualar_brillo.py): Godzilla ya
   no sale claro ni NefanyaMuto oscuro bajo las mismas luces.
 
-  v4 (comun v114, motor v176): los sonidos de Trumpzilla. Carpetasontrump (por
-  defecto D:/Docs/Mega/BattlinJack/stratos sounds/TRUMP; relativa, desde la del
-  .toe): sus mp3 (y wav) son el array; se relee en cada sonido, asi que basta con
-  dejar o quitar archivos en la carpeta.
+  v4 (comun v114, motor v176): los sonidos de Trumpzilla. Carpetasontrump: sus mp3
+  (y wav) son el array; se relee en cada sonido, asi que basta con dejar o quitar
+  archivos en la carpeta.
+  v5 (comun v115, motor v177): los sonidos van en el proyecto, sonidos/trump, como
+  sprites/: copia la carpeta sonidos del repositorio en la de los scripts (src/).
+  Una ruta relativa se busca en src/ y luego en la carpeta del .toe. Un proyecto
+  con la carpeta de la v4 (D:/Docs/.../TRUMP) pasa a sonidos/trump, una sola vez.
 
 COMO USARLO
 -----------
@@ -91,7 +94,7 @@ except NameError:
     CARPETA = '.'   # fuera de TouchDesigner (pruebas): la carpeta del repositorio
 exec(open(CARPETA + '/estratos_comun.py', encoding='utf-8').read())
 
-VERSION = 'fase38 v4  (los sonidos de Trumpzilla: un mp3 al azar al aparecer y al encontrarse con otro monstruo; v3: pagina Monstruos; los tres sprites con la misma claridad)'
+VERSION = 'fase38 v5  (los sonidos de Trumpzilla en el proyecto: sonidos/trump; v4: los sonidos de Trumpzilla: un mp3 al azar al aparecer y al encontrarse con otro monstruo; v3: pagina Monstruos; los tres sprites con la misma claridad)'
 banner(VERSION)
 
 base = require_base(38)
@@ -120,6 +123,19 @@ add_par(base, page, 'header', 'Hsontrump', 'Los sonidos de Trumpzilla (fase 38 v
 add_par(base, page, 'toggle', 'Sontrump', 'Sonidos de Trumpzilla (al aparecer y al encontrarse con otro)', True)
 add_par(base, page, 'str', 'Carpetasontrump', 'Carpeta de los mp3 de Trumpzilla', SON_TRUMP_CARPETA)
 add_par(base, page, 'float', 'Volumensontrump', 'Volumen de los sonidos de Trumpzilla', 1.0, 0.0, 2.0, clamp=True)
+# v5: un proyecto con la carpeta de la v4 (D:/...) pasa a la del proyecto, una sola vez
+try:
+    _hechas5 = set(base.fetch('migraciones', [], search=False) or [])
+except Exception:
+    _hechas5 = set()
+if 'fase38:sonidos_proyecto' not in _hechas5:
+    if str(base.par.Carpetasontrump.eval()).replace('\\', '/').rstrip('/') == SON_TRUMP_CARPETA_V4:
+        base.par.Carpetasontrump = SON_TRUMP_CARPETA
+        ok('Carpetasontrump: de la carpeta de la v4 a %s, en el proyecto' % SON_TRUMP_CARPETA)
+    try:
+        base.store('migraciones', sorted(_hechas5 | {'fase38:sonidos_proyecto'}))
+    except Exception:
+        pass
 monstruos_al_dia(base, _movidos)
 ok('pagina Monstruos (Fase38): Spritemonstruo, Emocion (auto), Altosprite 0,8, Pixelsprite 0, Inclinasprite 30, '
    'Brillosprite 1')
