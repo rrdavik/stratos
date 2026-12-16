@@ -2,6 +2,8 @@
 
 > **Estado (diciembre de 2026): implementado** (motor v167, comun v111, fase 45 v7) con las propuestas de la sección 6: D1 = A (la sala va con la cámara), D2 = se queda y vuelve a `CAM_DIR` en una ronda nueva o al salir del juego, D3 = solo longitud, D5 = la cara de atrás, D6 = los valores propuestos. **D4, distinto de lo propuesto:** `Siguemal` sigue siendo un interruptor (cambiar de tipo un parámetro que ya existe en el .toe es arriesgado); el nuevo interruptor `Recentra` (encendido) manda en el juego, y `Siguemal` sigue valiendo fuera de él.
 >
+> **Cambio del motor v178 (comun v116, fase 22 v3, fase 45 v8), a petición de la sala:** con `Mapeosala` = pantalla (por defecto) la sala es lo que se ve en la pantalla y no gira con el mundo (ni con `Tilt` ni con `Balanceo`), así que al acabar un recentrado la gente casi no cambia de sitio en el planeta. El disparo ya no es «más de `Recentraang` grados durante `Recentraespera` s»: la cámara recentra **en cuanto el monstruo llega a un borde de la sala** (a menos de `Recentraborde`, 0,12, del borde del cuadrado, o fuera de él; `Recentraespera` pasa a 0 s) y lo sigue en latitud y longitud (la latitud, como mucho 50°) hasta tenerlo a menos de `Recentracentro`; ahí se para. Con `Mapeosala` = latlon todo sigue como en el motor v167. Además, cada movimiento de un monstruo dura 16 pasos de juego (`Pasomonstruo` y `Pasogrande` 64 semicorcheas).
+>
 > Lo que sigue es la propuesta tal como se revisó.
 
 *Basado en `motor v166` y la rama `feature/multi-td-proyect` a 13 de diciembre de 2026.*

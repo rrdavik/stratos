@@ -56,7 +56,7 @@ except NameError:
     CARPETA = '.'   # fuera de TouchDesigner (pruebas): la carpeta del repositorio
 exec(open(CARPETA + '/estratos_comun.py', encoding='utf-8').read())
 
-VERSION = 'fase45 v7  (motor v167: en el juego, la camara recentra al monstruo del mal en la cara oscura y se queda quieta; la sala va con ella; v6: la camara persigue al monstruo del mal; v5: El grito no espera conchas; v4: Cebo y zanja trampa no espera: una concha mas y hasta el agua; v3: acaba la demo que hubiera en marcha al recargar; v2, M4: lo que FASE1 oye del microfono de la sala se prueba aqui; la sala, en Sala.toe)'
+VERSION = 'fase45 v8  (motor v178: con la sala en la pantalla, la camara de juego recentra cuando el monstruo llega al borde del suelo y, centrado, se queda quieta; v7: motor v167: en el juego, la camara recentra al monstruo del mal en la cara oscura y se queda quieta; la sala va con ella; v6: la camara persigue al monstruo del mal; v5: El grito no espera conchas; v4: Cebo y zanja trampa no espera: una concha mas y hasta el agua; v3: acaba la demo que hubiera en marcha al recargar; v2, M4: lo que FASE1 oye del microfono de la sala se prueba aqui; la sala, en Sala.toe)'
 banner(VERSION)
 
 base = require_base(45)
@@ -802,6 +802,13 @@ def prueba_recentra(t):
     rc0 = m._CACHE.pop('rc', None)
     foco0 = m._CACHE.pop('foco', None)
     m._CACHE.pop('foco_dir', None)
+    # v8 (motor v178): esto es la camara de juego con Mapeosala = latlon (la de antes), con su espera
+    mapeo0 = str(base.par.Mapeosala.eval()) if has_par(base, 'Mapeosala') else None
+    espera0 = float(base.par.Recentraespera.eval()) if has_par(base, 'Recentraespera') else None
+    if mapeo0 is not None:
+        base.par.Mapeosala = 'latlon'
+    if espera0 is not None:
+        base.par.Recentraespera = 1.5
     dt = 1.0 / 30.0
     ang = float(base.par.Recentraang.eval()) if has_par(base, 'Recentraang') else m.RECENTRA_ANG
     centro = float(base.par.Recentracentro.eval()) if has_par(base, 'Recentracentro') else m.RECENTRA_CENTRO
@@ -917,6 +924,118 @@ def prueba_recentra(t):
             m._CACHE['foco'] = foco0
         m._CACHE.pop('foco_dir', None)
         m._CACHE.pop('cam_frame', None)
+        if mapeo0 is not None:
+            base.par.Mapeosala = mapeo0
+        if espera0 is not None:
+            base.par.Recentraespera = espera0
+    if hasattr(m, 'recentra_pantalla'):
+        prueba_recentra_pantalla(t)
+
+
+def prueba_recentra_pantalla(t):
+    """v8 (motor v178): con la sala en la pantalla, la camara de juego esta quieta (el planeta gira,
+    se inclina y se balancea debajo) y recentra cuando el monstruo llega a un borde del suelo; centrado,
+    se queda quieta. La sala no gira con el mundo: cada punto del suelo, en el mismo sitio de la
+    pantalla. Con un giro del planeta a mano (giro, inclinacion, balanceo)."""
+    rc0 = m._CACHE.pop('rc', None)
+    m._CACHE.pop('foco_dir', None)
+    espera0 = float(base.par.Recentraespera.eval()) if has_par(base, 'Recentraespera') else None
+    if espera0 is not None:
+        base.par.Recentraespera = 0.0
+    dt = 1.0 / 30.0
+    centro = float(base.par.Recentracentro.eval()) if has_par(base, 'Recentracentro') else m.RECENTRA_CENTRO
+    s = dict(now=9500.0, g=[0.0, 20.0, 10.0])
+    J = dict(t0=1.0, ronda=1)
+    Wj = dict(juego=J)
+    cv = dict(dist_vista=3.5)
+
+    def giro():
+        return tuple(s['g'])
+
+    def mundo(i):
+        return m._norm(m.world_dir(m.NORMALS[i], *giro()))
+
+    def corre(segs, mal, vel=0.0, activo=True, cambios=None, alto=None):
+        rc = None
+        for _ in range(int(round(segs / dt))):
+            s['now'] += dt
+            s['g'][0] = (s['g'][0] + vel * dt) % 360.0
+            antes = (m._CACHE.get('rc') or {}).get('estado')
+            rc = m.recentra_paso(dt, s['now'], W=Wj, c=cv, mal=mal, activo=activo, giro=giro(), pantalla=True)
+            if cambios is not None and rc is not None and antes != rc['estado']:
+                cambios.append((rc['estado'], m.en_borde_sala(rc['dir'], giro(), 3.5, mundo(mal[0]))
+                                if mal else None, rc['dl']))
+            if alto is not None and alto(rc):
+                break
+        return rc
+
+    try:
+        # la celda mas de frente (la del centro de la pantalla)
+        cen = max(range(m.N), key=lambda i: m._dot(mundo(i), m.CAM_DIR))
+        rc = corre(1.0, [cen])
+        t.check('(motor v178) sala en la pantalla: con el monstruo de frente, la camara de juego esta quieta en la '
+                'de siempre', rc['estado'] == 'quieta' and rc['dir'] == m.CAM_DIR and rc['n'] == 0,
+                '%s, %s' % (rc['estado'], rc['dir']))
+        # el planeta gira (20 grados/s): hasta el borde, quieta; en el borde, recentra
+        dentro = []
+        rc = corre(30.0, [cen], vel=20.0, alto=lambda r: r['estado'] == 'recentra' or
+                   dentro.append(r['dir'] == m.CAM_DIR))
+        borde = m.en_borde_sala(m.CAM_DIR, giro(), 3.5, mundo(cen))
+        lejos = m._angulo(m.CAM_DIR, mundo(cen))
+        t.check('(motor v178) recentra: mientras el monstruo no llega al borde del suelo la camara no se mueve; al '
+                'llegar (Recentraborde %.2f), recentra sin esperar' % m._p('Recentraborde', m.RECENTRA_BORDE),
+                rc['estado'] == 'recentra' and rc['n'] == 1 and borde and len(dentro) > 10 and all(dentro)
+                and 30.0 < lejos < 75.0,
+                '%s tras %d fotogramas quieta; en el borde %s, a %.1f grados del centro' % (rc['estado'], len(dentro),
+                                                                                          borde, lejos))
+        cambios = []
+        rc = corre(20.0, [cen], vel=20.0, cambios=cambios, alto=lambda r: r['estado'] == 'quieta')
+        t.check('(motor v178) recentra: la camara va hacia el (con el planeta girando) hasta tenerlo a menos de '
+                'Recentracentro (%g) grados y se queda quieta' % centro,
+                rc['estado'] == 'quieta' and rc['dl'] is not None and rc['dl'] < centro + 1.0
+                and not m.en_borde_sala(rc['dir'], giro(), 3.5, mundo(cen)),
+                '%s, monstruo a %.1f grados del centro' % (rc['estado'], rc['dl'] or -1))
+        # centrado y quieta: el planeta se lo lleva y la camara no lo sigue hasta el borde
+        d0 = rc['dir']
+        rc = corre(1.0, [cen], vel=20.0)
+        t.check('(motor v178) recentra: ya centrado, el planeta gira y la camara no lo sigue (quieta en el mundo)',
+                rc['estado'] == 'quieta' and m._angulo(rc['dir'], d0) < 1e-6 and rc['dl'] > centro,
+                'monstruo a %.1f grados' % rc['dl'])
+        # la sala no gira con el mundo: un punto del suelo cae en el mismo sitio de la pantalla con
+        # cualquier giro, inclinacion y balanceo, y tambien despues de recentrar
+        def en_pantalla(cdir, g, u, v):
+            lat, lon, rollo, D = m.vista_de(cdir, g, 3.5)
+            cf = dict(mapeo_sala='pantalla', lat_central=lat, lon_central=lon, rollo_sala=rollo, dist_vista=D,
+                      espejo=0)
+            p = m.world_dir(m._dir_lonlat(*m.lonlat_de_uv(cf, u, v)), *g)
+            der, up = m.ejes_pantalla(cdir)
+            return (round(m._dot(p, der), 6), round(m._dot(p, up), 6), round(m._dot(p, cdir), 6))
+        sitios = set()
+        for cdir in (m.CAM_DIR, rc['dir']):
+            for g in ((0.0, 0.0, 0.0), (75.0, 20.0, -40.0), (230.0, 20.0, 55.0)):
+                sitios.add(en_pantalla(cdir, g, 0.2, 0.3))
+        t.check('(motor v178) la sala no gira con el mundo: un punto del suelo se ve en el mismo sitio de la '
+                'pantalla con cualquier giro, inclinacion y balanceo, antes y despues de recentrar',
+                len(sitios) == 1, '%d sitios distintos' % len(sitios))
+        # la izquierda del suelo, a la izquierda de la pantalla; la pared de la pantalla, arriba
+        izq, arr = en_pantalla(m.CAM_DIR, giro(), 0.1, 0.5), en_pantalla(m.CAM_DIR, giro(), 0.5, 0.1)
+        t.check('(motor v178) la izquierda del suelo se ve a la izquierda; lo de junto a la pantalla, arriba',
+                izq[0] < -0.3 and abs(izq[1]) < 0.05 and arr[1] > 0.3 and abs(arr[0]) < 0.05, '%s %s' % (izq, arr))
+        # sin el juego, vuelve a la de siempre y deja de mandar
+        ultimo = corre(15.0, [], activo=False)
+        t.check('(motor v178) fuera del juego, la camara vuelve a la de siempre y deja de mandar',
+                ultimo is None and m._CACHE['rc']['dir'] == m.CAM_DIR, '%s' % (m._CACHE['rc'].get('dir'),))
+        t.check('(motor v178) sus parametros: Mapeosala (pantalla), Salaalcance y Recentraborde',
+                all(has_par(base, nm) for nm in ('Mapeosala', 'Salaalcance', 'Recentraborde'))
+                and str(base.par.Mapeosala.eval()) == 'pantalla')
+    finally:
+        m._CACHE.pop('rc', None)
+        if rc0 is not None:
+            m._CACHE['rc'] = rc0
+        m._CACHE.pop('foco_dir', None)
+        m._CACHE.pop('cam_frame', None)
+        if espera0 is not None:
+            base.par.Recentraespera = espera0
 
 
 run_test(base, prueba)

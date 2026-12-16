@@ -25,7 +25,7 @@
 # guardar el .toe y a recargar el motor.
 # =============================================================================
 
-MOTOR_VERSION = 'motor v181'      # v181: la sala a salvo (sala_config.json: Guardarsala, Restaurarsala, al Capturarfondo), el aviso de la camara en actuacion (aviso_camara, Avisocamara) y Kinectsegura; v180: delay y reverb en los sonidos de Trumpzilla (son_trump_fx: Delaytrump, Tiempodelay, Feedbackdelay, Reverbtrump, Salareverb); v179: los sonidos de Trumpzilla suenan aunque Carpetasontrump no se evalue (candidatas: eval, expr como ruta, val, sonidos/trump) y lo avisan; v177: los sonidos de Trumpzilla, en el proyecto (sonidos/trump: relativa, desde src/ o la carpeta del .toe); v176: los sonidos de Trumpzilla (un mp3 al azar de Carpetasontrump al aparecer y al encontrarse con Godzilla o NefanyaMuto); v175: en Aparece GENoZilla, la presa que mas comida le da por paso que anda; v174: en Aparece GENoZilla, mientras es pequeno, va a la presa mas cercana (lo que le cuesta andar); v173: en Aparece GENoZilla aparece donde su primera presa es una vecina de la cara visible; v172: en Aparece GENoZilla el monstruo aparece junto a lo que puede comer pequeno (en un mundo casi lleno no llegaba a grande); v171: la partida GENoZilla acaba tambien al colapso numero Rondas; v170: con la partida acabada, el reloj del marcador cuenta atras hasta la siguiente; v169: cada partida acabada deja su linea bajo el marcador y otra empieza a los Reiniciopartida s (6 min); v168: el mal se hereda y NefanyaMuto sale con el mal; v167: en el juego, la camara recentra al monstruo del mal; el historial, en docs/HISTORIAL_MOTOR.md
+MOTOR_VERSION = 'motor v181'      # v181: la sala a salvo (sala_config.json: Guardarsala, Restaurarsala, al Capturarfondo), el aviso de la camara en actuacion (aviso_camara, Avisocamara) y Kinectsegura; v180: delay y reverb en los sonidos de Trumpzilla (son_trump_fx: Delaytrump, Tiempodelay, Feedbackdelay, Reverbtrump, Salareverb); v179: los sonidos de Trumpzilla suenan aunque Carpetasontrump no se evalue (candidatas: eval, expr como ruta, val, sonidos/trump) y lo avisan; v178: la sala en la pantalla (Mapeosala = pantalla: el suelo es lo que se ve del planeta y no gira con el mundo), del tamano de lo que ve la camara (Salaalcance), la camara de juego recentra al llegar el monstruo al borde de la sala y para al centrarlo, y cada movimiento de un monstruo, 16 pasos de juego; v177: los sonidos de Trumpzilla, en el proyecto (sonidos/trump: relativa, desde src/ o la carpeta del .toe); v176: los sonidos de Trumpzilla (un mp3 al azar de Carpetasontrump al aparecer y al encontrarse con Godzilla o NefanyaMuto); v175: en Aparece GENoZilla, la presa que mas comida le da por paso que anda; v174: en Aparece GENoZilla, mientras es pequeno, va a la presa mas cercana (lo que le cuesta andar); v173: en Aparece GENoZilla aparece donde su primera presa es una vecina de la cara visible; v172: en Aparece GENoZilla el monstruo aparece junto a lo que puede comer pequeno (en un mundo casi lleno no llegaba a grande); v171: la partida GENoZilla acaba tambien al colapso numero Rondas; v170: con la partida acabada, el reloj del marcador cuenta atras hasta la siguiente; v169: cada partida acabada deja su linea bajo el marcador y otra empieza a los Reiniciopartida s (6 min); v168: el mal se hereda y NefanyaMuto sale con el mal; v167: en el juego, la camara recentra al monstruo del mal; el historial, en docs/HISTORIAL_MOTOR.md
 
 import math
 import time as _time
@@ -254,6 +254,10 @@ DEFAULT_CFG = dict(
     ancho_sala=5.4, fondo_sala=4.5, tam_casilla=0.5, desenfoque=1.0, ocupacion_llena=0.6,
     subida=2.0, bajada=5.0, lon_central=0.0, ancho_angular=180.0, lat_norte=90.0, lat_sur=-90.0,
     espejo=0, sim_casilla=0,
+    # motor v178: la sala en la pantalla (mapeo_sala 'pantalla'): el cuadrado del suelo cubre el
+    # disco del planeta que se ve; lat_central, rollo_sala y dist_vista son la vista de la camara
+    # en este fotograma (vista_sala). 'latlon', como hasta el motor v177 (Anchoangular, Latnorte, Latsur)
+    mapeo_sala='latlon', lat_central=0.0, rollo_sala=0.0, dist_vista=3.5, sala_alcance=0,
     # fase 23: la luz de la sala
     ventana_balance=30.0, umbral_estrobo=1.0, salida_estrobo=0.8, max_hz=3.0, noche=4.0, colapso_on=0,
     max_erosion=15.0, sim_balance=-1.0, interfaz_dmx=0, universo_dmx=0,
@@ -275,7 +279,7 @@ DEFAULT_CFG = dict(
     marcador=1,                         # motor v149 (fase 43 v3): el marcador de la partida encima del mundo
     reinicio_partida=360.0,             # motor v169 (fase 43 v15): s desde el fin de una partida hasta la siguiente (0: no)
     umbral_aparicion=0.25, tam_inicial=0.5, ocupacion_max=8, ritmo_devora=2, ritmo_grande=3, dano_monstruo=0.5,
-    paso_monstruo=32, paso_grande=16, coste_zanja=2.0, recalculo=4, espera_monstruo=8.0, ver_objetivo=1,
+    paso_monstruo=64, paso_grande=64, coste_zanja=2.0, recalculo=4, espera_monstruo=8.0, ver_objetivo=1,
     sim_celda_mon=0, saltos_monstruo=1, tiempo_salto=0.15, bote_salto=0.15,
     zanja_juego=1, profundidad_agua=4, ritmo_agua=4, desborde_agua=2, ahoga=0.5,
     aliados=2, t_aliados=3.0, luz_juego=1,
@@ -286,7 +290,7 @@ DEFAULT_CFG = dict(
     # fase 39: la especie del mal
     especie_mal=1, vecinas_encierro=3, pasos_obra_mal=8, tam_emblema=0.35, demonio_mal=1, alto_mal=1.5, mon_tierra=1,
     # fase 40: Godzilla, el monstruo de la creacion
-    godzilla=1, godzilla_sala=0, t_vacia=15.0, mal_godzilla=1, pasos_lucha=8, tregua=16, alto_godzilla=0.8,
+    godzilla=1, godzilla_sala=0, t_vacia=15.0, mal_godzilla=1, pasos_lucha=8, tregua=32, alto_godzilla=0.8,
     emocion_godzilla='auto',
     # fase 41: NefanyaMuto, el segundo monstruo del mal
     nefanya=1, umbral_nefa=0.15, tiempos_baile=8, golpe_baile=0, radio_absorbe=2, largo_zanja_nefa=5,
@@ -16104,7 +16108,10 @@ def casilla_de_xy(cfg, x, y):
 
 def lonlat_de_uv(cfg, u, v):
     """(latitud, longitud) en grados del punto (u, v) del suelo: u 0-1 de izquierda
-    a derecha, v 0-1 de la pantalla al fondo."""
+    a derecha, v 0-1 de la pantalla al fondo. Motor v178: con mapeo_sala 'pantalla',
+    el punto del planeta que se ve en ese lugar de la pantalla (lonlat_de_uv_pantalla)."""
+    if cfg.get('mapeo_sala') == 'pantalla':
+        return lonlat_de_uv_pantalla(cfg, u, v)
     if cfg['espejo']:
         u = 1.0 - u
     lat = cfg['lat_norte'] - v * (cfg['lat_norte'] - cfg['lat_sur'])
@@ -16114,7 +16121,10 @@ def lonlat_de_uv(cfg, u, v):
 
 def uv_de_lonlat(cfg, lat, lon):
     """El punto (u, v) del suelo que corresponde a (latitud, longitud), o None si
-    la celda queda fuera de la cara que mira a la sala."""
+    la celda queda fuera de la cara que mira a la sala. Motor v178: con mapeo_sala
+    'pantalla', donde se ve en la pantalla (None si no se ve)."""
+    if cfg.get('mapeo_sala') == 'pantalla':
+        return uv_de_lonlat_pantalla(cfg, lat, lon)
     ancho = cfg['ancho_angular']
     rango = cfg['lat_norte'] - cfg['lat_sur']
     if ancho <= 0 or rango == 0:
@@ -16129,6 +16139,184 @@ def uv_de_lonlat(cfg, lat, lon):
     if v < 0.0 or v > 1.0:
         return None
     return u, v
+
+
+def uv_cercano(cfg, lat, lon):
+    """Motor v178: el punto (u, v) del suelo donde cae (latitud, longitud), o si no cae
+    en el suelo (no se ve), el del borde mas cercano. Para llevar a alguien hacia una
+    celda que la sala no mira (sala_comun.punto_de_celda)."""
+    if cfg.get('mapeo_sala') == 'pantalla':
+        uv = uv_de_lonlat_pantalla(cfg, lat, lon)
+        if uv is not None:
+            return uv
+        n, up, der, D, tmax = _vista_ejes(cfg)
+        p = _dir_lonlat(lat, lon)
+        w = _add(p, n, -_dot(p, n))            # hacia donde queda, en el plano de la pantalla
+        a, b = _dot(w, der), _dot(w, up)
+        r = math.hypot(a, b)
+        if r < 1e-9:
+            return 0.5, 0.5
+        return _uv_de_disco(cfg, a / r, b / r)
+    ancho, rango = cfg['ancho_angular'], cfg['lat_norte'] - cfg['lat_sur']
+    if ancho <= 0 or rango == 0:
+        return None
+    dlon = (lon - cfg['lon_central'] + 180.0) % 360.0 - 180.0
+    u = max(0.0, min(1.0, 0.5 - dlon / ancho))
+    if cfg['espejo']:
+        u = 1.0 - u
+    v = max(0.0, min(1.0, (cfg['lat_norte'] - lat) / rango))
+    return u, v
+
+
+# --- motor v178: la sala en la pantalla ------------------------------------------------
+# El suelo cubierto (un cuadrado: la pared de la pantalla arriba) cubre el disco del planeta
+# tal como lo ve la camara de globo en este fotograma: la izquierda del suelo, la izquierda
+# de la pantalla; la pared de la pantalla, lo de arriba. El planeta gira, se inclina (Tilt) y
+# se balancea (Balanceo) debajo; la sala no: no gira con el mundo. Al recentrar, la camara
+# se mueve y la sala con ella: cada persona sigue en el mismo sitio de la pantalla.
+# El cuadrado pasa al disco con el mapeo de la rejilla eliptica (todo el suelo cubre todo el
+# disco, las esquinas en el borde); el disco es SALA_DISCO del borde que se ve del planeta
+# (en perspectiva, con la camara a dist_vista radios). La vista (lat_central, Loncentral,
+# rollo_sala, dist_vista) la da vista_sala() en cada fotograma (cfg).
+MAPEOS_SALA = ('pantalla', 'latlon')
+SALA_DISCO = 0.99           # el disco de la sala, del borde del planeta que se ve (lo de mas alla, de canto)
+VISTA_DIST = 3.5            # radios del planeta hasta la camara, sin camara todavia
+_VISTA_MEMO = {}
+
+
+def _dir_lonlat(lat, lon):
+    """La direccion (en el planeta) de (latitud, longitud): la de lonlat_celda al reves."""
+    a, b = math.radians(lat), math.radians(lon)
+    return (math.cos(a) * math.cos(b), math.sin(a), math.cos(a) * math.sin(b))
+
+
+def _lonlat_dir(p):
+    x, y, z = p
+    r = math.sqrt(x * x + y * y + z * z) or 1.0
+    return math.degrees(math.asin(max(-1.0, min(1.0, y / r)))), math.degrees(math.atan2(z, x))
+
+
+def _tangentes(n):
+    """(norte, otra) en el plano tangente en n: el norte del planeta; en el polo, el +x."""
+    e = _add((0.0, 1.0, 0.0), n, -n[1])
+    if _dot(e, e) < 1e-10:
+        e = _add((1.0, 0.0, 0.0), n, -n[0])
+    e = _norm(e)
+    return e, _cross(n, e)
+
+
+def local_dir(v, angle_deg, tilt_deg, wobble_deg=0.0):
+    """Motor v178: world_dir al reves: la direccion en el planeta de una del mundo."""
+    a, t, w = math.radians(angle_deg), math.radians(tilt_deg), math.radians(wobble_deg)
+    x, y, z = v
+    x, y = x * math.cos(t) + y * math.sin(t), -x * math.sin(t) + y * math.cos(t)
+    y, z = y * math.cos(w) + z * math.sin(w), -y * math.sin(w) + z * math.cos(w)
+    x, z = x * math.cos(a) - z * math.sin(a), x * math.sin(a) + z * math.cos(a)
+    return (x, y, z)
+
+
+def ejes_pantalla(cdir):
+    """(derecha, arriba) de la pantalla en el mundo para la camara de globo en cdir (mira al
+    centro con el +Y del mundo arriba, como camera_state)."""
+    der = _cross((0.0, 1.0, 0.0), cdir)
+    if _dot(der, der) < 1e-10:
+        der = (1.0, 0.0, 0.0)
+    der = _norm(der)
+    return der, _cross(cdir, der)
+
+
+def vista_de(cdir, giro, dist):
+    """(lat_central, lon_central, rollo_sala, dist_vista) de la camara en cdir (mundo) con el
+    giro (giro, inclinacion, balanceo) del planeta: el punto del planeta en el centro de la
+    pantalla y cuanto gira el arriba de la pantalla desde su norte."""
+    cdir = _norm(cdir)
+    der, up = ejes_pantalla(cdir)
+    n = local_dir(cdir, *giro)
+    ul = local_dir(up, *giro)
+    en, et = _tangentes(n)
+    lat, lon = _lonlat_dir(n)
+    rollo = math.degrees(math.atan2(_dot(ul, et), _dot(ul, en)))
+    return lat, lon, rollo, max(1.05, float(dist))
+
+
+def _vista_ejes(cfg):
+    """(n, arriba, derecha, D, tan del borde) de la vista de cfg, en el planeta."""
+    clave = (round(float(cfg.get('lat_central', 0.0)), 9), round(float(cfg['lon_central']), 9),
+             round(float(cfg.get('rollo_sala', 0.0)), 9), round(float(cfg.get('dist_vista', VISTA_DIST)), 9))
+    r = _VISTA_MEMO.get(clave)
+    if r is None:
+        n = _dir_lonlat(clave[0], clave[1])
+        en, et = _tangentes(n)
+        a = math.radians(clave[2])
+        up = _norm(_add(_mul(en, math.cos(a)), et, math.sin(a)))
+        der = _cross(up, n)
+        D = max(1.05, clave[3])
+        r = (n, up, der, D, 1.0 / math.sqrt(D * D - 1.0))
+        if len(_VISTA_MEMO) > 64:
+            _VISTA_MEMO.clear()
+        _VISTA_MEMO[clave] = r
+    return r
+
+
+def _cuadrado_a_disco(x, y):
+    """La rejilla eliptica: el cuadrado [-1, 1]^2 en el disco unidad (los bordes en el borde)."""
+    return x * math.sqrt(max(0.0, 1.0 - 0.5 * y * y)), y * math.sqrt(max(0.0, 1.0 - 0.5 * x * x))
+
+
+def _disco_a_cuadrado(a, b):
+    r2 = 2.0 * math.sqrt(2.0)
+    t1, t2 = 2.0 + a * a - b * b, 2.0 - a * a + b * b
+    x = 0.5 * math.sqrt(max(0.0, t1 + r2 * a)) - 0.5 * math.sqrt(max(0.0, t1 - r2 * a))
+    y = 0.5 * math.sqrt(max(0.0, t2 + r2 * b)) - 0.5 * math.sqrt(max(0.0, t2 - r2 * b))
+    return max(-1.0, min(1.0, x)), max(-1.0, min(1.0, y))
+
+
+def _uv_de_disco(cfg, a, b):
+    """(u, v) del suelo del punto (a, b) del disco de la sala (unidad: SALA_DISCO del borde)."""
+    x, y = _disco_a_cuadrado(a, b)
+    u, v = 0.5 * (x + 1.0), 0.5 * (1.0 - y)
+    if cfg['espejo']:
+        u = 1.0 - u
+    return max(0.0, min(1.0, u)), max(0.0, min(1.0, v))
+
+
+def lonlat_de_uv_pantalla(cfg, u, v):
+    """Motor v178: (latitud, longitud) del punto del planeta que se ve en el lugar (u, v)
+    de la pantalla: la sala, en el disco del planeta (rejilla eliptica) y en perspectiva."""
+    n, up, der, D, tmax = _vista_ejes(cfg)
+    if cfg['espejo']:
+        u = 1.0 - u
+    x, y = max(-1.0, min(1.0, 2.0 * u - 1.0)), max(-1.0, min(1.0, 1.0 - 2.0 * v))
+    a, b = _cuadrado_a_disco(x, y)
+    k = tmax * SALA_DISCO
+    d = _norm(_add(_add(_mul(n, -1.0), der, k * a), up, k * b))
+    C = _mul(n, D)
+    cd = _dot(C, d)
+    t = -cd - math.sqrt(max(0.0, cd * cd - (D * D - 1.0)))
+    return _lonlat_dir(_add(C, d, t))
+
+
+def visto_pantalla(cfg, p):
+    """(a, b) en el disco de la sala (unidad: su borde) del punto p del planeta (unitario), o
+    None si no se ve desde la camara (de la otra cara o de canto)."""
+    n, up, der, D, tmax = _vista_ejes(cfg)
+    if _dot(p, n) <= 1.0 / D + 1e-9:
+        return None
+    q = _add(p, n, -D)
+    t = -_dot(q, n)
+    if t <= 1e-9:
+        return None
+    k = tmax * SALA_DISCO
+    return _dot(q, der) / t / k, _dot(q, up) / t / k
+
+
+def uv_de_lonlat_pantalla(cfg, lat, lon):
+    """Motor v178: el lugar (u, v) de la pantalla (y del suelo) donde se ve (latitud,
+    longitud), o None si no se ve o cae fuera del disco de la sala."""
+    ab = visto_pantalla(cfg, _dir_lonlat(lat, lon))
+    if ab is None or ab[0] * ab[0] + ab[1] * ab[1] > 1.0 + 1e-9:
+        return None
+    return _uv_de_disco(cfg, ab[0], ab[1])
 
 
 def lonlat_celda(i):
@@ -18436,8 +18624,22 @@ def _giro_juego(W, cfg):
 # --- el monstruo (fase 33) -----------------------------------------------------
 
 def cara_visible(cfg):
-    """Las celdas que miran a la sala (las que tienen casilla)."""
-    return [i for i in range(N) if casilla_de_celda(cfg, i) is not None]
+    """Las celdas que miran a la sala (las que tienen casilla). Motor v178: con la sala en
+    la pantalla, las que miran a la camara (la media esfera del centro de la pantalla): la
+    cara oscura es la de atras; la sala llega hasta casi el borde de lo que se ve."""
+    return [i for i in range(N) if en_cara_visible(cfg, i)]
+
+
+def en_cara_visible(cfg, i):
+    """Motor v178: si la celda i esta en la cara visible (cara_visible)."""
+    if cfg.get('mapeo_sala') == 'pantalla':
+        return _dot(NORMALS[i], _vista_ejes(cfg)[0]) > 0.0
+    return casilla_de_celda(cfg, i) is not None
+
+
+def celda_centro_sala(cfg):
+    """Motor v178: la celda que se ve en el centro del suelo (de la pantalla)."""
+    return celda_de_lonlat(*lonlat_de_uv(cfg, 0.5, 0.5))
 
 
 def construida_visible(W, cfg, vis=None):
@@ -18704,7 +18906,7 @@ def objetivo(W, cfg, m, muro=(), comer=None, tierra=True, luz=True, mojada=True)
 def sale_de_sombra(W, cfg, m, recalcular, now):
     """Motor v137: quien caminaba por la cara oculta y pisa la visible recalcula ya
     su objetivo de siempre."""
-    if m.get('sombra') and casilla_de_celda(cfg, m['celda']) is not None:
+    if m.get('sombra') and en_cara_visible(cfg, m['celda']):
         recalcular(W, cfg, m, now)
 
 
@@ -20404,7 +20606,7 @@ def sim_rescate(W, cfg, now):
 #              acercan al borde (LUCHA_BORDE) y se dan manotazos Pasoslucha pasos de
 #              juego (8): ni andan ni devoran; uno da y el otro recibe (furia y mueca,
 #              cada T_MANOTAZO s). Luego cada uno vuelve a la celda de la que venia y
-#              hay Tregua pasos (16) en que ninguno pasa por la celda del otro ni por
+#              hay Tregua pasos (32; 16 hasta el motor v178) en que ninguno pasa por la celda del otro ni por
 #              sus vecinas, ni vuelven a pelear.
 #   EMOCIONES  las mismas diez caras que Trumpzilla, en su atlas
 #              (sprites/godzilla_emociones.png): serio al aparecer, enfado al buscar
@@ -20794,7 +20996,7 @@ def terminar_lucha(W, cfg, now):
         if dest is None:
             x['recalc'] = 10 ** 6
     J['lucha'] = None
-    J['tregua'] = dict(hasta=J['paso'] + int(cfg.get('tregua', 16)), desde=J['paso'])
+    J['tregua'] = dict(hasta=J['paso'] + int(cfg.get('tregua', 32)), desde=J['paso'])
     J['ev']['fin_lucha'] = dict(t=now)
     W['dirty'] = True
 
@@ -21285,7 +21487,7 @@ def terminar_baile(W, cfg, now):
         if dest is None:
             a['recalc'] = 10 ** 6
     J['baile'] = None
-    J['tregua_baile'] = dict(hasta=J['paso'] + int(cfg.get('tregua', 16)), desde=J['paso'])
+    J['tregua_baile'] = dict(hasta=J['paso'] + int(cfg.get('tregua', 32)), desde=J['paso'])
     J['ev']['fin_baile'] = dict(t=now)
     W['dirty'] = True
 
@@ -21659,7 +21861,7 @@ def terminar_lucha_azul(W, cfg, now):
         if dest is None:
             a['recalc'] = 10 ** 6
     J['lucha_azul'] = None
-    J['tregua_azul'] = dict(hasta=J['paso'] + int(cfg.get('tregua', 16)), desde=J['paso'])
+    J['tregua_azul'] = dict(hasta=J['paso'] + int(cfg.get('tregua', 32)), desde=J['paso'])
     J['ev']['fin_lucha_azul'] = dict(t=now)
     W['dirty'] = True
 
@@ -22992,6 +23194,16 @@ def cfg():
                  ancho_angular=max(0.0, min(360.0, _p('Anchoangular', c['ancho_angular']))),
                  lat_norte=_p('Latnorte', c['lat_norte']), lat_sur=_p('Latsur', c['lat_sur']),
                  espejo=int(_p('Espejo', False)), sim_casilla=max(0, int(_p('Simcasilla', 0))))
+        # motor v178: la sala en la pantalla (Mapeosala) y, con la camara, del tamano de lo que ve
+        # (Salaalcance: Anchosala x Fondosala, la huella del aparato colgado a Alturacamara)
+        c.update(mapeo_sala=MAPEOS_SALA[_menu('Mapeosala', MAPEOS_SALA, 0)],
+                 sala_alcance=int(_p('Salaalcance', True)))
+        if c['mapeo_sala'] == 'pantalla':      # la vista de este fotograma (no la de Loncentral, que
+            lat_c, lon_c, rollo, dist = vista_sala()      # puede haber quedado fija o de otro fotograma)
+            c.update(lat_central=lat_c, lon_central=lon_c, rollo_sala=rollo, dist_vista=dist)
+        if c['sala_alcance'] and c['fuente_sala'] == FUENTES_SALA.index('camara'):
+            ah, fh = radar_huella(c)
+            c.update(ancho_sala=max(0.5, ah), fondo_sala=max(0.5, fh))
     if c['nivel'] >= 23:
         c.update(ventana_balance=max(1.0, _p('Ventanabalance', c['ventana_balance'])),
                  umbral_estrobo=max(0.1, _p('Umbralestrobo', c['umbral_estrobo'])),
@@ -24498,9 +24710,65 @@ def lon_central(frame=None):
     del globo: Loncentral se enlaza aqui, para que la sala caiga siempre en la
     cara visible. La camara mira desde +z y el planeta gira ry: 90 + ry. Motor v167:
     mas lo que la camara de juego se ha girado para recentrar al monstruo del mal
-    (recentra_paso): la sala va con la camara."""
+    (recentra_paso): la sala va con la camara. Motor v178: con Mapeosala = pantalla,
+    la del punto del planeta en el centro de la pantalla (vista_sala), con la
+    inclinacion y el balanceo."""
+    if mapeo_pantalla():
+        return vista_sala()[1]
     d = (_CACHE.get('rc') or {}).get('d', 0.0)
     return (_lon_base(frame) + d + 180.0) % 360.0 - 180.0
+
+
+def vista_fija(si=True):
+    """Motor v178: fija la vista de la sala en la de siempre (CAM_DIR, sin giro ni balanceo, con
+    la inclinacion de Tilt) o, con si = False, la suelta. Para las autopruebas (run_test): con
+    la sala en la pantalla la cara visible depende del giro del fotograma en que corren."""
+    _CACHE.pop('vista_sala', None)
+    if not si:
+        _CACHE.pop('vista_fija', None)
+        return None
+    _CACHE.pop('vista_fija', None)
+    dist = vista_sala()[3]
+    _CACHE['vista_fija'] = vista_de(CAM_DIR, (0.0, _giro_planeta()[1], 0.0), dist)
+    return _CACHE['vista_fija']
+
+
+def dir_sala():
+    """Motor v178: la direccion de la camara con la que va la sala: la de la camara de juego
+    (recentra_pantalla; CAM_DIR si no ha recentrado). La camara que sigue a la gente de una
+    demo (el foco de la sala) o al monstruo fuera del juego (Siguemal) no mueve el suelo, como
+    desde el motor v140: si no, la camara va hacia quien esta a un lado, el suelo se corre con
+    ella y esa persona cae aun mas lejos."""
+    rc = _CACHE.get('rc')
+    d = rc.get('dir') if rc else None
+    return d if d is not None else CAM_DIR
+
+
+def mapeo_pantalla():
+    """Motor v178: la sala va en la pantalla (Mapeosala = pantalla, el defecto)."""
+    try:
+        return MAPEOS_SALA[_menu('Mapeosala', MAPEOS_SALA, 0)] == 'pantalla'
+    except Exception:
+        return True
+
+
+def vista_sala(frame=None):
+    """Motor v178: (lat_central, lon_central, rollo_sala, dist_vista) de este fotograma: lo que
+    ve la camara de juego (dir_sala) con el giro, la inclinacion y el balanceo del planeta.
+    Una vez por fotograma."""
+    vf = _CACHE.get('vista_fija')
+    if vf is not None:
+        return vf
+    f = absTime.frame
+    v = _CACHE.get('vista_sala')
+    if v is not None and v[0] == f:
+        return v[1]
+    cdir = dir_sala()
+    d, R = _CACHE.get('cam_d'), _CACHE.get('cam_R')
+    dist = (float(d) / float(R)) if d and R else VISTA_DIST
+    r = vista_de(cdir, _giro_planeta(), dist)
+    _CACHE['vista_sala'] = (f, r)
+    return r
 
 
 def _top_array(o, diferida=True):
@@ -26750,6 +27018,7 @@ RECENTRA_VEL = 45.0         # grados/s como mucho de correccion (al recentrar y 
 RECENTRA_MIN = 2.0          # grados/s como poco: el final llega
 RECENTRA_POLO = 80.0        # mas cerca del polo, la longitud no dice nada: no recentra
 RECENTRA_ENGANCHE = 0.5     # grados: al entrar, la camara llega a su sitio y se engancha
+RECENTRA_ESPERA_BORDE = 0.0  # motor v178: s en el borde antes de recentrar (con la sala en la pantalla, ya)
 
 
 def _wrap180(a):
@@ -26760,7 +27029,7 @@ def _rc_estado():
     rc = _CACHE.get('rc')
     if rc is None:
         rc = _CACHE['rc'] = dict(d=0.0, estado='quieta', t_osc=None, ronda=None, w=0.0, base=None,
-                                 dl=None, lock=False, n=0)
+                                 dl=None, lock=False, n=0, dir=None, giro=None)
     return rc
 
 
@@ -26780,11 +27049,14 @@ def _rc_acerca(x, obj, dt, k):
     return x + (paso if err >= 0.0 else -paso)
 
 
-def recentra_paso(dt, now, W=None, c=None, mal=None, activo=None, base=None):
+def recentra_paso(dt, now, W=None, c=None, mal=None, activo=None, base=None, giro=None, pantalla=None):
     """Un fotograma de la camara de juego (motor v167). Devuelve rc (el estado: d, los
     grados de longitud que se ha girado; estado quieta / recentra / vuelve) si la camara
     de juego manda, o None si no (fuera del juego y ya de vuelta en CAM_DIR).
-    mal (celdas), activo y base (la longitud de CAM_DIR) son para las autopruebas."""
+    mal (celdas), activo y base (la longitud de CAM_DIR) son para las autopruebas.
+    Motor v178: con Mapeosala = pantalla, recentra_pantalla (giro, para las autopruebas)."""
+    if mapeo_pantalla() if pantalla is None else pantalla:
+        return recentra_pantalla(dt, now, W, c, mal, activo, giro)
     rc = _rc_estado()
     dt = max(0.0, min(0.25, dt))
     if W is None or c is None:
@@ -26850,6 +27122,136 @@ def recentra_paso(dt, now, W=None, c=None, mal=None, activo=None, base=None):
     return rc
 
 
+# --- motor v178: la camara de juego con la sala en la pantalla -------------------------
+# QUIETA: la camara mira a una direccion fija del mundo (rc['dir']); el planeta gira, se
+# inclina y se balancea debajo, y la sala, en la pantalla, no se mueve. RECENTRA: cuando el
+# monstruo del mal llega a un borde del suelo (a menos de Recentraborde del ancho) o sale de
+# lo que se ve, la camara va hacia el (en longitud y en altura, como mucho RECENTRA_ELEV
+# grados sobre el ecuador del mundo) hasta tenerlo a menos de Recentracentro grados del
+# centro, y vuelve a QUIETA alli. La sala va con la camara: cada persona sigue en el mismo
+# sitio de la pantalla. VUELVE a CAM_DIR al empezar una ronda o al salir del juego.
+RECENTRA_BORDE = 0.12       # del medio ancho del suelo: a menos del borde, el monstruo esta en el borde
+RECENTRA_ELEV = 50.0        # grados: la camara sube o baja como mucho esto
+
+
+def _angulo(a, b):
+    return math.degrees(math.acos(max(-1.0, min(1.0, _dot(_norm(a), _norm(b))))))
+
+
+def _dir_hacia(cur, obj, dt, k):
+    """cur hacia obj (direcciones): la fraccion k del angulo, como mucho Recentravel grados/s
+    y como poco RECENTRA_MIN grados/s."""
+    ang = _angulo(cur, obj)
+    if ang < 1e-6:
+        return _norm(obj)
+    vel = max(1.0, float(_p('Recentravel', RECENTRA_VEL)))
+    paso = min(ang, max(ang * k, RECENTRA_MIN * dt), vel * dt)
+    return _norm(_slerp_dir(cur, obj, paso / ang))
+
+
+def _elev_limitada(d, tope=RECENTRA_ELEV):
+    """La direccion d con su altura sobre el ecuador del mundo como mucho tope grados."""
+    d = _norm(d)
+    el = math.degrees(math.asin(max(-1.0, min(1.0, d[1]))))
+    if abs(el) <= tope:
+        return d
+    h = math.hypot(d[0], d[2])
+    e = math.radians(math.copysign(tope, el))
+    if h < 1e-9:
+        return _norm((0.0, math.sin(e), math.cos(e)))
+    return (d[0] / h * math.cos(e), math.sin(e), d[2] / h * math.cos(e))
+
+
+def en_borde_sala(cdir, giro, dist, p, borde=None):
+    """Motor v178: el punto p (unitario, en el mundo: con el giro del planeta), visto desde la
+    camara en cdir: True si cae en el borde del suelo (a menos de borde del medio ancho) o fuera
+    de lo que se ve. Con la sala en la pantalla, el borde del suelo es el de la cara visible."""
+    borde = float(_p('Recentraborde', RECENTRA_BORDE)) if borde is None else borde
+    lat, lon, rollo, D = vista_de(cdir, giro, dist)
+    ab = visto_pantalla(dict(lat_central=lat, lon_central=lon, rollo_sala=rollo, dist_vista=D),
+                        _norm(local_dir(p, *giro)))
+    if ab is None or ab[0] * ab[0] + ab[1] * ab[1] > 1.0:
+        return True
+    x, y = _disco_a_cuadrado(ab[0], ab[1])
+    return max(abs(x), abs(y)) >= 1.0 - max(0.0, min(0.9, borde))
+
+
+def recentra_pantalla(dt, now, W=None, c=None, mal=None, activo=None, giro=None):
+    """Motor v178: un fotograma de la camara de juego con la sala en la pantalla. Devuelve rc
+    (dir, la direccion de la camara en el mundo; estado quieta / recentra / vuelve; d, su
+    acimut desde CAM_DIR, y dl, los grados del monstruo al centro, para la leyenda) si manda,
+    o None si no (fuera del juego y de vuelta en CAM_DIR)."""
+    rc = _rc_estado()
+    dt = max(0.0, min(0.25, dt))
+    if W is None or c is None:
+        try:
+            W, c = world(), cfg_foto()
+        except Exception:
+            W, c = {}, {}
+    if activo is None:
+        activo = _rc_activo(W, c)
+    giro = _giro_planeta() if giro is None else giro
+    cur = rc.get('dir') or CAM_DIR
+    k = 1.0 - math.exp(-dt / max(1e-3, FOCO_SUAVE))
+
+    def fin(d):
+        rc['dir'] = d
+        rc['d'] = _wrap180(math.degrees(math.atan2(d[0], d[2]) - math.atan2(CAM_DIR[0], CAM_DIR[2])))
+        return rc
+    if not activo:
+        rc.update(t_osc=None, dl=None, ronda=None, giro=None)
+        if _angulo(cur, CAM_DIR) < 0.01:
+            rc.update(estado='quieta', lock=False)
+            fin(CAM_DIR)
+            return None
+        rc['estado'] = 'vuelve'
+        return fin(_dir_hacia(cur, CAM_DIR, dt, k))
+    J = (W or {}).get('juego') or {}
+    ronda = (J.get('t0'), J.get('ronda'))
+    if rc['ronda'] is not None and ronda != rc['ronda']:       # ronda nueva: de vuelta a CAM_DIR
+        rc.update(estado='vuelve', t_osc=None)
+    rc['ronda'] = ronda
+    cs = celdas_monstruo_mal(W) if mal is None else list(mal)
+    pm = _norm(world_dir(NORMALS[int(cs[0])], *giro)) if cs else None
+    rc['dl'] = _angulo(cur, pm) if pm is not None else None
+    centro = max(0.1, float(_p('Recentracentro', RECENTRA_CENTRO)))
+    espera = max(0.0, float(_p('Recentraespera', RECENTRA_ESPERA_BORDE)))
+    dist = float((c or {}).get('dist_vista', VISTA_DIST) or VISTA_DIST)
+    obj = _elev_limitada(pm) if pm is not None else None
+    if rc['estado'] == 'recentra':
+        if pm is None:                  # murio: se queda donde esta
+            rc['estado'] = 'quieta'
+        elif _angulo(cur, obj) < centro:
+            rc.update(estado='quieta', t_osc=None)
+    elif rc['estado'] != 'vuelve':
+        # en la demo GENoZilla de la sala no empieza a recentrar: su guion pone a cada uno en su
+        # celda y la sala, si la camara se moviera, se correria debajo de ellos
+        if pm is not None and not demo_genozilla() and en_borde_sala(cur, giro, dist, pm):
+            if rc['t_osc'] is None:
+                rc['t_osc'] = now
+            if now - rc['t_osc'] >= espera:
+                rc.update(estado='recentra', t_osc=None)
+                rc['n'] += 1
+        else:
+            rc['t_osc'] = None
+    if rc['estado'] == 'recentra' and obj is not None:
+        # mientras lo persigue, la camara va con el planeta (su giro, inclinacion y balanceo) y
+        # corrige lo que le falta: el giro no la deja atras (a 20 grados/s, 32 grados con FOCO_SUAVE)
+        g0 = rc.get('giro')
+        if g0 is not None and tuple(g0) != tuple(giro):
+            cur = _norm(world_dir(local_dir(cur, *g0), *giro))
+        rc['giro'] = tuple(giro)
+        return fin(_dir_hacia(cur, obj, dt, k))
+    rc['giro'] = None
+    if rc['estado'] == 'vuelve':
+        d = _dir_hacia(cur, CAM_DIR, dt, k)
+        if _angulo(d, CAM_DIR) < 0.01:
+            d = CAM_DIR
+            rc['estado'] = 'quieta'
+        return fin(d)
+    return fin(cur)
+
+
 def _dir_recentra(d, giro=None, base=None):
     """La direccion de la camara girada d grados de longitud: CAM_DIR girada alrededor
     del eje vertical lo mismo que el planeta separa (en acimut) la cara de la longitud
@@ -26890,7 +27292,7 @@ def _dir_foco(dt, now, W=None, c=None):
         if obj == CAM_DIR and _dot(cur, CAM_DIR) > 1.0 - 1e-8:      # de vuelta: exactamente en su sitio
             cur = CAM_DIR
     else:
-        obj = _dir_recentra(rc['d'])
+        obj = rc['dir'] if rc.get('dir') is not None and mapeo_pantalla() else _dir_recentra(rc['d'])
         if not rc['lock']:              # al entrar (de una demo o de Siguemal), llega con suavidad
             cur = _slerp_dir(cur, obj, k) if k > 0.0 else _norm(cur)
             if math.degrees(math.acos(max(-1.0, min(1.0, _dot(cur, obj))))) < RECENTRA_ENGANCHE:
@@ -27000,7 +27402,8 @@ def cam(key, k=0, frame=None):
 
 def cam_reset():
     """La proxima lectura de la camara salta al encuadre (sin transicion)."""
-    for k in ('cam_d', 'cam_v', 'cam_R', 'cam_frame', 'ras_g', 'ras_gv', 'foco', 'foco_dir', 'rc'):   # v140: el foco; v167: el recentrado
+    for k in ('cam_d', 'cam_v', 'cam_R', 'cam_frame', 'ras_g', 'ras_gv', 'foco', 'foco_dir', 'rc',
+              'vista_sala'):    # v140: el foco; v167: el recentrado; v178: la vista de la sala
         _CACHE.pop(k, None)
 
 

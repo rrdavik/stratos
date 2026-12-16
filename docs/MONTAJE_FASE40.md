@@ -37,7 +37,7 @@ Si los dos monstruos quedan en **celdas contiguas** (o en la misma), empieza la 
 1. **Se acercan al borde.** Cada uno avanza hacia la celda del otro hasta el 38 % del camino (en 0,6 s) y se miran.
 2. **Manotazos** durante `Pasoslucha` pasos de juego (8: dos compases a 4 semicorcheas por paso). Ni andan ni devoran. Por turnos de 0,3 s, uno da (cara *furia*, se echa encima) y el otro recibe (cara *mueca*, tiembla).
 3. **Cada uno se va por donde vino**: vuelve a la celda de la que venía (si no vale —es la del otro, agua o mar—, a la vecina más lejos del otro).
-4. **Tregua** de `Tregua` pasos (16): ninguno pasa por la celda del otro ni por sus vecinas, y no vuelven a pelear aunque se crucen.
+4. **Tregua** de `Tregua` pasos (32: dos movimientos de un monstruo; 16 hasta la fase 40 v4): ninguno pasa por la celda del otro ni por sus vecinas, y no vuelven a pelear aunque se crucen.
 
 Si uno deja de luchar a mitad (Trumpzilla se ahoga o cae en una zanja, llega gente y Godzilla se va), la lucha se acaba.
 
@@ -85,7 +85,7 @@ El shader (comun v91) suma dos animaciones: 7 *lucha* (se inclina y se echa haci
 | `Tvacia` | 15 s | Segundos sin nadie en la sala para que salga |
 | `Malgodzilla` | 1 | Celdas del mal en el globo para que aparezca |
 | `Pasoslucha` | 8 | Pasos de juego de manotazos |
-| `Tregua` | 16 | Pasos tras la lucha sin cruzarse ni pelear |
+| `Tregua` | 32 | Pasos tras la lucha sin cruzarse ni pelear (v5: 32, dos movimientos de 16 pasos) |
 | `Altogodzilla` | 0,8 | Alto en celdas, por `tam` (como `Altosprite`) |
 | `Emociongodzilla` | auto | Fija una cara (ensayo) |
 | `Simgodzilla` | pulso | Aparece ya (sin esperar a la sala vacía ni al mal) |

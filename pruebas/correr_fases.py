@@ -227,6 +227,13 @@ def partida(sim, fps=30.0, ronda=60.0):
     if rgz is not None:
         rgz.val = False
     base.par.Modojuego = True
+    # motor v178: el director pone filas de 3 y 4 casillas contando una celda por casilla, como la
+    # sala hasta el motor v177 (Mapeosala = latlon); con la sala en la pantalla, en el centro dos
+    # casillas miran a la misma celda. Al acabar, como estaba
+    mapeo = getattr(base.par, 'Mapeosala', None)
+    mapeo0 = str(mapeo.eval()) if mapeo is not None else None
+    if mapeo is not None:
+        mapeo.val = 'latlon'
     tfila = base.par.Tfila.eval()
     base.par.Tfila = 1.0                # las filas cavan al segundo: el monstruo sigue en su celda
     godz = getattr(base.par, 'Godzilla', None)      # la partida prueba a Trumpzilla solo, como las
@@ -356,6 +363,8 @@ def partida(sim, fps=30.0, ronda=60.0):
     hechos['estado'] = J['estado']
     base.par.Modojuego = False
     base.par.Tfila = tfila
+    if mapeo is not None:
+        mapeo.val = mapeo0
     if rgz is not None:
         rgz.val = rgz0
     if godz is not None:

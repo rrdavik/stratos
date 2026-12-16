@@ -55,11 +55,20 @@ QUE HACE
                de Tamcasilla (Anchosala x Fondosala: 11 x 9); una casilla con
                Ocupacionllena de su suelo ocupado esta llena. Sube con Subida
                y baja con Bajada.
-  EL MAPEO     la pared de la pantalla es el norte (Latnorte) y el fondo de la
-               sala el sur (Latsur); el ancho de la sala cubre Anchoangular
-               alrededor de Loncentral, que sigue al giro del planeta: la sala
-               cae siempre en la cara visible. La izquierda de la sala, a la
-               izquierda de la cara visible; Espejo lo invierte.
+  EL MAPEO     v3 (motor v178), Mapeosala = pantalla: el suelo es lo que se ve
+               del planeta en la pantalla, y no gira con el mundo. La pared de
+               la pantalla, lo de arriba; la izquierda del suelo, la izquierda
+               de la pantalla (Espejo lo invierte). El suelo cubierto llena el
+               disco del planeta (hasta casi su borde, de canto) en perspectiva
+               desde la camara de globo: el planeta gira, se inclina y se
+               balancea por debajo, y quien esta quieto pisa siempre lo que
+               tiene delante en la pantalla. La sala va con la camara de juego
+               (cuando recentra), no con la que sigue a la gente de una demo
+               ni con Siguemal. Con la camara y Salaalcance, el
+               suelo es todo lo que ve el aparato colgado a Alturacamara.
+               Mapeosala = latlon, como hasta la v2: la pared es el norte
+               (Latnorte), el fondo el sur (Latsur) y el ancho cubre
+               Anchoangular alrededor de Loncentral, que sigue al giro.
   MICROFONO    desde esta fase, un onset cae en la celda que mira a la casilla
                con mas densidad (sin nadie, como los pads), y pasa por el
                sorteo como senal erosiva.
@@ -130,7 +139,7 @@ except NameError:
     CARPETA = '.'   # fuera de TouchDesigner (pruebas): la carpeta del repositorio
 exec(open(CARPETA + '/estratos_comun.py', encoding='utf-8').read())
 
-VERSION = 'fase22 v6  (Sensor kinect por defecto; la sala a salvo en sala_config.json; el aviso de la camara en actuacion; Kinectsegura)'
+VERSION = 'fase22 v6  (v6: Sensor kinect por defecto; la sala a salvo en sala_config.json; el aviso de la camara en actuacion; Kinectsegura; v4: autoprueba: Sensor en modo constante al probar cada aparato, y vuelve a su expresion; v3, motor v178: la sala en la pantalla, Mapeosala, y del tamano de lo que ve la camara, Salaalcance; v2: camara cenital: Femto o Kinect v2, densidad por casilla y sorteo de cada senal)'
 banner(VERSION)
 
 base = require_base(22)
@@ -188,6 +197,7 @@ add_par(base, page, 'float', 'Anchoangular', 'Longitudes que cubre el ancho de l
 add_par(base, page, 'float', 'Latnorte', 'Latitud de la pared de la pantalla', 90.0, -90.0, 90.0, clamp=True)
 add_par(base, page, 'float', 'Latsur', 'Latitud del fondo de la sala', -90.0, -90.0, 90.0, clamp=True)
 add_par(base, page, 'toggle', 'Espejo', 'Invertir izquierda y derecha', False)
+sala_pantalla_al_dia(base)              # v3: Mapeosala (pantalla), Salaalcance y Alturacamara
 # sala simulada
 add_par(base, page, 'int', 'Simcasilla', 'Probar: casilla (0 = pantalla, izquierda)', 0, 0, 98)
 add_par(base, page, 'pulse', 'Simponer', 'Probar: poner una persona')
@@ -425,15 +435,19 @@ def estado_camara():
 PARS22 = ('Activo', 'Cuanto', 'Pesocrear', 'Pesoerosion', 'Fuente', 'Sensor', 'Alturamin', 'Alturamax', 'Anchosala',
           'Fondosala', 'Tamcasilla', 'Desenfoque', 'Ocupacionllena', 'Subida', 'Bajada', 'Anchoangular',
           'Latnorte', 'Latsur', 'Espejo', 'Simcasilla', 'Nota', 'Velprueba', 'Objetivo', 'Umbraldensidad',
-          'Avisocamara', 'Publicosala', 'Demosala', 'Salaalcance', 'Marcajugador', 'Marcapublico', 'Radarcamara')
+          'Mapeosala', 'Salaalcance', 'Alturacamara',
+          'Avisocamara', 'Publicosala', 'Demosala', 'Marcajugador', 'Marcapublico', 'Radarcamara')
 
 
 def prueba(t):
     m = t.m
     guarda = {}
+    modos = {}                          # v4: el modo y la expresion (o el enlace) de cada uno
     for nm in PARS22:
         try:
-            guarda[nm] = getattr(base.par, nm).eval()
+            p = getattr(base.par, nm)
+            guarda[nm] = p.eval()
+            modos[nm] = (p.mode, getattr(p, 'expr', ''), getattr(p, 'bindExpr', ''))
         except Exception:
             pass
     tb = base.op('sala_personas')
@@ -444,6 +458,18 @@ def prueba(t):
         for nm, v in guarda.items():
             try:
                 getattr(base.par, nm).val = v
+            except Exception:
+                pass
+            modo, ex, bx = modos.get(nm, (None, '', ''))
+            nombre = getattr(modo, 'name', str(modo))      # por nombre: ParMode.EXPRESSION
+            try:
+                p = getattr(base.par, nm)
+                if nombre == 'EXPRESSION' and ex:
+                    p.expr = ex
+                elif nombre == 'BIND' and bx:
+                    p.bindExpr = bx
+                if modo is not None:
+                    p.mode = modo
             except Exception:
                 pass
         tb.clear()
@@ -668,8 +694,22 @@ def _prueba(t, m):
     # enchufado (la Femto o la Kinect de verdad), la leyenda dice el sensor y sus fps
     base.par.Fuente = 'camara'
     for sensor in m.SENSORES_SALA:
-        base.par.Sensor = sensor
+        # v4: Sensor en modo constante (con una expresion o un enlace, dar el valor no lo
+        # cambia: el motor seguia leyendo la Kinect con Sensor = femto); la prueba lo deja como estaba
+        ps = base.par.Sensor
+        try:
+            ps.expr = ''
+        except Exception:
+            pass
+        try:
+            ps.mode = ParMode.CONSTANT
+        except Exception:
+            pass
+        ps.val = sensor
         W, c = nuevo()
+        leido = m.sensor_sala(m.cfg())[0]
+        t.check('Sensor = %s: el motor lee %s' % (sensor, leido), leido == sensor,
+                'Sensor eval %r, modo %s' % (ps.eval(), ps.mode))
         hay, texto = m.camara_encontrada(m.cfg())
         d = imagenes(W, m.cfg(), 0.5)
         leg = m.legend()
@@ -680,7 +720,33 @@ def _prueba(t, m):
             t.check('sin camara (Sensor = %s y ningun aparato): densidad 0 y la leyenda lo dice' % sensor,
                     d is not None and float(d.max()) == 0.0 and '%s (sin camara)' % sensor in leg,
                     'densidad max %s; %s' % (None if d is None else float(d.max()), texto))
+    # v3 (motor v178): con la camara y Salaalcance, el suelo es todo lo que ve el aparato
+    # colgado a Alturacamara; sin Salaalcance, Anchosala x Fondosala
+    base.par.Salaalcance = True
+    base.par.Alturacamara = 3.0
+    c = m.cfg()
+    ah, fh = m.radar_huella(c)
+    base.par.Salaalcance = False
+    c0 = m.cfg()
+    base.par.Salaalcance = True
+    t.check('Salaalcance: con la camara el suelo es lo que ve a %g m (%.2f x %.2f m); sin el, Anchosala x Fondosala'
+            % (3.0, ah, fh), abs(c['ancho_sala'] - max(0.5, ah)) < 1e-6 and abs(c['fondo_sala'] - max(0.5, fh)) < 1e-6
+            and abs(c0['ancho_sala'] - float(base.par.Anchosala)) < 1e-6,
+            '%s x %s; sin: %s' % (c['ancho_sala'], c['fondo_sala'], c0['ancho_sala']))
     base.par.Fuente = 'simulada'
+    # Mapeosala = pantalla: el centro del suelo es el punto del planeta en el centro de la
+    # pantalla, y un punto del suelo va y vuelve (uv -> latitud, longitud -> uv)
+    base.par.Mapeosala = 'pantalla'
+    c = m.cfg()
+    lat_c, lon_c, _r, _d = m.vista_sala()
+    la, lo = m.lonlat_de_uv(c, 0.5, 0.5)
+    err = 0.0
+    for u, v in ((0.1, 0.2), (0.5, 0.5), (0.8, 0.9), (0.95, 0.05)):
+        uv = m.uv_de_lonlat(c, *m.lonlat_de_uv(c, u, v))
+        err = max(err, 9.0 if uv is None else abs(uv[0] - u) + abs(uv[1] - v))
+    t.check('Mapeosala = pantalla: el centro del suelo, el centro de lo que se ve (%.1f, %.1f), y vuelve' % (la, lo),
+            abs(la - lat_c) < 0.5 and abs((lo - lon_c + 180.0) % 360.0 - 180.0) < 0.5 and err < 1e-6,
+            'centro %.2f %.2f; vista %.2f %.2f; error %.2g' % (la, lo, lat_c, lon_c, err))
     m.on_pulse('Capturarfondo')
     _prueba_v6(t, m, nuevo, imagenes)
     t.check('operadores: sensor_cam, sala_sim, fuente, alturas_sala y densidad',

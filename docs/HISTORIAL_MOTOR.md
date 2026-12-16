@@ -334,6 +334,27 @@ Text DAT `motor` no cargue ~530 lineas de comentarios; las notas nuevas van en e
                 Ahora quien devora una celda que aun puede comer la acaba (no_soltar):
                 Trumpzilla, NefanyaMuto y Godzilla. El recalculo sigue (el cerco, la
                 sombra de la cara oculta y la tregua mandan como antes).
+                Motor v178 (comun v116, fase 22 v3, fase 33 v12, fase 40 v5, fase 45 v8,
+                sala_comun v10): LA SALA EN LA PANTALLA. Con Mapeosala = pantalla (por
+                defecto) el suelo es lo que se ve del planeta y no gira con el mundo: la
+                pared de la pantalla arriba, la izquierda a la izquierda, y el suelo
+                cubierto llena el disco del planeta hasta casi su borde, en perspectiva
+                desde la camara de globo (lonlat_de_uv_pantalla, uv_de_lonlat_pantalla,
+                vista_sala; cara_visible, la media esfera que mira a la camara). Con la
+                camara y Salaalcance, el suelo es todo lo que ve el aparato colgado a
+                Alturacamara (radar_huella). En el juego la camara recentra cuando el
+                monstruo del mal llega a un borde del suelo (en_borde_sala, Recentraborde
+                0,12; Recentraespera 0), lo persigue en latitud y longitud yendo con el
+                planeta (sin quedarse atras por el giro) y, centrado, se queda quieta: la
+                gente casi no cambia de sitio al acabar. Cada movimiento de un monstruo,
+                16 pasos de juego (Pasomonstruo y Pasogrande 64); la Tregua, 32. Con
+                Mapeosala = latlon, el mapeo de antes (Anchoangular, Latnorte, Latsur).
+                La sala va con la camara de juego (dir_sala), no con la que sigue a la
+                gente de una demo ni con Siguemal; en la demo GENoZilla no recentra. Las
+                demos de la sala ponen Mapeosala = latlon (y GENoZilla, el paso de antes:
+                32 y 16) mientras duran: sus coreografias estan medidas para el.
+                Las autopruebas (run_test) fijan la vista de la sala en la de siempre
+                (vista_fija): la cara visible ya no depende del giro del fotograma.
                 Motor v168 (fase 32 v4, fase 41 v3): EL MAL SE HEREDA Y NEFANYAMUTO SALE
                 CON EL MAL. Al enterrar en modo juego, el mal deja Herenciamal (ahora 0,5;
                 antes 0, D9) de su ocupacion y, como poco, 1 en cada celda del mal: un
@@ -580,8 +601,7 @@ Text DAT `motor` no cargue ~530 lineas de comentarios; las notas nuevas van en e
                 mucho, menos que el retardo mas corto, y cada filtro realimentado se
                 calcula con numpy sin bucle por muestra (son_fx_bloque; el estado en
                 _SON_FX, que se rehace si cambian los canales o el rate). Con las dos
-                mezclas a 0, la entrada tal cual y sin colas. (La v178 y la comun v116 son
-                de una copia local que no estaba en el repositorio.)
+                mezclas a 0, la entrada tal cual y sin colas.
                 Motor v181 (comun v118, fase22 v6, fase10 v19, radar_camara v2, proyector
                 v10, kinect_segura.py): QUE LA KINECT NO DEJE DE VER AL PUBLICO SIN QUE NADIE
                 SE ENTERE (docs/REQUERIMIENTO_KINECT_SEGURA.md). El 16 de diciembre de 2026
@@ -630,7 +650,6 @@ Text DAT `motor` no cargue ~530 lineas de comentarios; las notas nuevas van en e
                 estan fuera de lo razonable, y kinect1 como lo deja la fase 22;
                 kinect_segura_informe, a los 3 s, el radar y, si sale bien, guarda la sala.
                 Los textos del radar dicen 'pagina Sala, Camara cenital' (no Fase22, que ya
-                no existe desde la comun v104). (fase22 v3 a v5, proyector v9 y el
-                kinect_segura.py de antes son de una copia local que no estaba en el
-                repositorio; esta version parte de la fase22 v2 y el proyector v8.)
+                no existe desde la comun v104). (Parte de la fase22 v4, con Mapeosala,
+                Salaalcance y Alturacamara, y del proyector v9, con Mascarahasta.)
 ```
