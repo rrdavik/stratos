@@ -111,7 +111,7 @@ except NameError:
     CARPETA = '.'   # fuera de TouchDesigner (pruebas): la carpeta del repositorio
 exec(open(CARPETA + '/estratos_comun.py', encoding='utf-8').read())
 
-VERSION = 'fase22 v3  (motor v178: la sala en la pantalla, Mapeosala, y del tamano de lo que ve la camara, Salaalcance; v2: camara cenital: Femto o Kinect v2, densidad por casilla y sorteo de cada senal)'
+VERSION = 'fase22 v4  (autoprueba: Sensor en modo constante al probar cada aparato, y vuelve a su expresion; v3, motor v178: la sala en la pantalla, Mapeosala, y del tamano de lo que ve la camara, Salaalcance; v2: camara cenital: Femto o Kinect v2, densidad por casilla y sorteo de cada senal)'
 banner(VERSION)
 
 base = require_base(22)
@@ -381,9 +381,12 @@ PARS22 = ('Activo', 'Cuanto', 'Pesocrear', 'Pesoerosion', 'Fuente', 'Sensor', 'A
 def prueba(t):
     m = t.m
     guarda = {}
+    modos = {}                          # v4: el modo y la expresion (o el enlace) de cada uno
     for nm in PARS22:
         try:
-            guarda[nm] = getattr(base.par, nm).eval()
+            p = getattr(base.par, nm)
+            guarda[nm] = p.eval()
+            modos[nm] = (p.mode, getattr(p, 'expr', ''), getattr(p, 'bindExpr', ''))
         except Exception:
             pass
     tb = base.op('sala_personas')
@@ -394,6 +397,18 @@ def prueba(t):
         for nm, v in guarda.items():
             try:
                 getattr(base.par, nm).val = v
+            except Exception:
+                pass
+            modo, ex, bx = modos.get(nm, (None, '', ''))
+            nombre = getattr(modo, 'name', str(modo))      # por nombre: ParMode.EXPRESSION
+            try:
+                p = getattr(base.par, nm)
+                if nombre == 'EXPRESSION' and ex:
+                    p.expr = ex
+                elif nombre == 'BIND' and bx:
+                    p.bindExpr = bx
+                if modo is not None:
+                    p.mode = modo
             except Exception:
                 pass
         tb.clear()
@@ -617,8 +632,22 @@ def _prueba(t, m):
     # enchufado (la Femto o la Kinect de verdad), la leyenda dice el sensor y sus fps
     base.par.Fuente = 'camara'
     for sensor in m.SENSORES_SALA:
-        base.par.Sensor = sensor
+        # v4: Sensor en modo constante (con una expresion o un enlace, dar el valor no lo
+        # cambia: el motor seguia leyendo la Kinect con Sensor = femto); la prueba lo deja como estaba
+        ps = base.par.Sensor
+        try:
+            ps.expr = ''
+        except Exception:
+            pass
+        try:
+            ps.mode = ParMode.CONSTANT
+        except Exception:
+            pass
+        ps.val = sensor
         W, c = nuevo()
+        leido = m.sensor_sala(m.cfg())[0]
+        t.check('Sensor = %s: el motor lee %s' % (sensor, leido), leido == sensor,
+                'Sensor eval %r, modo %s' % (ps.eval(), ps.mode))
         hay, texto = m.camara_encontrada(m.cfg())
         d = imagenes(W, m.cfg(), 0.5)
         leg = m.legend()
