@@ -32,7 +32,7 @@ Si el Godzilla azul y NefanyaMuto quedan en **celdas contiguas** (o en la misma)
 1. Se acercan al borde mirándose.
 2. **Manotazos** durante `Pasoslucha` pasos (8): uno da (*furia*), el otro recibe (*mueca*), por turnos.
 3. Cada uno vuelve a la celda de la que venía.
-4. **Tregua** de `Tregua` pasos (16) sin cruzarse ni volver a pelear.
+4. **Tregua** de `Tregua` pasos (32) sin cruzarse ni volver a pelear.
 
 El Godzilla verde sigue peleando con Trumpzilla, y Trumpzilla y NefanyaMuto siguen bailando entre ellos: así cada monstruo del mal tiene quien lo pare. Si NefanyaMuto deja de luchar a mitad (se ahoga o cae en una zanja) o el azul se va, la lucha se acaba.
 
