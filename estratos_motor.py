@@ -25,7 +25,7 @@
 # guardar el .toe y a recargar el motor.
 # =============================================================================
 
-MOTOR_VERSION = 'motor v175'      # v175: en Aparece GENoZilla, la presa que mas comida le da por paso que anda; v174: en Aparece GENoZilla, mientras es pequeno, va a la presa mas cercana (lo que le cuesta andar); v173: en Aparece GENoZilla aparece donde su primera presa es una vecina de la cara visible; v172: en Aparece GENoZilla el monstruo aparece junto a lo que puede comer pequeno (en un mundo casi lleno no llegaba a grande); v171: la partida GENoZilla acaba tambien al colapso numero Rondas; v170: con la partida acabada, el reloj del marcador cuenta atras hasta la siguiente; v169: cada partida acabada deja su linea bajo el marcador y otra empieza a los Reiniciopartida s (6 min); v168: el mal se hereda y NefanyaMuto sale con el mal; v167: en el juego, la camara recentra al monstruo del mal; el historial, en docs/HISTORIAL_MOTOR.md
+MOTOR_VERSION = 'motor v176'      # v176: los sonidos de Trumpzilla (un mp3 al azar de Carpetasontrump al aparecer y al encontrarse con Godzilla o NefanyaMuto); v175: en Aparece GENoZilla, la presa que mas comida le da por paso que anda; v174: en Aparece GENoZilla, mientras es pequeno, va a la presa mas cercana (lo que le cuesta andar); v173: en Aparece GENoZilla aparece donde su primera presa es una vecina de la cara visible; v172: en Aparece GENoZilla el monstruo aparece junto a lo que puede comer pequeno (en un mundo casi lleno no llegaba a grande); v171: la partida GENoZilla acaba tambien al colapso numero Rondas; v170: con la partida acabada, el reloj del marcador cuenta atras hasta la siguiente; v169: cada partida acabada deja su linea bajo el marcador y otra empieza a los Reiniciopartida s (6 min); v168: el mal se hereda y NefanyaMuto sale con el mal; v167: en el juego, la camara recentra al monstruo del mal; el historial, en docs/HISTORIAL_MOTOR.md
 
 import math
 import time as _time
@@ -23508,6 +23508,99 @@ def _op_chop(name):
     return o
 
 
+# --- los sonidos de Trumpzilla (motor v176, fase 38 v4) ---------------------------
+# Cada vez que Trumpzilla aparece o se encuentra con otro monstruo (la lucha con Godzilla,
+# el baile con NefanyaMuto), suena un archivo al azar de la carpeta Carpetasontrump por
+# son_trump (Audio File In CHOP) -> son_trump_out (Audio Device Out CHOP).
+
+SON_TRUMP_EVENTOS = (('aparece', 'aparece'), ('lucha', 'contra Godzilla'), ('baile', 'con NefanyaMuto'))
+SON_TRUMP_EXT = ('.mp3', '.wav')
+SON_TRUMP_RECIENTE = 1.5            # s: un evento mas viejo (al recargar el motor) no suena
+_SON = dict(vistos={}, lista=[], carpeta=None, ultimo=None)
+
+
+def carpeta_sonidos(carpeta):
+    """La carpeta de los sonidos con barras /; relativa, desde la del .toe."""
+    import os
+    c = str(carpeta or '').strip().strip('"').replace('\\', '/').rstrip('/')
+    if c and not os.path.isabs(c) and not re.match(r'^[A-Za-z]:/', c):
+        try:
+            c = str(project.folder).replace('\\', '/') + '/' + c
+        except NameError:
+            pass
+    return c
+
+
+def lista_sonidos(carpeta):
+    """El array de los sonidos: las rutas de los mp3 (y wav) de la carpeta, por nombre."""
+    import os
+    c = carpeta_sonidos(carpeta)
+    try:
+        nombres = sorted(f for f in os.listdir(c) if f.lower().endswith(SON_TRUMP_EXT))
+    except OSError:
+        nombres = []
+    _SON['carpeta'] = c
+    _SON['lista'] = [c + '/' + f for f in nombres]
+    return _SON['lista']
+
+
+def elegir_sonido(lista, ultimo=None, azar=None):
+    """Uno al azar del array; si hay mas de uno, no el que acaba de sonar."""
+    import random
+    if not lista:
+        return None
+    opciones = [f for f in lista if f != ultimo] or list(lista)
+    return (azar or random).choice(opciones)
+
+
+def sonar_trump(motivo=''):
+    """Suena un archivo al azar de Carpetasontrump (si Sontrump esta encendido). Devuelve la ruta."""
+    b = parent()
+    try:
+        if not bool(b.par.Sontrump.eval()):
+            return None
+        carpeta = str(b.par.Carpetasontrump.eval())
+    except Exception:
+        return None
+    lista = lista_sonidos(carpeta)
+    f = elegir_sonido(lista, _SON.get('ultimo'))
+    if f is None:
+        _say('son_trump_vacia', 'AVISO  sonidos de Trumpzilla: no hay mp3 en %s' % _SON['carpeta'])
+        return None
+    o = b.op('son_trump')
+    if o is None:
+        _say('son_trump_op', 'AVISO  sonidos de Trumpzilla: falta son_trump (aplica fase38_trumpzilla.py)')
+        return None
+    try:
+        o.par.file = f
+        o.par.cuepulse.pulse()          # desde el principio, aunque sea el mismo archivo
+    except Exception as e:
+        _say('son_trump_err', 'AVISO  son_trump: %s' % e)
+        return None
+    _SON['ultimo'] = f
+    print('SONIDO  Trumpzilla %s: %s' % (motivo, f.rsplit('/', 1)[-1]))
+    return f
+
+
+def sonidos_trump_tick(W, now):
+    """Cada fotograma: si hay un evento nuevo de Trumpzilla (aparece, lucha o baile), suena."""
+    J = W.get('juego')
+    ev = J.get('ev') if isinstance(J, dict) else None
+    if not ev:
+        return None
+    vistos = _SON['vistos']
+    sono = None
+    for k, motivo in SON_TRUMP_EVENTOS:
+        e = ev.get(k)
+        t = e.get('t') if isinstance(e, dict) else None
+        if t is None or vistos.get(k) == t:
+            continue
+        vistos[k] = t
+        if 0.0 <= now - float(t) < SON_TRUMP_RECIENTE:
+            sono = sonar_trump(motivo) or sono
+    return sono
+
+
 def frame_tick():
     t0 = _time.perf_counter()
     partes = {}
@@ -23538,6 +23631,11 @@ def frame_tick():
     ta = marca('micro', ta)
     res = tick(W, c, now, tempo(), playing())
     ta = marca('tick', ta)
+    if c['nivel'] >= 38:                # motor v176: los sonidos de Trumpzilla
+        try:
+            sonidos_trump_tick(W, now)
+        except Exception as e:
+            _say('son_trump_tick', 'AVISO  sonidos de Trumpzilla: %s' % e)
     if c['nivel'] >= 23:                # fase 23: los valores DMX de este fotograma
         o = parent().op('dmx_valores')
         if o is not None:

@@ -30,6 +30,8 @@ No se ejecuta solo: lo carga cada script de fase. Contiene:
     (motor v97): la malla es de 512 x 1024 y el shader le suma el relieve
     fino; con Oceano flota sobre las losetas y es el mar. calidad_al_dia():
     el menu Resolucion del render y (comun v109) el menu Antialias (4x por defecto).
+    comun v114 (fase 38 v4): los sonidos de Trumpzilla, son_trump (Audio File In
+    CHOP) -> son_trump_out (Audio Device Out CHOP): sonidos_trump_al_dia()
     comun v113 (rama feature/optimized, tarjeta grafica potente): la malla pasa
     a 1024 x 2048; perfil_maximo.py pone los menus y el detalle al maximo
   - set_render(), set_legend(), autoprueba
@@ -41,7 +43,7 @@ import copy
 import math
 import re
 
-VERSION_COMUN = 'comun v113'
+VERSION_COMUN = 'comun v114'
 COMP_PATH = '/project1/FASE1'
 
 RENDER_ORDER = ['nucleo', 'estratos', 'terreno', 'pradera', 'tejido', 'rios', 'reticula', 'formas_porosas', 'formas_pulidas',
@@ -3574,6 +3576,34 @@ def trumpzilla_al_dia(base, carpeta, crear=False):
     """comun v83 (fase 38): el monstruo en sprite (ver _sprite_al_dia)."""
     return _sprite_al_dia(base, carpeta, crear, 'trumpzilla', 'mat_sprite', 'trumpzilla_atlas', SPRITE_ATLAS,
                           (-440, 2780), (1180, 300), (1400, 260), 'el monstruo en sprite')
+
+
+SON_TRUMP_CARPETA = 'D:/Docs/Mega/BattlinJack/stratos sounds/TRUMP'
+
+
+def sonidos_trump_al_dia(base):
+    """comun v114 (fase 38 v4): los sonidos de Trumpzilla. son_trump (Audio File In CHOP,
+    sin bucle, desde el principio con cuepulse) -> son_trump_out (Audio Device Out CHOP,
+    volumen Volumensontrump). El motor (v176) le pone un archivo al azar de
+    Carpetasontrump cada vez que Trumpzilla aparece o se encuentra con otro monstruo.
+    Devuelve True si quedo todo enlazado."""
+    src = get_or_make(base, 'audiofileinCHOP', 'son_trump', -440, 3020)
+    out = get_or_make(base, 'audiodeviceoutCHOP', 'son_trump_out', -300, 3020)
+    bien = True
+    if not setp_any(src, ['play'], True):
+        info('son_trump: no encuentro el parametro play (enciende Play a mano)')
+    if not setmenu(src, ['playmode'], ['sequential']):
+        info('son_trump: pon a mano Play Mode = Sequential')
+    if not setp_any(src, ['repeat', 'loop'], False):
+        info('son_trump: apaga a mano Repeat (que no suene en bucle)')
+    if getattr(src.par, 'cuepulse', None) is None:
+        info('son_trump: no encuentro Cue Pulse: el mismo archivo dos veces seguidas no vuelve a empezar')
+    bien = connect(out, src) and bien
+    if has_par(base, 'Volumensontrump'):
+        if not setexpr(out, 'volume', 'parent().par.Volumensontrump'):
+            info('son_trump_out: no encuentro Volume (el volumen, a mano)')
+    setp_any(out, ['active'], True)
+    return bien
 
 
 def nefanyamuto_al_dia(base, carpeta, crear=False):
