@@ -46,8 +46,8 @@ OPERADORES (en /project1/FASE1)
                cada cosa. Relanzar no la pisa. Funciones: bano_dimmer,
                bano_rojo, bano_verde, bano_azul (un foco con dimmer), bano_r,
                bano_g, bano_b (un foco RGB sin dimmer: el color ya lleva la
-               intensidad) y estrobo. Por defecto, 4 focos de bano de 4
-               canales (1 a 16) y el estroboscopio en el 17.
+               intensidad) y estrobo. Por defecto (v4, el rider tecnico), 3
+               focos de bano de 4 canales (1 a 12) y el estroboscopio en el 17.
   dmx_valores  Script CHOP: un canal por canal DMX (c1, c2...), 0-255.
   dmx_out      DMX Out CHOP (Interfazdmx: Art-Net o USB Pro; Universodmx).
 
@@ -60,14 +60,22 @@ PROBAR SIN PUBLICO NI DMX
 
 COMO USARLO
 -----------
-    exec(open('C:/Users/DareDave/Downloads/est/fase23_sala.py').read())
+    exec(open('src/fase23_sala.py').read())
 =============================================================================
 """
 
-CARPETA = 'C:/Users/DareDave/Downloads/est'
+CARPETA = 'src'   # relativa a la carpeta del .toe: los scripts en src/, junto a Estratos.toe y Sala.toe
+try:
+    import os as _os
+    for _c in (project.folder + '/src', project.folder):   # TouchDesigner: la carpeta del .toe
+        if _os.path.isfile(_c + '/estratos_comun.py'):
+            CARPETA = _c.replace('\\', '/')
+            break
+except NameError:
+    CARPETA = '.'   # fuera de TouchDesigner (pruebas): la carpeta del repositorio
 exec(open(CARPETA + '/estratos_comun.py', encoding='utf-8').read())
 
-VERSION = 'fase23 v3  (dmx_canales sin filas recupera la de fabrica; la autoprueba del DMX dice por que falla)'
+VERSION = 'fase23 v4  (la tabla de fabrica, al rider: 3 focos y el estrobo; v3: dmx_canales sin filas recupera la de fabrica; la autoprueba del DMX dice por que falla)'
 banner(VERSION)
 
 base = require_base(23)
@@ -129,6 +137,10 @@ def onCook(scriptOp):
 
 X0, Y0 = -1320, 1500
 tabla = get_or_make(base, 'tableDAT', 'dmx_canales', X0, Y0)
+_vieja = [[str(x) for x in f] for f in getattr(m, 'DMX_DEFECTO_V157', [])]
+if tabla.numRows > 1 and _vieja and [[tabla[r, k].val for k in range(3)] for r in range(1, tabla.numRows)] == _vieja:
+    tabla.clear()                       # v4: la de fabrica de antes (cuatro focos): a la del rider (tres)
+    ok('dmx_canales: era la de fabrica de antes (4 focos, 1 a 16): cambiada a la del rider tecnico')
 if tabla.numRows == 0 or not m.dmx_filas():
     # v3: vacia o solo con la cabecera (sin ninguna fila que se lea) es como no tenerla:
     # dmx_valores salia sin canales
@@ -136,7 +148,7 @@ if tabla.numRows == 0 or not m.dmx_filas():
     tabla.appendRow(list(m.DMX_COLS))
     for fila in m.DMX_DEFECTO:
         tabla.appendRow(fila)
-    ok('dmx_canales: 4 focos de bano de 4 canales (dimmer, rojo, verde, azul: 1 a 16) y el '
+    ok('dmx_canales: 3 focos de bano de 4 canales (dimmer, rojo, verde, azul: 1 a 12; el rider tecnico) y el '
        'estroboscopio en el 17. Editala con tus aparatos: relanzar no la pisa')
 else:
     ok('dmx_canales: se conserva (%d canales)' % len(m.dmx_filas()))

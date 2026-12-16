@@ -58,11 +58,19 @@ LA MEZCLA DE ESPECIES (motor v121, fase 11 v22)
 
 COMO USARLO
 -----------
-    exec(open('C:/Users/DareDave/Downloads/est/fase16_cortes.py').read())
+    exec(open('src/fase16_cortes.py').read())
 =============================================================================
 """
 
-CARPETA = 'C:/Users/DareDave/Downloads/est'
+CARPETA = 'src'   # relativa a la carpeta del .toe: los scripts en src/, junto a Estratos.toe y Sala.toe
+try:
+    import os as _os
+    for _c in (project.folder + '/src', project.folder):   # TouchDesigner: la carpeta del .toe
+        if _os.path.isfile(_c + '/estratos_comun.py'):
+            CARPETA = _c.replace('\\', '/')
+            break
+except NameError:
+    CARPETA = '.'   # fuera de TouchDesigner (pruebas): la carpeta del repositorio
 exec(open(CARPETA + '/estratos_comun.py', encoding='utf-8').read())
 
 VERSION = 'fase16 v7  (un corte hasta el nucleo quita el suelo firme de la mezcla; motor v143)'

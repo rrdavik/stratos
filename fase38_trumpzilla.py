@@ -40,11 +40,17 @@ QUE HACE
   RENDER       el render no dibujaba las geometrias del juego (marcas, brotes_mal,
                tocon, monstruo, agua_juego): ahora si, y trumpzilla.
   LEYENDA      MONSTRUO #3  busca  celda 40 -> 52  tam 0.62  acum 5/8  x2   cara enfado
+  SONIDOS (v4) cada vez que Trumpzilla aparece o se encuentra con otro monstruo
+               (la lucha con Godzilla, el baile con NefanyaMuto) suena un archivo
+               al azar del array de mp3 de Carpetasontrump (nunca el mismo dos
+               veces seguidas). Sontrump lo apaga; Volumensontrump, el volumen.
 
 OPERADORES (en /project1/FASE1)
 -------------------------------
   trumpzilla, i_trumpzilla   Geometry COMP instanciado (una lamina: el sprite
                y su sombra) con mat_sprite (GLSL MAT: sprite_vertex y sprite_pixel).
+  son_trump, son_trump_out   (v4) Audio File In CHOP -> Audio Device Out CHOP:
+               el motor le pone el archivo y lo arranca (Cue Pulse).
   trumpzilla_atlas   Movie File In TOP con sprites/trumpzilla_emociones.png
                (sampler sAtlas de mat_sprite). Las caras se rehacen con
                sprites/hacer_atlas_trumpzilla.py.
@@ -62,17 +68,33 @@ PROBAR
   tres atlas, con la misma claridad (sprites/igualar_brillo.py): Godzilla ya
   no sale claro ni NefanyaMuto oscuro bajo las mismas luces.
 
+  v4 (comun v114, motor v176): los sonidos de Trumpzilla. Carpetasontrump: sus mp3
+  (y wav) son el array; se relee en cada sonido, asi que basta con dejar o quitar
+  archivos en la carpeta.
+  v5 (comun v115, motor v177): los sonidos van en el proyecto, sonidos/trump, como
+  sprites/: copia la carpeta sonidos del repositorio en la de los scripts (src/).
+  Una ruta relativa se busca en src/ y luego en la carpeta del .toe. Un proyecto
+  con la carpeta de la v4 (D:/Docs/.../TRUMP) pasa a sonidos/trump, una sola vez.
+
 COMO USARLO
 -----------
   Copia la carpeta sprites del repositorio en la carpeta de los scripts y:
-    exec(open('C:/Users/DareDave/Downloads/est/fase38_trumpzilla.py').read())
+    exec(open('src/fase38_trumpzilla.py').read())
 =============================================================================
 """
 
-CARPETA = 'C:/Users/DareDave/Downloads/est'
+CARPETA = 'src'   # relativa a la carpeta del .toe: los scripts en src/, junto a Estratos.toe y Sala.toe
+try:
+    import os as _os
+    for _c in (project.folder + '/src', project.folder):   # TouchDesigner: la carpeta del .toe
+        if _os.path.isfile(_c + '/estratos_comun.py'):
+            CARPETA = _c.replace('\\', '/')
+            break
+except NameError:
+    CARPETA = '.'   # fuera de TouchDesigner (pruebas): la carpeta del repositorio
 exec(open(CARPETA + '/estratos_comun.py', encoding='utf-8').read())
 
-VERSION = 'fase38 v3  (pagina Monstruos; los tres sprites con la misma claridad)'
+VERSION = 'fase38 v5  (los sonidos de Trumpzilla en el proyecto: sonidos/trump; v4: los sonidos de Trumpzilla: un mp3 al azar al aparecer y al encontrarse con otro monstruo; v3: pagina Monstruos; los tres sprites con la misma claridad)'
 banner(VERSION)
 
 base = require_base(38)
@@ -97,6 +119,23 @@ add_par(base, page, 'float', 'Inclinasprite', 'Inclinacion de los sprites hacia 
         clamp=True)
 add_par(base, page, 'float', 'Brillosprite', 'Brillo de los sprites (los tres monstruos)', 1.0, 0.1, 3.0,
         clamp=True)
+add_par(base, page, 'header', 'Hsontrump', 'Los sonidos de Trumpzilla (fase 38 v4)')
+add_par(base, page, 'toggle', 'Sontrump', 'Sonidos de Trumpzilla (al aparecer y al encontrarse con otro)', True)
+add_par(base, page, 'str', 'Carpetasontrump', 'Carpeta de los mp3 de Trumpzilla', SON_TRUMP_CARPETA)
+add_par(base, page, 'float', 'Volumensontrump', 'Volumen de los sonidos de Trumpzilla', 1.0, 0.0, 2.0, clamp=True)
+# v5: un proyecto con la carpeta de la v4 (D:/...) pasa a la del proyecto, una sola vez
+try:
+    _hechas5 = set(base.fetch('migraciones', [], search=False) or [])
+except Exception:
+    _hechas5 = set()
+if 'fase38:sonidos_proyecto' not in _hechas5:
+    if str(base.par.Carpetasontrump.eval()).replace('\\', '/').rstrip('/') == SON_TRUMP_CARPETA_V4:
+        base.par.Carpetasontrump = SON_TRUMP_CARPETA
+        ok('Carpetasontrump: de la carpeta de la v4 a %s, en el proyecto' % SON_TRUMP_CARPETA)
+    try:
+        base.store('migraciones', sorted(_hechas5 | {'fase38:sonidos_proyecto'}))
+    except Exception:
+        pass
 monstruos_al_dia(base, _movidos)
 ok('pagina Monstruos (Fase38): Spritemonstruo, Emocion (auto), Altosprite 0,8, Pixelsprite 0, Inclinasprite 30, '
    'Brillosprite 1')
@@ -121,6 +160,13 @@ if 'fase38:altosprite0.8' not in _hechas:
 
 materiales_piel(base)                   # mat_respaldo, para Materialrespaldo
 trumpzilla_al_dia(base, CARPETA)
+if sonidos_trump_al_dia(base):          # v4: son_trump -> son_trump_out
+    _lista = m.lista_sonidos(base.par.Carpetasontrump.eval())
+    ok('son_trump -> son_trump_out: %d sonidos en %s' % (len(_lista), m.carpeta_sonidos(base.par.Carpetasontrump.eval())))
+    if not _lista:
+        info('Carpetasontrump: no hay mp3 en %s (Trumpzilla no sonara)' % m.carpeta_sonidos(base.par.Carpetasontrump.eval()))
+else:
+    fail('son_trump: no pude enlazar son_trump -> son_trump_out')
 set_render(base)
 
 leeme(base, 38, """FASE 38 - TRUMPZILLA, EL MONSTRUO EN SPRITE
@@ -132,7 +178,10 @@ leeme(base, 38, """FASE 38 - TRUMPZILLA, EL MONSTRUO EN SPRITE
   acorralado, mueca aturdido, calma gris petrificado; ahogado se hunde.
   Emocion fija una cara; Altosprite su alto (celdas por tam); Pixelsprite
   agranda los pixeles (0 tal cual); Inclinasprite, cuanto se inclina hacia
-  la vertical del planeta (30 grados; 180, del todo). La logica no cambia.""")
+  la vertical del planeta (30 grados; 180, del todo). La logica no cambia.
+  v4: al aparecer y al encontrarse con Godzilla o NefanyaMuto suena un mp3
+  al azar de Carpetasontrump (son_trump -> son_trump_out); Sontrump lo
+  apaga, Volumensontrump el volumen.""")
 
 print_report()
 
@@ -142,7 +191,7 @@ print_report()
 # -----------------------------------------------------------------------------
 
 PARS38 = ('Fuente', 'Probllegada', 'Temaenciclo', 'Modojuego', 'Umbralaparicion', 'Simbalance', 'Colapsoon',
-          'Spritemonstruo', 'Emocion', 'Altosprite', 'Brillosprite')
+          'Spritemonstruo', 'Emocion', 'Altosprite', 'Brillosprite', 'Sontrump', 'Carpetasontrump')
 
 
 def prueba(t):
@@ -336,6 +385,61 @@ def _prueba(t, m, copy):
             'apagado: el cuerpo provisional (3 filas) y sin sprite; Modojuego apagado: nada',
             fija == ('furia', 'respira') and leg.rstrip().endswith('cara serio') and len(sin['monstruo']) == 3
             and sin['trumpzilla'] == [] and apagado == [], '%s, %s' % (fija, leg.strip()))
+
+    # 10. v4: los sonidos (una carpeta de prueba con tres mp3 vacios y un txt)
+    _prueba_sonidos(t, m)
+
+
+def _prueba_sonidos(t, m):
+    import os
+    import shutil
+    import tempfile
+    d = tempfile.mkdtemp(prefix='son_trump_')
+    try:
+        for f in ('b.mp3', 'a.MP3', 'c.mp3', 'notas.txt'):
+            open(os.path.join(d, f), 'wb').close()
+        lista = m.lista_sonidos(d)
+        t.check('el array de sonidos: los mp3 de Carpetasontrump por nombre (sin el txt)',
+                [x.rsplit('/', 1)[-1] for x in lista] == ['a.MP3', 'b.mp3', 'c.mp3'], '%s' % lista)
+        base.par.Sontrump = True
+        base.par.Carpetasontrump = d
+        o = base.op('son_trump')
+        vistos = dict(m._SON['vistos'])
+        m._SON['vistos'].clear()
+        now = absTime.seconds + 5000.0
+        J = dict(ev={})
+        W = dict(juego=J)
+        sonidos = []
+        for k, dt in (('aparece', 0.0), ('lucha', 1.0), ('baile', 2.0), ('aparece', 3.0)):
+            J['ev'][k] = dict(t=now + dt)
+            o.par.file = ''
+            m.sonidos_trump_tick(W, now + dt + 0.05)
+            sonidos.append(str(o.par.file.eval()))
+        o.par.file = ''
+        repite = m.sonidos_trump_tick(W, now + 3.2)            # el mismo evento: no vuelve a sonar
+        J['ev']['lucha'] = dict(t=now + 4.0)
+        viejo = m.sonidos_trump_tick(W, now + 4.0 + m.SON_TRUMP_RECIENTE + 1.0)   # al recargar: no suena
+        base.par.Sontrump = False
+        J['ev']['baile'] = dict(t=now + 9.0)
+        apagado = m.sonidos_trump_tick(W, now + 9.05)
+        base.par.Sontrump = True
+        seguidos = all(a != b for a, b in zip(sonidos, sonidos[1:]))
+        t.check('suena un mp3 al azar del array al aparecer, en la lucha con Godzilla y en el baile con '
+                'NefanyaMuto (nunca el mismo dos veces seguidas); el mismo evento no repite, uno viejo no suena, '
+                'Sontrump apagado nada',
+                all(x in lista for x in sonidos) and seguidos and repite is None and viejo is None
+                and apagado is None and str(o.par.file.eval()) == '',
+                ' '.join(x.rsplit('/', 1)[-1] for x in sonidos))
+        t.check('son_trump (Audio File In) -> son_trump_out (Audio Device Out), sin bucle, con el volumen de '
+                'Volumensontrump',
+                o is not None and base.op('son_trump_out') is not None
+                and o in [c_ for c_ in base.op('son_trump_out').inputs]
+                and 'Volumensontrump' in (base.op('son_trump_out').par.volume.expr or ''))
+    finally:
+        m._SON['vistos'].clear()
+        m._SON['vistos'].update(vistos)
+        m._SON['ultimo'] = None
+        shutil.rmtree(d, ignore_errors=True)
 
 
 run_test(base, prueba)

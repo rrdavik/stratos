@@ -79,13 +79,21 @@ COMO USARLO
 Los cuatro archivos tienen que estar en la misma carpeta:
     estratos_motor.py  estratos_comun.py  fase3_semilla.py  (y los demas)
 
-    exec(open('C:/Users/DareDave/Downloads/est/fase3_semilla.py').read())
+    exec(open('src/fase3_semilla.py').read())
 
 Si cambias de carpeta, cambia tambien CARPETA aqui abajo.
 =============================================================================
 """
 
-CARPETA = 'C:/Users/DareDave/Downloads/est'
+CARPETA = 'src'   # relativa a la carpeta del .toe: los scripts en src/, junto a Estratos.toe y Sala.toe
+try:
+    import os as _os
+    for _c in (project.folder + '/src', project.folder):   # TouchDesigner: la carpeta del .toe
+        if _os.path.isfile(_c + '/estratos_comun.py'):
+            CARPETA = _c.replace('\\', '/')
+            break
+except NameError:
+    CARPETA = '.'   # fuera de TouchDesigner (pruebas): la carpeta del repositorio
 exec(open(CARPETA + '/estratos_comun.py', encoding='utf-8').read())
 
 VERSION = 'fase3 v16  (sin loseta de luz en la celda: la nota se ve en la especie, motor v125)'

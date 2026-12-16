@@ -197,7 +197,7 @@ OCEANO, ISLAS, VOLCANES Y DETALLE (v14, motor v97)
              tambien desde el globo (antes, tarjetas de racimo), presupuesto de
              3 millones de hojas, hasta 10 arboles por celda de bosque, frondas
              pinnadas, troncos de 8 lados, malla del terreno de 512 x 1024 con
-             relieve fino en el shader y antialiasing 16x. Resolucion: el
+             relieve fino en el shader y el antialiasing del menu Antialias (4x; comun v109: antes 16x). Resolucion: el
              tamano del render (720p; mas, con licencia comercial o pro).
              Si la maquina no puede, apagar Detalle.
 
@@ -426,11 +426,19 @@ PROBAR SIN BEATSTEP
 
 COMO USARLO
 -----------
-    exec(open('C:/Users/DareDave/Downloads/est/fase11_piel.py').read())
+    exec(open('src/fase11_piel.py').read())
 =============================================================================
 """
 
-CARPETA = 'C:/Users/DareDave/Downloads/est'
+CARPETA = 'src'   # relativa a la carpeta del .toe: los scripts en src/, junto a Estratos.toe y Sala.toe
+try:
+    import os as _os
+    for _c in (project.folder + '/src', project.folder):   # TouchDesigner: la carpeta del .toe
+        if _os.path.isfile(_c + '/estratos_comun.py'):
+            CARPETA = _c.replace('\\', '/')
+            break
+except NameError:
+    CARPETA = '.'   # fuera de TouchDesigner (pruebas): la carpeta del repositorio
 exec(open(CARPETA + '/estratos_comun.py', encoding='utf-8').read())
 
 VERSION = 'fase11 v27  (la mezcla por tramos, la madurez y el suelo firme; motor v143, comun v99)'
@@ -717,7 +725,6 @@ print_report()
 # -----------------------------------------------------------------------------
 
 def prueba(t):
-    import math
     m = t.m
     guarda = {}
     for nm in ('Tema', 'Avance', 'Velprueba', 'Nota', 'Nota2', 'Simconstruido'):
@@ -1648,8 +1655,6 @@ def _prueba_natural_(t, m):
 def _prueba_ciudad(t, m):
     """Las pruebas de la ciudad legible (v10): edificios por etapa, lenguajes,
     obra y construcciones mutantes."""
-    import math
-    import time
     guarda = {}
     for nm in ('Tema', 'Lenguaje', 'Mutacion', 'Mutacionfuente', 'Fijartipo', 'Avance'):
         try:
@@ -1667,7 +1672,6 @@ def _prueba_ciudad(t, m):
 
 
 def _prueba_ciudad_(t, m):
-    import math
     import time
     base.par.Tema = 'ciudad'
     base.par.Lenguaje = 'latitud'

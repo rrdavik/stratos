@@ -24,9 +24,11 @@ QUE HACE
   RECUENTO     sobre TODAS las celdas del globo, en la cara visible y fuera de
                ella (D3). Publico: celdas con ocupacion y especie que no es el
                mal; mal: las del mal. Gana el mayor; en empate, el publico.
-  HERENCIA     al enterrar en modo juego la ocupacion del mal no se hereda
-               (Herenciamal 0, D9). La concha guarda la especie mal en sus
-               celdas, como cualquier especie.
+  HERENCIA     v4 (motor v168): al enterrar en modo juego el mal se hereda:
+               Herenciamal (0,5) de su ocupacion y, como poco, 1 en cada celda
+               del mal: un mundo poblado de mal deja mal en la capa siguiente,
+               en los mismos sitios. Herenciamal 0: no se hereda (antes, D9). La
+               concha guarda la especie mal en sus celdas, como cualquier especie.
   MARCA        un anillo en la celda que mira cada persona de la sala (fase 24),
                de un solo color de la paleta humana, para que cada cual se
                encuentre en el globo (Marcajugador). v2 (motor v132): con
@@ -64,14 +66,22 @@ PROBAR
 
 COMO USARLO
 -----------
-    exec(open('C:/Users/DareDave/Downloads/est/fase32_juego.py').read())
+    exec(open('src/fase32_juego.py').read())
 =============================================================================
 """
 
-CARPETA = 'C:/Users/DareDave/Downloads/est'
+CARPETA = 'src'   # relativa a la carpeta del .toe: los scripts en src/, junto a Estratos.toe y Sala.toe
+try:
+    import os as _os
+    for _c in (project.folder + '/src', project.folder):   # TouchDesigner: la carpeta del .toe
+        if _os.path.isfile(_c + '/estratos_comun.py'):
+            CARPETA = _c.replace('\\', '/')
+            break
+except NameError:
+    CARPETA = '.'   # fuera de TouchDesigner (pruebas): la carpeta del repositorio
 exec(open(CARPETA + '/estratos_comun.py', encoding='utf-8').read())
 
-VERSION = 'fase32 v3  (la partida libre, para pruebas: Partidalibre y Dominio)'
+VERSION = 'fase32 v4  (motor v168: el mal se hereda, Herenciamal 0,5 y como poco 1 por celda; v3: la partida libre, para pruebas: Partidalibre y Dominio)'
 banner(VERSION)
 
 base = require_base(32)
@@ -87,13 +97,18 @@ add_par(base, page, 'toggle', 'Modojuego', 'Modo juego', False)
 add_par(base, page, 'float', 'Duracionronda', 'Duracion de ronda (s)', 360.0, 20.0, 900.0, clamp=True)
 add_par(base, page, 'int', 'Rondas', 'Rondas', 4, 1, 12, clamp=True)
 add_par(base, page, 'int', 'Pasojuego', 'Paso de juego (semicorcheas)', 4, 1, 16, clamp=True)
-add_par(base, page, 'float', 'Herenciamal', 'Herencia del mal', 0.0, 0.0, 1.0, clamp=True)
+add_par(base, page, 'float', 'Herenciamal', 'Herencia del mal (0: no se hereda)', 0.5, 0.0, 1.0, clamp=True)
+renew_default(base, 'Herenciamal', 0.0, 0.5)        # v4 (motor v168): el mal se hereda
+try:
+    base.par.Herenciamal.label = 'Herencia del mal (0: no se hereda)'
+except Exception:
+    pass
 add_par(base, page, 'toggle', 'Marcajugador', 'Marca de jugador', True)
 add_par(base, page, 'toggle', 'Marcapublico', 'Marca tambien sin juego', True)     # v2
 add_par(base, page, 'pulse', 'Nuevapartida', 'Nueva partida')
 add_par(base, page, 'toggle', 'Partidalibre', 'Partida libre (pruebas)', False)     # v3
 add_par(base, page, 'float', 'Dominio', 'Dominio para ganar (libre)', 1.0, 0.5, 1.0, clamp=True)     # v3
-ok('parametros de la fase 32: Modojuego (apagado), Duracionronda 360 s, Rondas 4, Pasojuego 4, Herenciamal 0, '
+ok('parametros de la fase 32: Modojuego (apagado), Duracionronda 360 s, Rondas 4, Pasojuego 4, Herenciamal 0,5 (v4: el mal se hereda), '
    'Marcajugador, Marcapublico (v2: la marca tambien sin juego), Nuevapartida, Partidalibre (v3: apagado, '
    'sin reloj hasta que gana un bando) y Dominio 1')
 
@@ -117,7 +132,8 @@ leeme(base, 32, """FASE 32 - EL DEVORADOR: MODO DE JUEGO Y RONDA
   Rondas de Duracionronda s: al acabar, recuento del globo entero (publico:
   ocupadas que no son del mal; mal: las del mal; empate, publico), entierro
   como Forzarciclo y ronda siguiente; tras Rondas, espera (Nuevapartida).
-  En modo juego solo entierra la ronda. Herenciamal 0: el mal no se hereda.
+  En modo juego solo entierra la ronda. Herenciamal (0,5): el mal se hereda,
+  como poco 1 en cada celda del mal (0: no se hereda).
   Marcajugador: un anillo en la celda de cada persona (Marcapublico: tambien
   con Modojuego apagado). Pasojuego: el paso de
   juego en semicorcheas (4, una negra). Geometria marcas.
@@ -212,9 +228,14 @@ def _prueba(t, m, copy):
     t.check('gana el mayor; en empate, el publico',
             m.ganador(5, 3) == 'publico' and m.ganador(3, 5) == 'mal' and m.ganador(4, 4) == 'publico')
 
-    # 3. herencia del mal: no se hereda; la concha guarda la especie mal
+    # 3. herencia del mal (v4, motor v168): se hereda, como poco 1 por celda; la concha guarda la especie mal
     i_mal, i_pub = mal[0], pub[0]
+    i_mal1 = mal[1]
     W['occ'][i_mal] = W['occ'][i_pub] = 8
+    W['occ'][i_mal1] = 1
+    W['resto'][i_mal] = W['resto'][i_mal1] = W['resto'][i_pub] = 0.0
+    hm0 = base.par.Herenciamal.eval()
+    base.par.Herenciamal = 0.5
     conchas = m.n_shells(W)
     base.par.Duracionronda = 20.0
     c = m.cfg()
@@ -226,11 +247,13 @@ def _prueba(t, m, copy):
             and J['recuento'] == dict(publico=0, mal=0) and J['resultados'][-1]['publico'] == 5
             and J['resultados'][-1]['mal'] == 3 and J['resultados'][-1]['gana'] == 'publico',
             'ronda %d, %s' % (J['ronda'], J['recuento']))
-    t.check('al enterrar, la ocupacion del mal no se hereda (Herenciamal 0) y la del publico si (Herencia); '
-            'la concha guarda sp = mal en sus celdas',
-            W['occ'][i_mal] == 0 and W['sp'][i_mal] == 0 and W['occ'][i_pub] == 2
+    base.par.Herenciamal = hm0
+    t.check('(v4) al enterrar, el mal se hereda (Herenciamal 0,5: 8 -> 4) y, como poco, 1 en cada celda del mal '
+            '(1 -> 1); el publico con Herencia (8 -> 2); la concha guarda sp = mal en sus celdas',
+            W['occ'][i_mal] == 4 and W['sp'][i_mal] == m.MAL and W['occ'][i_mal1] == 1
+            and W['sp'][i_mal1] == m.MAL and W['occ'][i_pub] == 2
             and sh['sp'][i_mal] == m.MAL and sh['sp'][i_pub] == m.GEO,
-            'mal %d, publico %d' % (W['occ'][i_mal], W['occ'][i_pub]))
+            'mal %d y %d, publico %d' % (W['occ'][i_mal], W['occ'][i_mal1], W['occ'][i_pub]))
 
     # 4. las rondas: tras Rondas, espera; Nuevapartida
     base.par.Rondas = 3
@@ -241,8 +264,10 @@ def _prueba(t, m, copy):
     leg = m._legend_juego(W, c)
     espera = (J['estado'], J['ronda'], len(J['resultados']))
     S.semis(W, c, 40)
-    t.check('tras Rondas rondas el modo se queda en espera, con el resultado en la leyenda; no entierra mas',
-            espera == ('espera', 3, 3) and len(J['resultados']) == 3 and 'fin   gana publico 3-0' in leg,
+    t.check('tras Rondas rondas el modo se queda en espera, con el resultado en la leyenda; no entierra mas '
+            '(v4: el mal se hereda y el publico se apaga: el mal gana las rondas 2 y 3)',
+            espera == ('espera', 3, 3) and len(J['resultados']) == 3 and 'fin   gana mal 1-2' in leg
+            and [r['gana'] for r in J['resultados']] == ['publico', 'mal', 'mal'],
             leg.strip())
     m.on_pulse('Nuevapartida')
     W = m.world()

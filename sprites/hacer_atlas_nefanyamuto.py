@@ -568,48 +568,6 @@ def miembro(rgba, a, b, g, ref_muto):
     return np.array(im)
 
 
-def manos_foto(rutas, ref_muto):
-    """Las dos manos que apuntan con el indice (foto de los dedos), en el color del
-    monstruo, en las coordenadas de su recorte."""
-    rgba = recorte_foto(rutas, 'dedos')
-    m = mascara_poli(rgba.shape[:2], MANOS_DEDOS) & (rgba[..., 3] >= 128) & piel(rgba)
-    m = ndimage.binary_closing(m, iterations=3)
-    lab, n = ndimage.label(m)
-    tam = ndimage.sum(m, lab, range(1, n + 1))
-    m = np.isin(lab, 1 + np.nonzero(tam > 0.05 * tam.max())[0])
-    col, borde = repaso(rgba[..., :3])
-    col = transfiere(col, m, ref_muto) * (1 - borde[..., None])
-    out = np.zeros_like(rgba)
-    out[..., :3] = col.clip(0, 255).astype(np.uint8)
-    out[..., 3] = np.where(m, 255, 0)
-    ys, xs = np.nonzero(m)
-    return out[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
-
-
-def sobre_pecho(cuerpo, manos):
-    """Las manos que apuntan, juntas y grandes, delante del pecho."""
-    cy0, ccx, chw, chom = medidas_cabeza(cuerpo)
-    im = Image.fromarray(manos)
-    s = MANOS_ANCHO * chw / float(im.width)
-    im = im.resize((max(1, int(im.width * s)), max(1, int(im.height * s))), Image.LANCZOS)
-    a = np.array(im)
-    m = a[..., 3] >= 128
-    # mas claras que el pecho, con contorno de tinta y el filo de luz naranja arriba a la izquierda
-    a[..., :3] = np.clip(a[..., :3].astype(float) * 1.45 + 8, 0, 255).astype(np.uint8)
-    filo = m & ~np.roll(np.roll(m, 4, 0), 4, 1)
-    a[filo, :3] = (214, 110, 60)
-    pad = 6
-    b = np.zeros((a.shape[0] + 2 * pad, a.shape[1] + 2 * pad, 4), np.uint8)
-    b[pad:-pad, pad:-pad] = np.where(m[..., None], a, 0)
-    mb = b[..., 3] > 0
-    anillo = ndimage.binary_dilation(mb, iterations=5) & ~mb
-    b[anillo] = TINTA + (255,)
-    b[mb, 3] = 255
-    out = Image.fromarray(cuerpo)
-    out.alpha_composite(Image.fromarray(b), (int(ccx - b.shape[1] / 2), int(cy0 + chom + MANOS_BAJA * chw - b.shape[0] / 2)))
-    return np.array(out)
-
-
 def pega(cuerpo, trozo, tcx, ttop, thw):
     """Pega 'trozo' sobre 'cuerpo' sin borrar nada, con la transformacion que lleva
     la cabeza de su foto (centro tcx, coronilla ttop, ancho thw) a la del cuerpo."""
@@ -701,7 +659,6 @@ TWEED = (118, 102, 74)
 def gorra(fig, lado=1, inclina=13.0):
     """Una gorra plana de campo (de tweed, achatada, con la visera corta), ladeada
     hacia 'lado', sobre la cabeza de la figura; y la sombra de la visera en la frente."""
-    import math
     cy0, ccx, chw, chom = medidas_cabeza(fig)
     H, W = fig.shape[:2]
     capa = Image.new('RGBA', (W, H), (0, 0, 0, 0))

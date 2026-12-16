@@ -61,11 +61,19 @@ PROBAR SIN CAMARA
 
 COMO USARLO
 -----------
-    exec(open('C:/Users/DareDave/Downloads/est/fase29_fila.py').read())
+    exec(open('src/fase29_fila.py').read())
 =============================================================================
 """
 
-CARPETA = 'C:/Users/DareDave/Downloads/est'
+CARPETA = 'src'   # relativa a la carpeta del .toe: los scripts en src/, junto a Estratos.toe y Sala.toe
+try:
+    import os as _os
+    for _c in (project.folder + '/src', project.folder):   # TouchDesigner: la carpeta del .toe
+        if _os.path.isfile(_c + '/estratos_comun.py'):
+            CARPETA = _c.replace('\\', '/')
+            break
+except NameError:
+    CARPETA = '.'   # fuera de TouchDesigner (pruebas): la carpeta del repositorio
 exec(open(CARPETA + '/estratos_comun.py', encoding='utf-8').read())
 
 VERSION = 'fase29 v1  (fila y escision colectiva: un hueco permanente con su fulgurita)'
@@ -284,7 +292,6 @@ def _prueba(t, m):
     e = W['escisiones'][-1]
     i = e['origen']
     hondo0 = m.hueco_escision(W, c, i)
-    R0 = m.top_radius(W, c)
     corte = m.NEIGH[m.NEIGH[i][0]][1] if m.NEIGH[m.NEIGH[i][0]][1] != i else m.NEIGH[m.NEIGH[i][0]][2]
     m.cut(W, c, corte, 2, 0, reloj[0])
     m.end_cycle(W, c, reloj[0], 4)

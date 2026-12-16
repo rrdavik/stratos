@@ -16,8 +16,10 @@ QUE HACE
                colapso de la sala (fase 23, con Colapsoon). Si colapsa a mitad de
                una ronda, se entierra, la ronda cuenta (recuento, marcada como
                colapso) y empieza otra de 6 min en ese momento.
-  FIN          la PARTIDA acaba cuando una ronda llega a sus 6 min (Rondas ya no
-               cuenta): recuento, entierro y espera; gana quien domina el globo
+  FIN          la PARTIDA acaba cuando una ronda llega a sus 6 min o (v17,
+               motor v171) en el colapso numero Rondas (3: al tercer colapso;
+               cuentan todos, tambien el que la empieza antes del primer
+               monstruo): recuento, entierro y espera; gana quien domina el globo
                al final. Nuevapartida empieza otra (esperando al monstruo).
   TITULOS      en el centro del mundo, grandes, en una letra de cartel de
                combate (Impact, con sombra):
@@ -34,10 +36,10 @@ QUE HACE
                neutro y el mundo nuevo volvia al 100 % naturaleza. Apagado, como
                antes.
   MARCADOR     v3-v8 (motor v149-v152): con Marcador (encendido), en modo
-               juego, encima del mundo, en una linea arriba, pequeno y sin
-               recuadros (v8): NATURAL EVOLUTION n (celdas del publico) y sus
-               monstruos, OUTBREAKS OF EVIL n (celdas del mal) y los suyos, y a
-               la derecha RONDA n y el reloj (rojo en los 5 s finales). Los
+               juego, encima del mundo, arriba, pequeno y sin recuadros:
+               SPROUTS OF LIFE n (celdas del publico) y sus monstruos y, debajo
+               (v13), EVIL OUTBREAKS n (celdas del mal) y los suyos, y a la
+               derecha RONDA n y el reloj (rojo en los 5 s finales). Los
                monstruos salen cuando aparecen en el planeta, en el orden de su
                bando (primero Godzilla verde y Trumpzilla, luego el azul y
                NefanyaMuto), con la cara y la animacion de su sprite del mundo.
@@ -45,6 +47,21 @@ QUE HACE
                v11: el shader lee los cuatro monstruos de un solo atlas
                (sprites/marcador_atlas.png): el GLSL TOP se quedaba con tres de
                los cuatro atlas enchufados (v9 y v10, sin el Godzilla verde).
+               v13 (motor v165): un cuarto mas pequeno, los equipos uno debajo
+               del otro en la esquina de arriba a la izquierda, y renombrados
+               (antes NATURAL EVOLUTION y OUTBREAKS OF EVIL).
+               v14: el reloj a la izquierda de la ronda, los dos del mismo
+               tamano que los equipos; y
+               abajo en el centro, del mismo tamano, CICLO Nº x (el ciclo del
+               mundo, ciclo_n del motor: los estratos desde que arranco).
+  PARTIDAS     v15 (motor v169): cada partida que acaba deja una linea debajo
+               del marcador (debajo de EVIL OUTBREAKS), con su numero y su
+               resultado: PARTIDA n   GANA EL BIEN   p - m (las 8 ultimas). La
+               lista sigue tras Nuevapartida.
+  REINICIO     v15: a los Reiniciopartida s (6 min, 360) del final de una
+               partida empieza otra sola (como Nuevapartida: espera al primer
+               monstruo). 0 lo apaga. La leyenda dice cuanto falta y (v16,
+               motor v170) el reloj del marcador cuenta atras: FIN 5:59 ... 0:00.
   APAGADO      Rondagenozilla apagado: las rondas de siempre (fase 32). La
                partida libre (Partidalibre) tampoco tiene rondas. La demo
                GENoZilla de la sala la apaga mientras dura.
@@ -55,39 +72,58 @@ QUE HACE
 OPERADORES (en /project1/FASE1)
 -------------------------------
   titulo_juego, titulo_juego_sombra, titulo_juego_sub   Text TOP (1280 x 720)
-  con_titulo_sombra, con_titulo_texto, con_titulo_juego Over TOP: el titulo
-               encima del render. con_rotulo (la leyenda) y out_render (la sala
-               virtual) salen de con_titulo_juego.
+  con_titulo_sombra, con_titulo_texto, con_titulo_capa  Over TOP: los titulos
+               solos, transparentes (v13). con_mundo_marcador (el render con el
+               marcador) y con_titulo_juego (los titulos encima): con_rotulo (la
+               leyenda) y spout_sala (la sala virtual, fase 44) salen de
+               con_titulo_juego. v12: sin out_render (la sala esta en su propio
+               proyecto y ve la imagen por Spout). v13: el proyector
+               (proyector.py) toma por separado render, con_marcador y
+               con_titulo_capa: la mascara recorta el planeta, no el marcador ni
+               los titulos.
   marcador_monstruos (GLSL TOP, marcador_pixel; v11: una entrada, marcador_atlas,
   el Movie File In de sprites/marcador_atlas.png con los cuatro atlas en uno),
   marcador_seguro (Switch TOP: transparente, marcador_vacio, si el shader
-  falla), marcador_bien, marcador_mal, marcador_ronda, marcador_reloj (Text
-  TOP) y con_marcador_* (Over TOP): el marcador encima del render
-  (con_marcador), debajo de los titulos.
+  falla), marcador_bien, marcador_mal, marcador_ronda, marcador_reloj,
+  marcador_ciclo (v14), marcador_partidas (v15) (Text TOP) y con_marcador_* (Over TOP): el marcador en una capa transparente
+  (con_marcador; v13: sobre marcador_vacio, no sobre el render).
 
 PARAMETROS (Juego: Partida; Herenciareparto en Crecimiento: Especies y mezcla)
 -----------------------------------------------------------------------------
   Rondagenozilla (encendido), Titulojuego (encendido), Herenciareparto
-  (encendido). Duracionronda (Fase32), 360 s.
+  (encendido). Duracionronda (Fase32), 360 s. v15: Reiniciopartida, 360 s
+  (0: la partida siguiente solo con Nuevapartida). v17: Rondas (Fase32), 3: con
+  Rondagenozilla, los colapsos que acaban la partida.
 
 PROBAR
 ------
   Modojuego: la leyenda dice que espera al primer monstruo. Simmonstruo: «3, 2,
   1, GENoZilla Begins!!!» y el reloj de 6:00 empieza. Duracionronda 20 para ver
   el final enseguida: estrobo, 5 ... 1 y «Stratos x GENoZilla Ends!!!».
-  Forzarciclo a mitad: el mundo colapsa y empieza la ronda siguiente.
+  Forzarciclo a mitad: el mundo colapsa y empieza la ronda siguiente; con
+  Rondas 3, el tercer Forzarciclo acaba la partida (v17).
+  v15: al acabar, debajo del marcador sale PARTIDA 1 y quien gana; con
+  Reiniciopartida 20, a los 20 s empieza la partida 2 (esperando al monstruo).
 
 COMO USARLO
 -----------
   Copia la carpeta sprites del repositorio (v11: marcador_atlas.png) y:
-    exec(open('C:/Users/DareDave/Downloads/est/fase43_ronda_genozilla.py').read())
+    exec(open('src/fase43_ronda_genozilla.py').read())
 =============================================================================
 """
 
-CARPETA = 'C:/Users/DareDave/Downloads/est'
+CARPETA = 'src'   # relativa a la carpeta del .toe: los scripts en src/, junto a Estratos.toe y Sala.toe
+try:
+    import os as _os
+    for _c in (project.folder + '/src', project.folder):   # TouchDesigner: la carpeta del .toe
+        if _os.path.isfile(_c + '/estratos_comun.py'):
+            CARPETA = _c.replace('\\', '/')
+            break
+except NameError:
+    CARPETA = '.'   # fuera de TouchDesigner (pruebas): la carpeta del repositorio
 exec(open(CARPETA + '/estratos_comun.py', encoding='utf-8').read())
 
-VERSION = 'fase43 v11  (el marcador lee los cuatro monstruos de un solo atlas: el Godzilla verde vuelve)'
+VERSION = 'fase43 v17  (la partida acaba tambien al colapso numero Rondas, 3)'
 banner(VERSION)
 
 base = require_base(43)
@@ -100,9 +136,19 @@ add_par(base, page, 'toggle', 'Rondagenozilla', 'Ronda GENoZilla (desde el prime
 add_par(base, page, 'toggle', 'Titulojuego', 'Titulos de la ronda en el centro del mundo', True)
 add_par(base, page, 'toggle', 'Herenciareparto', 'Lo heredado cuenta en el reparto de especies', True)
 add_par(base, page, 'toggle', 'Marcador', 'Marcador de la partida (celdas, ronda y monstruos en pie)', True)
-ok('parametros de la fase 43: Rondagenozilla, Titulojuego, Herenciareparto y Marcador (encendidos); la ronda '
-   'dura Duracionronda (%d s)' % int(base.par.Duracionronda.eval()) if has_par(base, 'Duracionronda') else
-   'parametros de la fase 43: Rondagenozilla, Titulojuego, Herenciareparto y Marcador (encendidos)')
+add_par(base, page, 'float', 'Reiniciopartida', 'Otra partida a los ... s del final (0: no)', 360.0, 0.0, 1800.0,
+        clamp=True)                     # v15
+renew_default(base, 'Rondas', 4, 3)     # v17: con Rondagenozilla, los colapsos que acaban la partida
+try:
+    base.par.Rondas.label = 'Rondas (GENoZilla: colapsos para acabar)'
+except Exception:
+    pass
+ok('fase 43 v17: Rondas %d (con Rondagenozilla, la partida acaba al colapso numero Rondas)'
+   % int(base.par.Rondas.eval()) if has_par(base, 'Rondas') else 'fase 43 v17: sin Rondas (fase 32)')
+ok('parametros de la fase 43: Rondagenozilla, Titulojuego, Herenciareparto y Marcador (encendidos), Reiniciopartida '
+   '360 s; la ronda dura Duracionronda (%d s)' % int(base.par.Duracionronda.eval()) if has_par(base, 'Duracionronda')
+   else 'parametros de la fase 43: Rondagenozilla, Titulojuego, Herenciareparto y Marcador (encendidos), '
+   'Reiniciopartida 360 s')
 
 
 # -----------------------------------------------------------------------------
@@ -173,8 +219,8 @@ def over(nombre, arriba, abajo, x, y):
 # -----------------------------------------------------------------------------
 # OPERADORES (v4): el marcador encima del mundo
 # -----------------------------------------------------------------------------
-# v8: una linea arriba, sin recuadros: NATURAL EVOLUTION n y los monstruos del bien que
-# estan (Godzilla, el azul), OUTBREAKS OF EVIL n y los del mal (Trumpzilla, NefanyaMuto),
+# v8: arriba, sin recuadros: SPROUTS OF LIFE n y los monstruos del bien que estan
+# (Godzilla, el azul) y, debajo (v13), EVIL OUTBREAKS n y los del mal (Trumpzilla, NefanyaMuto),
 # cada uno con la cara y la animacion de su sprite del mundo (las mismas cuentas que
 # sprite_vertex); a la derecha, la ronda y su reloj. Los monstruos, en un GLSL TOP
 # (marcador_monstruos, con los atlas de entrada); los textos, Text TOP. v4: si el GLSL
@@ -182,25 +228,29 @@ def over(nombre, arriba, abajo, x, y):
 
 MAR = "parent().op('motor').module.marcador('%s', absTime.frame)"
 ANCHO, ALTO = 1280, 720
-MARGEN = 16
-# v8: todo en una linea arriba, mas pequeno y sin recuadros:
-#   NATURAL EVOLUTION n  [Godzilla][azul]   OUTBREAKS OF EVIL n  [Trumpzilla][NefanyaMuto]   ...   RONDA n  m:ss
+# v13: un cuarto mas pequeno (x 0,75) y los equipos uno debajo del otro, arriba a la
+# izquierda (con la mascara del proyector, en una linea se cortaba):
+#   SPROUTS OF LIFE n  [Godzilla][azul]                         RONDA n  m:ss
+#   EVIL OUTBREAKS n   [Trumpzilla][NefanyaMuto]
 # Los monstruos salen cuando aparecen en el planeta y en ese orden de bando (primero
 # Godzilla verde y Trumpzilla, luego el azul y NefanyaMuto); los que no estan, no salen.
-LINEA = 48                              # el alto de la linea (y de los monstruos)
-SPRITE_W, SPRITE_H = 36, 48             # un monstruo (el aspecto del atlas, 0,75)
-PAD = 6
-TEXTO_W = 270                           # lo que ocupa cada titulo con su numero (v9: Bahnschrift es ancha)
-BIEN_TXT_X = MARGEN
-BIEN_SPR_X = BIEN_TXT_X + TEXTO_W
-MAL_TXT_X = BIEN_SPR_X + 2 * (SPRITE_W + PAD) + 24
-MAL_SPR_X = MAL_TXT_X + TEXTO_W
-LINEA_Y = ALTO - MARGEN - LINEA         # abajo de la linea (y hacia arriba)
-CENTRO_Y = MARGEN + LINEA // 2          # el centro de la linea, desde arriba
+ESCALA_MAR = 0.75
+MARGEN = 12
+LINEA = 36                              # el alto de cada fila (y de los monstruos); v8-v12: 48
+SEPARA = 4                              # entre la fila del bien y la del mal
+SPRITE_W, SPRITE_H = 27, 36             # un monstruo (el aspecto del atlas, 0,75)
+PAD = 4
+TEXTO_W = 190                           # lo que ocupa cada titulo con su numero (Bahnschrift es ancha)
+BIEN_TXT_X = MAL_TXT_X = MARGEN
+BIEN_SPR_X = MAL_SPR_X = MARGEN + TEXTO_W
+CENTRO_Y = MARGEN + LINEA // 2          # el centro de la fila del bien, desde arriba
+CENTRO_MAL_Y = CENTRO_Y + LINEA + SEPARA    # el de la fila del mal, debajo
+LINEA_Y = ALTO - MARGEN - LINEA         # abajo de la fila del bien (y hacia arriba)
+LINEA_MAL_Y = LINEA_Y - LINEA - SEPARA  # abajo de la fila del mal
 
 MARCADOR_PIXEL = """// Estratos - el marcador de la partida (fase 43 v8): en una linea, sin recuadros, los
-// monstruos de cada bando que estan en el planeta (los del bien tras NATURAL EVOLUTION,
-// los del mal tras OUTBREAKS OF EVIL), cada uno con la cara del atlas (4 x 3 celdas) y la
+// monstruos de cada bando que estan en el planeta (los del bien tras SPROUTS OF LIFE,
+// los del mal tras EVIL OUTBREAKS, en la fila de debajo; v13), cada uno con la cara del atlas (4 x 3 celdas) y la
 // animacion de su sprite del mundo (sprite_vertex), con una sombra suave. Una entrada (v11):
 // marcador_atlas, los cuatro atlas en uno.
 uniform vec4 uMar;          // x encendido, y los 5 s finales, z el reloj (s)
@@ -424,7 +474,7 @@ uniforme(mon_top, 0, 'uMar', [MAR % 'on', MAR % 'final', 'absTime.seconds', 0])
 for k, nombre in enumerate(('b0', 'b1', 'e0', 'e1')):
     uniforme(mon_top, 1 + k, 'u' + nombre.upper(), [MAR % (nombre + x) for x in 'acg'] + [0])
 uniforme(mon_top, 5, 'uSprB', [BIEN_SPR_X, LINEA_Y, SPRITE_W, SPRITE_H])
-uniforme(mon_top, 6, 'uSprE', [MAL_SPR_X, LINEA_Y, SPRITE_W, SPRITE_H])
+uniforme(mon_top, 6, 'uSprE', [MAL_SPR_X, LINEA_MAL_Y, SPRITE_W, SPRITE_H])
 uniforme(mon_top, 7, 'uPad', [PAD, 0, 0, 0])
 for k in (8,):                          # v8: ya no hay uCasilla (v4-v7)
     setp_any(mon_top, ['vec%dname' % k], '')
@@ -450,7 +500,7 @@ setexpr(seguro, 'index', "0 if (absTime.frame < 0 or parent().op('marcador_monst
 LETRA_MAR = letra(['Bahnschrift', 'Impact', 'Arial Black', 'Arial'])
 
 
-def marcador_top(nombre, x, y, que, tam, color, alinea, dx, dy, color_expr=None):
+def marcador_top(nombre, x, y, que, tam, color, alinea, dx, dy, color_expr=None, alineav='top', texto=None):
     o = get_or_make(base, 'textTOP', nombre, x, y)
     setmenu(o, ['outputresolution'], ['custom'], None)
     setp_any(o, ['resolutionw'], ANCHO)
@@ -459,7 +509,7 @@ def marcador_top(nombre, x, y, que, tam, color, alinea, dx, dy, color_expr=None)
     for n in ('fontsizex', 'fontsize', 'fontsizey'):
         setp(o, n, tam)
     setp_any(o, ['alignx'], alinea)
-    setp_any(o, ['aligny'], 'top')
+    setp_any(o, ['aligny'], alineav)
     setmenu(o, ['positionunit', 'positionunits'], ['pixels'], None)
     setp_any(o, ['positionx', 'textx'], dx)
     setp_any(o, ['positiony', 'texty'], dy)
@@ -472,29 +522,66 @@ def marcador_top(nombre, x, y, que, tam, color, alinea, dx, dy, color_expr=None)
         else:
             setp_any(o, ['fontcolor' + ch, 'color' + ch], color[i])
     setp_any(o, ['fontalpha', 'fontcolora'], 1.0)
-    setexpr(o, 'text', MAR % que)
+    setexpr(o, 'text', texto or (MAR % que))
     return o, bool(transp)
 
 
-TAM_TXT, TAM_RONDA, TAM_RELOJ = 17, 15, 30
+TAM_TXT = 13                            # v13: x 0,75 (v8-v12: 17)
+TAM_RONDA = TAM_RELOJ = TAM_CICLO = TAM_TXT         # v14: como los equipos (v13: 11 y 22)
+COLOR_RONDA = (0.92, 0.92, 0.96)        # v14: la ronda, el reloj y el ciclo, del mismo color
+LETRA_W, HUECO = 9, 10                  # v14: lo que ocupa una letra a TAM_RONDA (aprox.) y el hueco hasta el reloj
 t_bien, b1 = marcador_top('marcador_bien', 300, -980, 'bien', TAM_TXT, (0.55, 1.0, 0.68), 'left', BIEN_TXT_X,
                           -(CENTRO_Y - TAM_TXT // 2 - 2))
 t_mal, b2 = marcador_top('marcador_mal', 300, -1060, 'mal', TAM_TXT, (1.0, 0.55, 0.48), 'left', MAL_TXT_X,
-                         -(CENTRO_Y - TAM_TXT // 2 - 2))
-t_ronda, b3 = marcador_top('marcador_ronda', 300, -1140, 'ronda', TAM_RONDA, (0.92, 0.92, 0.96), 'right',
-                           -(MARGEN + 86), -(CENTRO_Y - TAM_RONDA // 2 - 2))
-fin_rgb = ["1.0", "0.35 if %s else 1.0" % (MAR % 'final'), "0.30 if %s else 1.0" % (MAR % 'final')]
+                         -(CENTRO_MAL_Y - TAM_TXT // 2 - 2))
+t_ronda, b3 = marcador_top('marcador_ronda', 300, -1140, 'ronda', TAM_RONDA, COLOR_RONDA, 'right',
+                           -MARGEN, -(CENTRO_Y - TAM_RONDA // 2 - 2))      # v14: la ronda, en el borde
+fin_rgb = ["1.0 if %s else %s" % (MAR % 'final', COLOR_RONDA[0]),   # el reloj, rojo en los 5 s finales
+           "0.35 if %s else %s" % (MAR % 'final', COLOR_RONDA[1]),
+           "0.30 if %s else %s" % (MAR % 'final', COLOR_RONDA[2])]
 t_reloj, b4 = marcador_top('marcador_reloj', 300, -1220, 'reloj', TAM_RELOJ, None, 'right', -MARGEN,
                            -(CENTRO_Y - TAM_RELOJ // 2 - 2), color_expr=fin_rgb)
-h1 = over('con_marcador_fondo', seguro, base.op('render'), 520, -800)
+# v14: el reloj, a la izquierda de la ronda: tan lejos del borde como lo que ocupa su texto
+for n_ in ('positionx', 'textx'):
+    setexpr(t_reloj, n_, '-(%d + %d + %d * len(str(%s)))' % (MARGEN, HUECO, LETRA_W, MAR % 'ronda'))
+# v14: abajo en el centro, CICLO Nº x: el ciclo del mundo (ciclo_n), con el marcador encendido
+CICLO = ("('CICLO Nº %d' % int(parent().op('motor').module.world().get('ciclo_n', 1))) "
+         "if parent().op('motor').module.marcador('on', absTime.frame) else ''")
+t_ciclo, b5 = marcador_top('marcador_ciclo', 300, -1300, 'ciclo', TAM_CICLO, COLOR_RONDA, 'center', 0,
+                           MARGEN, alineav='bottom', texto=CICLO)
+# v15: debajo de EVIL OUTBREAKS, una linea por partida acabada: PARTIDA n   GANA ...   p - m
+PARTIDAS_Y = CENTRO_MAL_Y + LINEA // 2 + SEPARA     # lo de arriba de la primera linea, desde arriba
+t_partidas, b6 = marcador_top('marcador_partidas', 300, -1380, 'partidas', TAM_TXT, COLOR_RONDA, 'left', MARGEN,
+                              -PARTIDAS_Y)
+# v14: el mismo formato de letra que la ronda en el reloj y el ciclo (lo que hubiera quedado de antes, fuera)
+FORMATO = ('font', 'fontfamily', 'fontfile', 'fontsizex', 'fontsizey', 'fontsize', 'fontsizexunit', 'fontsizeyunit',
+           'bold', 'italic', 'fontbold', 'fontitalic', 'fontautosize', 'keepfontratio', 'kerning', 'smoothness',
+           'linespacing', 'charsep', 'dpi', 'fontalpha', 'fontcolora')
+for o_ in (t_reloj, t_ciclo, t_partidas):    # v15: y las partidas
+    for n_ in FORMATO:
+        try:
+            src_ = getattr(t_ronda.par, n_, None)
+            dst_ = getattr(o_.par, n_, None)
+            if src_ is None or dst_ is None:
+                continue
+            dst_.expr = ''
+            dst_.val = src_.eval()
+        except Exception:
+            pass
+# v13: el marcador y los titulos, en capas transparentes (con_marcador, con_titulo_capa): el
+# proyector las pone encima de su mascara; aqui, encima del render (con_titulo_juego)
+h1 = over('con_marcador_fondo', seguro, vacio, 520, -800)
 h2 = over('con_marcador_textos', t_bien, h1, 520, -980)
 h3 = over('con_marcador_textos2', t_mal, h2, 520, -1060)
 h4 = over('con_marcador_textos3', t_ronda, h3, 520, -1140)
-h5 = over('con_marcador', t_reloj, h4, 520, -1220)
-if not faltan and b1 and b2 and b3 and b4:
-    ok('marcador: NATURAL EVOLUTION y OUTBREAKS OF EVIL (arriba a la izquierda: sus celdas y sus monstruos en '
-       'accion; marcador_monstruos con el atlas de los cuatro, marcador_atlas) y el reloj de la ronda (arriba a la derecha), '
-       'encima del render (con_marcador); si el shader falla, transparente (marcador_seguro)')
+h5_ = over('con_marcador_textos4', t_reloj, h4, 520, -1220)
+h6_ = over('con_marcador_textos5', t_partidas, h5_, 520, -1300)   # v15: las partidas acabadas
+h5 = over('con_marcador', t_ciclo, h6_, 520, -1380)  # v14: el ciclo, encima
+if not faltan and b1 and b2 and b3 and b4 and b5 and b6:
+    ok('marcador: SPROUTS OF LIFE y, debajo, EVIL OUTBREAKS (arriba a la izquierda: sus celdas y sus monstruos '
+       'en accion; marcador_monstruos con el atlas de los cuatro, marcador_atlas) y el reloj de la ronda (arriba a '
+       'la derecha, del tamano de los equipos; v14: y abajo en el centro CICLO Nº x; v15: debajo de los equipos, una linea por partida acabada), un cuarto mas pequeno, en una capa transparente (con_marcador); si el shader falla, '
+       'transparente (marcador_seguro)')
 else:
     info('marcador: falta %s (el shader dibuja solo los de antes) o no pude hacer transparente algun Text TOP'
          % ', '.join(faltan))
@@ -503,9 +590,11 @@ render = base.op('render')
 sombra, t1 = titulo_top('titulo_juego_sombra', 520, -560, TAM_TIT, (0.0, 0.0, 0.0), LETRA_TIT, dx=7, dy=-7)
 texto, t2 = titulo_top('titulo_juego', 520, -640, TAM_TIT, None, LETRA_TIT)
 sub, t3 = titulo_top('titulo_juego_sub', 520, -720, TAM_SUB, (0.92, 0.92, 0.96), LETRA_SUB, dy=-120, sub=True)
-c1 = over('con_titulo_sombra', sombra, base.op('con_marcador') or render, 740, -560)
+c1 = over('con_titulo_sombra', sombra, vacio, 740, -560)
 c2 = over('con_titulo_texto', texto, c1, 740, -640)
-c3 = over('con_titulo_juego', sub, c2, 740, -720)
+capa = over('con_titulo_capa', sub, c2, 740, -720)          # v13: los titulos solos, transparentes
+mundo = over('con_mundo_marcador', h5, render, 960, -800)   # v13: el render con el marcador
+c3 = over('con_titulo_juego', capa, mundo, 960, -720)       # y encima los titulos
 rot = base.op('con_rotulo')
 if rot is not None:
     try:
@@ -513,16 +602,12 @@ if rot is not None:
     except Exception:
         pass
     connect(rot, c3, 1)
-outr = base.op('out_render')            # la sala virtual: su pantalla ve el titulo
-if outr is not None:
-    try:
-        outr.inputConnectors[0].disconnect()
-    except Exception:
-        pass
-    connect(outr, c3, 0)
+# v12: la sala virtual ve el titulo por Spout (spout_sala, fase 44, sale de con_titulo_juego); hasta
+# la v11 se enchufaba aqui out_render, el Out TOP de una sala en este proyecto (lo quita la fase 44 v3)
 if t1 and t2 and t3:
     ok('titulo de la ronda en el centro del mundo: titulo_juego (%s %d, con sombra) y titulo_juego_sub (%s); '
-       'con_titulo_juego -> con_rotulo%s' % (LETRA_TIT, TAM_TIT, LETRA_SUB, ' y out_render' if outr else ''))
+       'con_titulo_capa (transparente) sobre render y marcador = con_titulo_juego -> con_rotulo'
+       % (LETRA_TIT, TAM_TIT, LETRA_SUB))
 else:
     info('titulo_juego: no pude hacer transparente el fondo de algun Text TOP; revisa bgalpha')
 
@@ -538,12 +623,21 @@ leeme(base, 43, """FASE 43 - LA RONDA GENOZILLA
   5 s finales, estroboscopio y 5 ... 1; al acabar, Stratos x GENoZilla Ends!!!
   v2: con Herenciareparto, lo heredado conserva su especie y cuenta en el
   reparto (construido, globo N/C/I y el tramo del mundo nuevo).
-  v3-v8: Marcador, en una linea arriba y sin recuadros: NATURAL EVOLUTION n y
-  sus monstruos, OUTBREAKS OF EVIL n y los suyos (los que estan, segun
-  aparecen, gesticulando como sus sprites) y a la derecha la ronda y su reloj.
+  v3-v8: Marcador, arriba y sin recuadros: SPROUTS OF LIFE n y sus monstruos,
+  debajo EVIL OUTBREAKS n y los suyos (los que estan, segun aparecen,
+  gesticulando como sus sprites) y a la derecha la ronda y su reloj.
   Si el shader falla, el marcador queda transparente. v11: los cuatro
   monstruos en un solo atlas (sprites/marcador_atlas.png): el Godzilla verde
-  vuelve a salir.""")
+  vuelve a salir. v12: sin out_render; la sala virtual (en Sala.toe) ve el
+  titulo por Spout. v13: el marcador un cuarto mas pequeno, con los equipos
+  uno debajo del otro; marcador (con_marcador) y titulos (con_titulo_capa) en
+  capas transparentes, que el proyector pone encima de su mascara.
+  v15: cada partida acabada deja una linea debajo del marcador (PARTIDA n,
+  quien gana y el resultado) y a los Reiniciopartida s (6 min) empieza otra
+  sola, esperando al primer monstruo. Reiniciopartida 0: solo Nuevapartida.
+  v16: mientras tanto, el reloj del marcador cuenta atras (FIN m:ss).
+  v17: la partida acaba tambien en el colapso numero Rondas (3, en la pagina
+  Fase32; cuentan todos los colapsos de la partida). La leyenda: colapsos n/3.""")
 
 print_report()
 
@@ -553,7 +647,7 @@ print_report()
 # -----------------------------------------------------------------------------
 
 PARS43 = ('Fuente', 'Probllegada', 'Temaenciclo', 'Modojuego', 'Umbralaparicion', 'Umbralnefa', 'Simbalance',
-          'Colapsoon', 'Duracionronda', 'Rondas', 'Rondagenozilla', 'Titulojuego', 'Luzjuego', 'Herenciareparto', 'Marcador')
+          'Colapsoon', 'Duracionronda', 'Rondas', 'Rondagenozilla', 'Titulojuego', 'Luzjuego', 'Herenciareparto', 'Marcador', 'Reiniciopartida')
 
 
 def prueba(t):
@@ -739,10 +833,13 @@ def _prueba(t, m):
     sh = base.op('con_titulo_sombra')
     ops = all(base.op(n) is not None for n in ('marcador_monstruos', 'marcador_pixel', 'marcador_seguro',
                                                'marcador_bien', 'marcador_mal', 'marcador_ronda', 'marcador_reloj',
-                                               'con_marcador'))
+                                               'marcador_ciclo', 'con_marcador'))
     bajo_titulo = nombres_entradas(sh) if sh is not None else []
     entradas = nombres_entradas(base.op('marcador_monstruos'))
-    cable = len(bajo_titulo) > 1 and bajo_titulo[1] == 'con_marcador' and entradas == ['marcador_atlas']
+    cable = (len(bajo_titulo) > 1 and bajo_titulo[1] == 'marcador_vacio' and entradas == ['marcador_atlas']
+             and nombres_entradas(base.op('con_mundo_marcador')) == ['con_marcador', 'render']
+             and nombres_entradas(base.op('con_titulo_juego')) == ['con_titulo_capa', 'con_mundo_marcador']
+             and nombres_entradas(base.op('con_marcador_fondo')) == ['marcador_seguro', 'marcador_vacio'])
     vals = [m.marcador_valor(M1, q) for q in ('bien', 'mal', 'e0a', 'e0c', 'e0g', 'e0v', 'e1a', 'e1v', 'b1a',
                                                 'b1g', 'b1v')]
     # v8: en la linea, los de cada bando que estan y en su orden (verde y azul; Trumpzilla y NefanyaMuto)
@@ -756,21 +853,131 @@ def _prueba(t, m):
     base.par.Marcador = False
     apagado = m.marcador_gz(W, m.cfg(), S3.now)
     t.check('el marcador: construidas y mal (el recuento), ESPERANDO sin monstruo; con Trumpzilla, RONDA 1, su '
-            'reloj y su casilla con la cara y la animacion de su sprite; los operadores encima del render y '
-            'debajo de los titulos; Marcador apagado, nada',
+            'reloj y su casilla con la cara y la animacion de su sprite; el marcador y los titulos en capas '
+            'transparentes, encima del render en con_titulo_juego; Marcador apagado, nada',
             ops and cable and M0 is not None and M0['ronda'] == 'ESPERANDO' and M0['monstruos'] == []
             and M0['publico'] == rec0['publico'] and M0['mal'] == rec0['mal'] and M1['ronda'] == 'RONDA 1'
             and M1['reloj'] == '0:20' and len(M1['monstruos']) == 1 and M1['monstruos'][0][0] == 0
             and M1['monstruos'][0][1] == m.EMOCIONES_MON.index(cara)
             and M1['monstruos'][0][2] == m.ANIMS_MON.index(anim) and M1['monstruos'][0][3] == 'mal'
             and apagado is None
-            and vals == ['NATURAL EVOLUTION   %d' % M1['publico'], 'OUTBREAKS OF EVIL   %d' % M1['mal'], 0.0,
+            and vals == ['SPROUTS OF LIFE   %d' % M1['publico'], 'EVIL OUTBREAKS   %d' % M1['mal'], 0.0,
                          float(m.EMOCIONES_MON.index(cara)), float(m.ANIMS_MON.index(anim)), 1.0, -1.0, 0.0, -1.0,
                          0.0, 0.0]
             and orden == [2.0, 3.0, 0.0, 1.0] and solo_nefa == [1.0, -1.0, 3.0, -1.0]
             and por_nombre == [2.0, 3.0, 0.0, 1.0] and med == (1152, 1152),
             'operadores %s cable %s (con_titulo_sombra <- %s; marcador_monstruos <- %s) | %s | %s | %s | %s %s %s %s'
             % (ops, cable, bajo_titulo, entradas, M0, M1, vals, orden, solo_nefa, por_nombre, med))
+
+    # 11. v14: el reloj a la izquierda de la ronda, los dos del tamano de los equipos; abajo en el
+    # centro, CICLO Nº x (el ciclo_n del mundo)
+    def _par(nombre, pn):
+        o = base.op(nombre)
+        p = getattr(o.par, pn, None) if o is not None else None
+        return p
+    rl_x = _par('marcador_reloj', 'positionx') or _par('marcador_reloj', 'textx')
+    ci_t = _par('marcador_ciclo', 'text')
+    ci_ax, ci_ay = _par('marcador_ciclo', 'alignx'), _par('marcador_ciclo', 'aligny')
+    def _tam(nombre):
+        p = _par(nombre, 'fontsizex') or _par(nombre, 'fontsize')
+        return float(p.eval()) if p is not None else None
+    tams = [_tam(n) for n in ('marcador_bien', 'marcador_ronda', 'marcador_reloj', 'marcador_ciclo')]
+    capa = nombres_entradas(base.op('con_marcador'))
+    t.check('v14: el reloj a la izquierda de la ronda (su x sigue a lo largo del texto de la ronda), la ronda, el '
+            'reloj y el ciclo del tamano de los equipos; abajo en el centro CICLO Nº x (ciclo_n), encima en '
+            'con_marcador',
+            rl_x is not None and "'ronda'" in rl_x.expr and ci_t is not None and 'ciclo_n' in ci_t.expr
+            and ci_ax is not None and str(ci_ax.eval()) == 'center' and ci_ay is not None
+            and str(ci_ay.eval()) == 'bottom' and len(set(tams)) == 1 and tams[0] is not None
+            and capa == ['marcador_ciclo', 'con_marcador_textos5']
+            and nombres_entradas(base.op('con_marcador_textos5')) == ['marcador_partidas', 'con_marcador_textos4']
+            and nombres_entradas(base.op('con_marcador_textos4')) == ['marcador_reloj', 'con_marcador_textos3'],
+            'reloj x %s | ciclo %s (%s, %s) | tamanos %s | con_marcador <- %s'
+            % (rl_x.expr if rl_x is not None else None, ci_t.expr if ci_t is not None else None,
+               ci_ax.eval() if ci_ax is not None else None, ci_ay.eval() if ci_ay is not None else None,
+               tams, capa))
+
+    # 12. v15: cada partida acabada deja su linea debajo del marcador; la siguiente empieza sola a los
+    # Reiniciopartida s del final (aqui 30) y sigue esperando al primer monstruo
+    base.par.Marcador = True
+    base.par.Reiniciopartida = 30.0
+    S4 = SalaJuego(base, m, absTime.seconds + 11400.0, rondagz=True)
+    W, c = S4.nuevo(4)
+    for k, x in enumerate(vis[::5]):
+        _poner(m, W, x, 2 + k % 3)
+    lineas = []
+    esperas = []
+    relojes = []
+    for n_ in (1, 2):
+        _poner(m, W, a, 4)
+        m.aparecer(W, c, S4.now, a)
+        S4.semis(W, c, 1)
+        S4.reloj[0] = W['juego']['t0'] + 20.0 + 0.01
+        S4.semis(W, c, 1)
+        J = W['juego']
+        t_fin = J.get('t_fin')
+        lineas.append(m.marcador_valor(m.marcador_gz(W, c, S4.now), 'partidas'))
+        Mf = m.marcador_gz(W, c, t_fin + 10.0)      # v16: el reloj cuenta atras hasta la siguiente
+        relojes.append((Mf['ronda'], Mf['reloj']))
+        S4.reloj[0] = t_fin + 29.0
+        S4.semis(W, c, 1)
+        esperas.append(W['juego']['estado'])
+        S4.reloj[0] = t_fin + 30.0
+        S4.semis(W, c, 1)
+        J = W['juego']
+        esperas.append((J['estado'], J['ronda'], J['gz']['corre']))
+    ult = W['partidas'][-1]
+    bien = (lineas[0] == m.linea_partida(W['partidas'][0]) and lineas[0].startswith('PARTIDA 1   GANA ')
+            and lineas[1].split('\n') == [m.linea_partida(r) for r in W['partidas']]
+            and len(W['partidas']) == 2 and ult['n'] == 2
+            and esperas == ['espera', ('juego', 0, False), 'espera', ('juego', 0, False)]
+            and relojes == [('FIN', '0:20'), ('FIN', '0:20')])
+    base.par.Reiniciopartida = 0.0
+    c0 = m.cfg()
+    _poner(m, W, a, 4)
+    m.aparecer(W, c0, S4.now, a)
+    S4.semis(W, c0, 1)
+    S4.reloj[0] = W['juego']['t0'] + 20.0 + 0.01
+    S4.semis(W, c0, 1)
+    S4.reloj[0] += 4000.0
+    S4.semis(W, c0, 1)
+    sin = W['juego']['estado']
+    reloj0 = m.marcador_gz(W, c0, S4.now)['reloj']     # v16: sin reinicio, 0:00
+    o = base.op('marcador_partidas')
+    t.check('v15: al acabar cada partida, una linea debajo del marcador (PARTIDA n, quien gana y el resultado; '
+            'se acumulan); a los Reiniciopartida s (30) empieza otra sola, esperando al primer monstruo, y el reloj '
+            'cuenta atras hasta ella (v16); con 0, no (y el reloj en 0:00)',
+            bien and sin == 'espera' and reloj0 == '0:00' and o is not None and "'partidas'" in o.par.text.expr,
+            '%s | %s | %s | sin reinicio: %s %s' % ([x.replace('\n', ' / ') for x in lineas], esperas, relojes, sin,
+                                                   reloj0))
+
+    # 13. v17: la partida acaba tambien al colapso numero Rondas (aqui 2): el primero sigue, el segundo acaba
+    base.par.Reiniciopartida = 0.0
+    base.par.Rondas = 2
+    S5 = SalaJuego(base, m, absTime.seconds + 16400.0, rondagz=True)
+    W, c = S5.nuevo(4)
+    for k, x in enumerate(vis[::5]):
+        _poner(m, W, x, 2 + k % 3)
+    _poner(m, W, a, 4)
+    m.aparecer(W, c, S5.now, a)
+    S5.semis(W, c, 1)
+    S5.reloj[0] += 3.0
+    S5.semis(W, c, 1)
+    m.colapso_gz(W, c, S5.now, 'estancado')
+    J = W['juego']
+    uno = (J['estado'], J['ronda'], J['gz']['colapsos'], m._legend_juego(W, c))
+    S5.reloj[0] += 3.0
+    S5.semis(W, c, 1)
+    m.colapso_gz(W, c, S5.now, 'edad maxima')
+    J = W['juego']
+    te = m.titulo_gz(W, c, S5.now + 1.0)
+    dos = (J['estado'], J['ronda'], J['gz']['colapsos'])
+    t.check('v17: con Rondas 2, el primer colapso empieza la ronda 2 (leyenda colapsos 1/2) y el segundo acaba la '
+            'partida: Stratos x GENoZilla Ends!!!, su linea y espera',
+            uno[:3] == ('juego', 2, 1) and 'colapsos 1/2' in uno[3] and dos == ('espera', 2, 2)
+            and te is not None and te['texto'] == 'Stratos x GENoZilla Ends!!!' and J['gz']['titulo']['por'] == 'colapso'
+            and len(W.get('partidas', [])) >= 1 and J['resultados'][-1].get('colapso') == 'edad maxima',
+            'tras el 1: %s | tras el 2: %s | %s' % (uno[:3], dos, W.get('aviso')))
 
 
 run_test(base, prueba)

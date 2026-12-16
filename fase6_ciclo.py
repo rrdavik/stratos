@@ -59,11 +59,19 @@ Si el BeatStep no la envia, Cambioentierra no hace nada.
 
 COMO USARLO
 -----------
-    exec(open('C:/Users/DareDave/Downloads/est/fase6_ciclo.py').read())
+    exec(open('src/fase6_ciclo.py').read())
 =============================================================================
 """
 
-CARPETA = 'C:/Users/DareDave/Downloads/est'
+CARPETA = 'src'   # relativa a la carpeta del .toe: los scripts en src/, junto a Estratos.toe y Sala.toe
+try:
+    import os as _os
+    for _c in (project.folder + '/src', project.folder):   # TouchDesigner: la carpeta del .toe
+        if _os.path.isfile(_c + '/estratos_comun.py'):
+            CARPETA = _c.replace('\\', '/')
+            break
+except NameError:
+    CARPETA = '.'   # fuera de TouchDesigner (pruebas): la carpeta del repositorio
 exec(open(CARPETA + '/estratos_comun.py', encoding='utf-8').read())
 
 VERSION = 'fase6 v6  (pagina mas corta: el compas de la linea de tiempo, Giromin 1 sin giro vivo)'

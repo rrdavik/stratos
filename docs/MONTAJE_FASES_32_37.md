@@ -56,7 +56,7 @@ La especie nueva es `MAL = 4` (`SPECIES_NAME[4] = 'mal'`), junto a geología (1)
 ## FASE 32 · Modo de juego y ronda
 
 ```python
-exec(open('C:/Users/DareDave/Downloads/est/fase32_juego.py').read())
+exec(open('src/fase32_juego.py').read())
 ```
 
 ### Qué hace
@@ -113,7 +113,7 @@ JUEGO    fin de la partida libre   gana el mal   (publico 0   mal 41)   Nuevapar
 ## FASE 33 · El monstruo y los brotes del mal
 
 ```python
-exec(open('C:/Users/DareDave/Downloads/est/fase33_monstruo.py').read())
+exec(open('src/fase33_monstruo.py').read())
 ```
 
 ### Qué hace
@@ -179,7 +179,7 @@ MONSTRUO #2  muere   reaparece en 5.5 s
 ## FASE 34 · Zanjas y agua
 
 ```python
-exec(open('C:/Users/DareDave/Downloads/est/fase34_zanjas.py').read())
+exec(open('src/fase34_zanjas.py').read())
 ```
 
 ### Qué hace
@@ -227,7 +227,7 @@ Con varias conchas (`Forzarciclo` unas cuantas veces), `Modojuego`, `Simmonstruo
 ## FASE 35 · Rescatar brotes
 
 ```python
-exec(open('C:/Users/DareDave/Downloads/est/fase35_rescate.py').read())
+exec(open('src/fase35_rescate.py').read())
 ```
 
 ### Qué hace
@@ -263,7 +263,7 @@ RESCATE  -   (rescatados 2)
 ## FASE 36 · Luz de juego
 
 ```python
-exec(open('C:/Users/DareDave/Downloads/est/fase36_luzjuego.py').read())
+exec(open('src/fase36_luzjuego.py').read())
 ```
 
 ### Qué hace
@@ -297,7 +297,7 @@ Con `Simbalance` apagado (−1): subir el mal sube el baño y lo enfría; con el
 ## FASE 37 · Armas opcionales
 
 ```python
-exec(open('C:/Users/DareDave/Downloads/est/fase37_armas.py').read())
+exec(open('src/fase37_armas.py').read())
 ```
 
 Cada arma tiene su interruptor y empieza **apagada**, para probar primero el juego base. La zanja trampa y el cebo no necesitan fase: salen de las fases 33 y 34 (una zanja en el camino del tocón; una construcción próspera que lo atraiga).

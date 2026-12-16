@@ -8,10 +8,10 @@
 | 41 | `fase41_nefanyamuto.py` | NefanyaMuto (aparece al 50 %, siembra el mal), el baile con Trumpzilla y los dos golpes especiales | v142 | v99 |
 
 ```python
-exec(open('C:/Users/DareDave/Downloads/est/fase41_nefanyamuto.py').read())
+exec(open('src/fase41_nefanyamuto.py').read())
 ```
 
-**Antes de lanzarla:** copia la carpeta `sprites/` del repositorio dentro de la carpeta de los scripts (`C:/Users/DareDave/Downloads/est/sprites/nefanyamuto_emociones.png`). Si falta, el informe dice `FALLO nefanyamuto_atlas: no encuentro ...`.
+**Antes de lanzarla:** copia la carpeta `sprites/` del repositorio dentro de la carpeta de los scripts (`sprites/nefanyamuto_emociones.png`). Si falta, el informe dice `FALLO nefanyamuto_atlas: no encuentro ...`.
 
 También cambian `estratos_comun.py` (v99: el shader de los sprites con dos animaciones nuevas, *baile* y *anillo*; `SalaJuego` apaga `Nefanyamuto` en las autopruebas de las fases 32 a 40, que prueban a Trumpzilla y Godzilla sin él) y la sala virtual (v35, sala v23: los capítulos de GENoZilla lo apagan, como ponen `Umbralaparicion` a 1, y al salir vuelve como estaba).
 

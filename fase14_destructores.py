@@ -48,11 +48,19 @@ LA MEZCLA DE ESPECIES (motor v121, fase 11 v22)
 
 COMO USARLO
 -----------
-    exec(open('C:/Users/DareDave/Downloads/est/fase14_destructores.py').read())
+    exec(open('src/fase14_destructores.py').read())
 =============================================================================
 """
 
-CARPETA = 'C:/Users/DareDave/Downloads/est'
+CARPETA = 'src'   # relativa a la carpeta del .toe: los scripts en src/, junto a Estratos.toe y Sala.toe
+try:
+    import os as _os
+    for _c in (project.folder + '/src', project.folder):   # TouchDesigner: la carpeta del .toe
+        if _os.path.isfile(_c + '/estratos_comun.py'):
+            CARPETA = _c.replace('\\', '/')
+            break
+except NameError:
+    CARPETA = '.'   # fuera de TouchDesigner (pruebas): la carpeta del repositorio
 exec(open(CARPETA + '/estratos_comun.py', encoding='utf-8').read())
 
 VERSION = 'fase14 v5  (la mezcla de especies: aranazo y escalada segun la especie de cada celda)'
@@ -259,7 +267,7 @@ def _prueba(t, m):
     ev2 = m.erosion(W, c, pad, 100, now + (c['ventana_escalada'] + 1) * W['paso'])
     m.reset_world()
     W, c = zona('naturaleza', m.GEO, 64, veces=4)
-    ev3 = m.erosion(W, c, pad, 100, now)
+    m.erosion(W, c, pad, 100, now)
     W, c = zona('naturaleza', m.GEO, 70, veces=4)        # el otro lado del planeta
     ev4 = m.erosion(W, c, pad, 100, now)
     t.check('fuera de Ventanaescalada o en otra zona no escala',

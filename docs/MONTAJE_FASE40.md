@@ -9,10 +9,10 @@
 | 40 v3 | `fase40_godzilla.py` | Godzilla solo anda por tierra, como Trumpzilla; para los dos, las carreteras y vías que cruzan el agua son camino | v131 | v97 |
 
 ```python
-exec(open('C:/Users/DareDave/Downloads/est/fase40_godzilla.py').read())
+exec(open('src/fase40_godzilla.py').read())
 ```
 
-**Antes de lanzarla:** copia la carpeta `sprites/` del repositorio dentro de la carpeta de los scripts (`C:/Users/DareDave/Downloads/est/sprites/godzilla_emociones.png`). Si falta, el informe dice `FALLO godzilla_atlas: no encuentro ...`.
+**Antes de lanzarla:** copia la carpeta `sprites/` del repositorio dentro de la carpeta de los scripts (`sprites/godzilla_emociones.png`). Si falta, el informe dice `FALLO godzilla_atlas: no encuentro ...`.
 
 También cambia `estratos_comun.py` (v91): `SalaJuego` apaga `Godzilla` en las autopruebas de las fases 32 a 39 (prueban a Trumpzilla solo; con la sala simulada vacía, Godzilla saldría y les cambiaría la partida) y `guardar_sala` lo devuelve como estaba.
 

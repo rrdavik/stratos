@@ -33,15 +33,15 @@ Las formaciones dejan de ser cajas: cada una es un modelo del tema activo (natur
 | `pruebas/` | TouchDesigner simulado (desde la fase 11 v5, también Script TOP y parámetros RGB), vista previa del catálogo (bolas y conos) y comprobación del shader con OpenGL, con el terreno y los ríos (solo para probar fuera de TouchDesigner; ver *Cómo se ha probado*) | — |
 
 ```python
-exec(open('C:/Users/DareDave/Downloads/est/fase11_piel.py').read())
-exec(open('C:/Users/DareDave/Downloads/est/fase12_moduladores.py').read())
-exec(open('C:/Users/DareDave/Downloads/est/fase13_tejido.py').read())
-exec(open('C:/Users/DareDave/Downloads/est/fase14_destructores.py').read())
-exec(open('C:/Users/DareDave/Downloads/est/fase15_era.py').read())
-exec(open('C:/Users/DareDave/Downloads/est/fase16_cortes.py').read())
-exec(open('C:/Users/DareDave/Downloads/est/fase17_tiempo.py').read())
-exec(open('C:/Users/DareDave/Downloads/est/fase18_escenas.py').read())
-exec(open('C:/Users/DareDave/Downloads/est/fase19_modular.py').read())
+exec(open('src/fase11_piel.py').read())
+exec(open('src/fase12_moduladores.py').read())
+exec(open('src/fase13_tejido.py').read())
+exec(open('src/fase14_destructores.py').read())
+exec(open('src/fase15_era.py').read())
+exec(open('src/fase16_cortes.py').read())
+exec(open('src/fase17_tiempo.py').read())
+exec(open('src/fase18_escenas.py').read())
+exec(open('src/fase19_modular.py').read())
 ```
 
 Requiere la fase 10. Las fases 3, 4 y 7 cambian solo su autoprueba (`fase3 v12`, `fase4 v7`, `fase7 v11`): sus comprobaciones de cajas siguen valiendo relanzadas en un proyecto que ya está en la fase 11, y las de la erosión de la fase 7, en uno que ya está en la 14 (se miden con el nivel 13: desde la 14 un arañazo es también un accidente). Las de la paleta de la fase 8 (`fase8 v9`) se miden con el nivel 14: desde la 15 la concha lleva la materia de su tema.
@@ -1313,7 +1313,7 @@ Medido con el motor en una sesión simulada de 20 minutos a 120 BPM (SEQ1 de 16 
 **Cómo llega a un proyecto en marcha.** Relanzar cualquier fase (comun v29) cambia `Ciclomin`, `Compasesquietos` y `Grosormax` solo si seguían en el valor por defecto viejo, crea `Cortezamax` en la página Fase8 Lo ajustado a mano no se toca. Para ponerlo todo en los valores calibrados, incluido lo tocado a mano, está `ajuste_vista.py`:
 
 ```python
-exec(open('C:/Users/DareDave/Downloads/est/ajuste_vista.py').read())
+exec(open('src/ajuste_vista.py').read())
 ```
 
 No cambia el nivel ni el mundo. Pone `Ciclomin` 16, `Compasesquietos` 3, `Umbralnovedad` 0,15, `Ciclomax` 64, `Herencia` 0,25, `Cortezamax` 4, `Grosormax` 1,5 (desde la v2 ya no toca `Growstep`, que calcula el motor). Dice qué ha cambiado (`antes -> ahora`) y escribe la línea para volver a lo de antes. No toca `Shellthick`, `Alturafactor`, los umbrales de la fase 4, la cámara ni el tema. Lo ya enterrado no adelgaza de golpe, porque el radio nunca baja; para verlo desde el principio, `Resetmundo` (página Fase3).

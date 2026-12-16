@@ -87,11 +87,19 @@ PROBAR SIN CAMARA
 
 COMO USARLO
 -----------
-    exec(open('C:/Users/DareDave/Downloads/est/fase22_camara.py').read())
+    exec(open('src/fase22_camara.py').read())
 =============================================================================
 """
 
-CARPETA = 'C:/Users/DareDave/Downloads/est'
+CARPETA = 'src'   # relativa a la carpeta del .toe: los scripts en src/, junto a Estratos.toe y Sala.toe
+try:
+    import os as _os
+    for _c in (project.folder + '/src', project.folder):   # TouchDesigner: la carpeta del .toe
+        if _os.path.isfile(_c + '/estratos_comun.py'):
+            CARPETA = _c.replace('\\', '/')
+            break
+except NameError:
+    CARPETA = '.'   # fuera de TouchDesigner (pruebas): la carpeta del repositorio
 exec(open(CARPETA + '/estratos_comun.py', encoding='utf-8').read())
 
 VERSION = 'fase22 v2  (camara cenital: Femto o Kinect v2, densidad por casilla y sorteo de cada senal)'
