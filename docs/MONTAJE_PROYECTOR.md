@@ -1,13 +1,13 @@
 # Estratos · Montaje
 ## El proyector: el planeta solo, flotando en la oscuridad
 
-*`proyector.py` (proyector v7). No es una fase: no cambia el nivel ni el mundo. Monta `/project1/PROYECTOR`, al lado de FASE1, con la salida para el proyector. El proyector ilumina el planeta, con un borde suave y un poco de margen, y nada más. Fuera del disco, la imagen es negro absoluto (0, 0, 0).*
+*`proyector.py` (proyector v8). No es una fase: no cambia el nivel ni el mundo. Monta `/project1/PROYECTOR`, al lado de FASE1, con la salida para el proyector. El proyector ilumina el planeta, con un borde suave y un poco de margen, y nada más. Fuera del disco, la imagen es negro absoluto (0, 0, 0).*
 
 ---
 
 ### Estado actual en una frase
 
-El cuerpo 3D de FASE1 se recorta con un disco que sigue al planeta fotograma a fotograma (cuando una concha nueva lo engorda y la cámara se aleja, la máscara también se ajusta) y, separado en su máscara, se hace lo más grande posible con un 3 % de margen (v6: el disco de arriba abajo del cuadro menos ese 3 %) y se alinea a la derecha, a un 3 % del borde. Lo que asoma fuera del disco (haces de la discoteca, sprites) queda en negro. **Encima de la máscara** van el marcador de la partida (los equipos arriba a la izquierda; la ronda y su reloj arriba a la derecha; v7: todo a un 3 % de los bordes, el mismo margen que el cuerpo), y los títulos del juego, centrados en el cuerpo como en FASE1 (v2: en la v1 los cortaba el disco).
+El cuerpo 3D de FASE1 se recorta con un disco que sigue al planeta fotograma a fotograma (cuando una concha nueva lo engorda y la cámara se aleja, la máscara también se ajusta) y, separado en su máscara, se hace lo más grande posible con un 3 % de margen (v6: el disco de arriba abajo del cuadro menos ese 3 %) y se alinea a la derecha, a un 3 % del borde. Lo que asoma fuera del disco (haces de la discoteca, sprites) queda en negro. **Encima de la máscara** van el marcador de la partida (los equipos arriba a la izquierda; la ronda y su reloj arriba a la derecha; v7: todo a un 3 % de los bordes, el mismo margen que el cuerpo), y los títulos del juego, **centrados en la pantalla** (v8: hasta la v7 se movían con el cuerpo y, con `Alinear` = derecha, se salían por el borde derecho). v8: `Margenderecho` cambia el margen del mundo al borde derecho y `Zoom` amplía o encoge solo el render.
 
 ### Cómo usarlo
 
@@ -41,9 +41,9 @@ El marcador y los títulos llegan de FASE1 en capas transparentes (fase 43 v13):
 | `capa_marcador`, `capa_titulos` | Select TOP: `FASE1/con_marcador` y `FASE1/con_titulo_capa`, transparentes. |
 | `mascara` | Script TOP: el disco, de `proyector_mod`, centrado (como llega el render). Se recalcula solo cuando cambia (cámara, `Encuadre`, parámetros). |
 | `recorte` | Multiply TOP: imagen × máscara. |
-| `cuerpo` | Transform TOP: el recorte maximizado en vertical y movido según `Alinear` (su escala y su x las pone `proyector_mod`), con negro fuera. |
+| `cuerpo` | Transform TOP: el recorte maximizado en vertical, por `Zoom` (v8), y movido según `Alinear` y `Margenderecho` (su escala y su x las pone `proyector_mod`), con negro fuera. |
 | `patron`, `con_patron` | El patrón de calibración (ya en el sitio del cuerpo) y el Switch TOP que lo elige (`Patron`). |
-| `titulos` | Transform TOP: los títulos movidos igual que el cuerpo, para que sigan centrados en él. |
+| `titulos` | Transform TOP: los títulos, quietos y centrados en la pantalla (v8; antes se movían con el cuerpo y se cortaban). |
 | `marcador` | Transform TOP (v7): el marcador entero, encogido lo justo desde el centro (escala fija) para que quede a un 3 % del alto de los bordes, el mismo margen que el cuerpo. Sin cálculos entre fotogramas. |
 | `con_titulos`, `con_capas`, `capas_si` | Over TOP: los títulos y el marcador encima; Switch TOP: con ellos (`Capas` y sin patrón) o sin ellos. |
 | `encaje` | Transform TOP: `Escala`; con negro fuera (*Extend* = Zero). v5: sin `Desplazx`, `Desplazy`. |
@@ -59,7 +59,7 @@ Con la cámara de globo, el planeta está siempre en el centro del render. Su ra
 
 Con el `Encuadre` de siempre (0,85, 1280 × 720) el planeta mide 306 px de radio. Una formación en el límite llega a unos 373 px (1,22 radios), y el `Margen` de 0,25 la deja dentro. Lo más alto posible (la corona más larga sobre el monte) llega a unos 520 px y se corta; si alguna vez quieres verlo entero, sube `Margen`. El patrón retícula dibuja los dos anillos.
 
-**Lo más grande posible y a la derecha (v6).** El cuerpo y su máscara se escalan hasta que el disco entero (hasta el final del borde suave) va de arriba abajo del cuadro dejando un 3 % del alto de margen (22 px en 1280 × 720). Con `Alinear` = derecha (por defecto), se mueven a la derecha hasta que el disco queda a ese mismo 3 % del borde derecho. Sin parámetros de desplazamiento: los márgenes son fijos. Los títulos se mueven con el cuerpo, sin escalar. Con la cámara de superficie o rasante, mientras la máscara se abre, el cuerpo vuelve al centro y a su tamaño.
+**Lo más grande posible y a la derecha (v6).** El cuerpo y su máscara se escalan hasta que el disco entero (hasta el final del borde suave) va de arriba abajo del cuadro dejando un 3 % del alto de margen (22 px en 1280 × 720). Con `Alinear` = derecha (por defecto), se mueven a la derecha hasta que el disco queda a ese mismo 3 % del borde derecho. Sin parámetros de desplazamiento. v8: el margen lateral lo da `Margenderecho` (por defecto el mismo 3 %) y `Zoom` multiplica la escala del cuerpo; con `Alinear` = derecha el disco sigue pegado a su margen mientras quepa en el ancho (si no, se centra). Los títulos ya no se mueven: centrados en la pantalla. Con la cámara de superficie o rasante, mientras la máscara se abre, el cuerpo vuelve al centro y a su tamaño.
 
 **Que el disco quepa.** Para que flote, el disco entero (con el margen y el borde) tiene que caber en el alto del cuadro. Si no, sale cortado en recto arriba y abajo y se nota el borde del cuadro. Con 0,85 no cabe: 306 × 1,31 = 401 px frente a los 360 de medio alto. `Prepararfase1` baja `Encuadre` a `0,98 / (1 + Margen + Suavidad)`, 0,75 con los valores por defecto, Desde la v4 el disco siempre cabe (el cuerpo se escala al alto), pero cuanto más cerca de 1 sea la escala, más nítido: si se agranda mucho, se ve el pixelado del render. Encoger el planeta en pantalla no cuesta nada: el disco físico se hace a la medida del patrón, y el tamaño real lo dan la distancia y el zoom del proyector.
 
@@ -73,6 +73,8 @@ Con el `Encuadre` de siempre (0,85, 1280 × 720) el planeta mide 306 px de radio
 | `Brillo` | 1 | Tope de la máscara. Mejor bajar el brillo en el proyector (modo eco) que aquí. |
 | `Abrirfueraglobo` | encendido | Con la cámara de superficie o rasante, la máscara se abre entera durante la transición (20 s). Apagado, el disco se queda. |
 | `Alinear` | derecha | Dónde va el cuerpo, lo más grande posible con un 3 % de margen: derecha, centro o izquierda. |
+| `Margenderecho` | 0,03 | v8: margen del mundo al borde derecho (con `Alinear` = izquierda, al izquierdo), en fracción del alto del cuadro. Negativo: el disco se sale un poco. |
+| `Zoom` | 1 | v8: amplía (> 1) o encoge (< 1) solo el render (el cuerpo con su máscara), sin tocar el marcador ni los títulos. También con la máscara abierta. |
 | `Capas` | encendido | El marcador y los títulos encima de la máscara. |
 | `Patron` | apagado | apagado / disco (blanco: lo que ilumina) / retícula (ver abajo). |
 | `Escala` | 1 | Agranda o encoge la imagen entera (máscara incluida). v7: vuelve a 1 al relanzar (por encima de 1, el marcador se sale del cuadro). |
