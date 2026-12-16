@@ -33,6 +33,10 @@ No se ejecuta solo: lo carga cada script de fase. Contiene:
     comun v117 (fase 38 v7, motor v180): delay y reverb en los sonidos de
     Trumpzilla: son_trump -> son_trump_fx (Script CHOP, son_fx_cook del motor)
     -> son_trump_out
+    comun v116 (motor v178): la sala en la pantalla (Mapeosala), del tamano de lo que
+    ve la camara (Salaalcance); la camara de juego recentra cuando el monstruo
+    llega al borde (Recentraborde): sala_pantalla_al_dia(); run_test fija la vista
+    de la sala mientras dura una autoprueba (vista_fija del motor)
     comun v115 (fase 38 v5): los sonidos en el proyecto, sonidos/trump
     comun v114 (fase 38 v4): los sonidos de Trumpzilla, son_trump (Audio File In
     CHOP) -> son_trump_out (Audio Device Out CHOP): sonidos_trump_al_dia()
@@ -634,8 +638,8 @@ PAGINAS_TEMAS = [
     ]),
     ('Camara', [
         ('Hcamara', 'Camara', ['Modocamara', 'Encuadre', 'Camsuave', 'Camaltura', 'Camvel', 'Camfov', 'Siguemal',
-                                'Siguemalmax', 'Recentra', 'Recentraang', 'Recentraespera', 'Recentracentro',
-                                'Recentravel']),
+                                'Siguemalmax', 'Recentra', 'Recentraborde', 'Recentraang', 'Recentraespera',
+                                'Recentracentro', 'Recentravel']),
         ('Hrasante', 'Rasante', ['Rasojo', 'Rasaltura', 'Rasfov', 'Rasmirada', 'Rasvel', 'Rasanillo']),
     ]),
     ('Vista', [
@@ -662,8 +666,8 @@ PAGINAS_TEMAS = [
         ('Hcamsala', 'Camara cenital', ['Fuente', 'Sensor', 'Alturamin', 'Alturamax', 'Capturarfondo',
                                         'Archivofondo']),
         ('Hsuelo', 'El suelo y el planeta', ['Anchosala', 'Fondosala', 'Tamcasilla', 'Desenfoque',
-                                             'Ocupacionllena', 'Subida', 'Bajada', 'Loncentral',
-                                             'Anchoangular', 'Latnorte', 'Latsur', 'Espejo']),
+                                             'Ocupacionllena', 'Subida', 'Bajada', 'Mapeosala', 'Salaalcance',
+                                             'Loncentral', 'Anchoangular', 'Latnorte', 'Latsur', 'Espejo']),
         ('Hpersonas', 'Personas', ['Separacioncabezas', 'Confirmapersona']),
         ('Hsalaprueba', 'Probar la sala', ['Simcasilla', 'Simponer', 'Simquitar', 'Simvaciar', 'Simfila',
                                            'Simformarfila']),
@@ -2479,6 +2483,16 @@ def camara_al_dia(base):
     add_par(base, pg, 'float', 'Recentracentro', 'Centrado: a menos de estos grados', 5.0, 0.5, 45.0, clamp=True)
     add_par(base, pg, 'float', 'Recentravel', 'Grados por segundo como mucho al recentrar', 45.0, 5.0, 180.0,
             clamp=True)
+    # comun v116 (motor v178): con la sala en la pantalla, recentra cuando el monstruo llega al borde
+    # del suelo (la cara visible), sin esperar; Recentraang solo vale con Mapeosala = latlon
+    if add_par(base, pg, 'float', 'Recentraborde', 'Juego: recentra al llegar a este borde del suelo (fraccion)',
+               0.12, 0.0, 0.5, clamp=True):
+        ok('camara: Recentraborde 0,12 (con la sala en la pantalla, la camara recentra cuando el monstruo llega '
+           'al borde del suelo y, centrado, se queda quieta)')
+    renew_default(base, 'Recentraespera', 1.5, 0.0)
+    _relabel(base, 'Recentra', 'Juego: la camara recentra al monstruo al llegar al borde')
+    _relabel(base, 'Recentraang', 'Cara oscura (Mapeosala latlon): grados de longitud')
+    _relabel(base, 'Recentraespera', 'Segundos en el borde antes de recentrar')
     if nuevo or quitados:
         ok('camara: Encuadre (alto del planeta en la pantalla, %s)%s'
            % (str(ENCUADRE_DEF).replace('.', ','),
@@ -3580,6 +3594,31 @@ def trumpzilla_al_dia(base, carpeta, crear=False):
     """comun v83 (fase 38): el monstruo en sprite (ver _sprite_al_dia)."""
     return _sprite_al_dia(base, carpeta, crear, 'trumpzilla', 'mat_sprite', 'trumpzilla_atlas', SPRITE_ATLAS,
                           (-440, 2780), (1180, 300), (1400, 260), 'el monstruo en sprite')
+
+
+def sala_pantalla_al_dia(base):
+    """comun v116 (motor v178): la sala en la pantalla. Mapeosala (pantalla: el suelo cubre el
+    disco del planeta que se ve, y no gira con el mundo; latlon: como hasta el motor v177, con
+    Loncentral, Anchoangular, Latnorte y Latsur) y Salaalcance (con la camara, el suelo cubierto
+    es lo que ve el aparato colgado a Alturacamara). En la pagina de la sala."""
+    page = get_page(base, 'Fase22')
+    nuevo = add_par(base, page, 'menu', 'Mapeosala', 'Mapeo del suelo al planeta', 'pantalla',
+                    menu=['pantalla', 'latlon'], menu_labels=['En la pantalla (no gira con el mundo)',
+                                                              'Latitud y longitud (hasta el motor v177)'])
+    add_par(base, page, 'toggle', 'Salaalcance', 'Con la camara, el suelo es todo lo que ve', True)
+    add_par(base, page, 'float', 'Alturacamara', 'Altura de la camara sobre el suelo (m)', 3.0, 0.5, 8.0,
+            clamp=True)
+    for nm in ('Anchoangular', 'Latnorte', 'Latsur'):
+        try:
+            p = getattr(base.par, nm, None)
+            if p is not None and '(latlon)' not in p.label:
+                p.label = p.label + ' (latlon)'
+        except Exception:
+            pass
+    if nuevo:
+        ok('sala: Mapeosala = pantalla (el suelo cubre el planeta que se ve y no gira con el mundo), Salaalcance '
+           '(con la camara, el suelo es todo lo que ve a Alturacamara)')
+    return nuevo
 
 
 SON_TRUMP_CARPETA = 'sonidos/trump'      # comun v115: en el proyecto (antes, D:/Docs/.../stratos sounds/TRUMP)
@@ -6329,7 +6368,10 @@ def run_test(base, fn):
     vacios para apilar conchas en todas las celdas. Lo del oceano lo prueba la fase 11, que
     lo enciende ella misma. Al acabar, Oceano vuelve a como estaba.
     comun v104: antes y despues, paginas_al_dia() (las paginas por temas): antes de
-    Prueba, que guarda los parametros para devolverlos al acabar."""
+    Prueba, que guarda los parametros para devolverlos al acabar.
+    comun v116 (motor v178): mientras dura, la vista de la sala fija en la de siempre
+    (vista_fija): con la sala en la pantalla, la cara visible depende del giro del fotograma
+    en que corre, y cada vez seria otra prueba."""
     try:
         paginas_al_dia(base)
     except Exception as e:
@@ -6342,6 +6384,13 @@ def run_test(base, fn):
             base.par.Oceano = False
     except Exception:
         oce = None
+    mot = base.op('motor')      # comun v116 (motor v178): la vista de la sala, la de siempre
+    mot = getattr(mot, 'module', None) if mot is not None else None
+    try:
+        if mot is not None and hasattr(mot, 'vista_fija'):
+            mot.vista_fija(True)
+    except Exception:
+        mot = None
     try:
         fn(t)
     except Exception as e:
@@ -6349,6 +6398,12 @@ def run_test(base, fn):
         t.check('la prueba se ejecuto entera', False, '%s' % e)
         traceback.print_exc()
     finally:
+        try:
+            m_ = base.op('motor').module
+            if hasattr(m_, 'vista_fija'):
+                m_.vista_fija(False)
+        except Exception:
+            pass
         if oce is not None:
             try:
                 base.par.Oceano = oce

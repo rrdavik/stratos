@@ -45,6 +45,13 @@ hasta ahora; negativo lo saca un poco por el borde), y Zoom, que amplia o
 encoge solo el render (el cuerpo con su mascara), sin tocar el marcador ni los
 titulos: 1 = lo mas grande que cabe de arriba abajo con el 3 % de margen.
 
+v9: la mascara ya no corta las formaciones. Mascarahasta: hasta donde llega
+como minimo (todo = lo mas alto posible, torres y coronas incluidas; limite =
+el limite de las formaciones; planeta = como hasta la v8, solo Margen). Margen
+la abre mas si con el se llega mas lejos. El cuerpo se sigue escalando para que
+el disco quepa de arriba abajo, asi que con mas mascara el planeta sale mas
+pequeno (Zoom lo agranda).
+
 QUE MONTA
 ---------
   imagen       Select TOP: el render de FASE1 (FASE1/render; v1 y FASE1 sin la
@@ -149,7 +156,7 @@ except NameError:
     CARPETA = '.'   # fuera de TouchDesigner (pruebas): la carpeta del repositorio
 exec(open(CARPETA + '/estratos_comun.py', encoding='utf-8').read())
 
-VERSION = 'proyector v8  (los titulos centrados en la pantalla; Margenderecho y Zoom del render)'
+VERSION = 'proyector v9  (la mascara llega a las formaciones: Mascarahasta, por defecto lo mas alto posible)'
 banner(VERSION)
 PROY_PATH = '/project1/PROYECTOR'
 
@@ -213,13 +220,15 @@ def radio_px(m, cs, R, h):
     return f * h / 2.0
 
 
-def radio_mascara(r, w, h, margen, suavidad, abrir):
+def radio_mascara(r, w, h, margen, suavidad, abrir, minimo=0.0):
     """(radio opaco, ancho del borde) en pixeles. abrir (0..1): cuanto se abre hasta
-    cubrir el cuadro entero (camara de superficie o rasante)."""
+    cubrir el cuadro entero (camara de superficie o rasante). v9: minimo, el radio opaco
+    mas pequeno (lo mas alto de las formaciones o su limite), para no cortarlas."""
     if not (r < 1e9):
         abrir = 1.0
         r = 0.0
-    ro = max(0.0, r * (1.0 + max(0.0, margen)))
+        minimo = 0.0
+    ro = max(0.0, r * (1.0 + max(0.0, margen)), minimo if minimo < 1e9 else 0.0)
     suave = max(0.0, r * max(0.0, suavidad))
     if abrir > 0.0:
         lleno = math.hypot(w, h) / 2.0 + 2.0
@@ -244,7 +253,9 @@ def geometria():
         abrir = max(float(cs.get('w', 0.0)), float(cs.get('wr', 0.0)))
     margen = float(_p('Margen', 0.25))
     suavidad = float(_p('Suavidad', 0.06))
-    ro, suave = radio_mascara(r, w, h, margen, suavidad, abrir)
+    hasta = str(_p('Mascarahasta', 'todo'))      # v9: la mascara, como minimo hasta las formaciones
+    minimo = alto if hasta == 'todo' else (lim if hasta == 'limite' else 0.0)
+    ro, suave = radio_mascara(r, w, h, margen, suavidad, abrir, minimo)
     mascara = bool(_p('Mascara', True))
     margen = MARGEN_CUERPO * h
     lado_m = float(_p('Margenderecho', MARGEN_CUERPO)) * h     # v8: el margen derecho (o izquierdo)
@@ -528,6 +539,8 @@ add_par(pr, page, 'menu', 'Alinear', 'Alinear el cuerpo', 'derecha', menu=['dere
         menu_labels=['Derecha', 'Centro', 'Izquierda'])
 add_par(pr, page, 'float', 'Margenderecho', 'Margen derecho del mundo (fraccion del alto)', 0.03, -0.25, 0.5)
 add_par(pr, page, 'float', 'Zoom', 'Zoom del render', 1.0, 0.25, 3.0)
+add_par(pr, page, 'menu', 'Mascarahasta', 'La mascara llega hasta', 'todo', menu=['todo', 'limite', 'planeta'],
+        menu_labels=['Lo mas alto posible', 'El limite de las formaciones', 'El planeta (solo Margen)'])   # v9
 add_par(pr, page, 'toggle', 'Capas', 'Marcador y titulos encima de la mascara', True)
 FUERA = ('Desplazcuerpo', 'Desplazmarcadorx', 'Desplazmarcadory', 'Desplazx', 'Desplazy')   # v4 y v5
 quitados = []
@@ -767,7 +780,7 @@ def prueba(t):
     mo = pr.op('proyector_mod').module
     guardar = dict((nm, getattr(pr.par, nm).eval()) for nm in
                    ('Mascara', 'Margen', 'Suavidad', 'Brillo', 'Patron', 'Abrirfueraglobo', 'Alinear', 'Capas',
-                    'Margenderecho', 'Zoom'))
+                    'Margenderecho', 'Zoom', 'Mascarahasta'))
     try:
         _prueba(t, m, mo, _m)
     finally:
@@ -786,6 +799,7 @@ def _prueba(t, m, mo, _m):
     pr.par.Alinear = 'derecha'
     pr.par.Capas = True
     pr.par.Margenderecho = 0.03
+    pr.par.Mascarahasta = 'planeta'      # v9: las cuentas de abajo, con la mascara de solo Margen
     pr.par.Zoom = 1.0
 
     # 1. la cadena
@@ -829,6 +843,22 @@ def _prueba(t, m, mo, _m):
             and (cx + fuera >= w or a[cy, cx + fuera, 0] == 0.0) and a[0, 0, 0] == 0.0 and a[h - 1, w - 1, 2] == 0.0
             and float(a[..., 3].min()) == 1.0,
             'opaca hasta %d px, negra desde %d px' % (dentro, fuera))
+    ro_t, _ = mo.radio_mascara(100.0, 1280, 720, 0.2, 0.06, 0.0, 170.0)
+    ro_p, _ = mo.radio_mascara(100.0, 1280, 720, 0.2, 0.06, 0.0, 110.0)
+    pr.par.Mascarahasta = 'todo'
+    mo.tick()
+    gt = dict(mo.ESTADO['geo'])
+    pr.par.Mascarahasta = 'limite'
+    mo.tick()
+    gl = dict(mo.ESTADO['geo'])
+    pr.par.Mascarahasta = 'planeta'
+    mo.tick()
+    t.check('v9 Mascarahasta: todo, la mascara hasta lo mas alto posible; limite, hasta el limite de las '
+            'formaciones; Margen la abre mas si llega mas lejos; el disco sigue cabiendo de arriba abajo',
+            ro_t == 170.0 and ro_p == 120.0 and abs(gt['ro'] - max(gt['alto'], 1.2 * gt['r'])) < 1e-6
+            and abs(gl['ro'] - max(gl['lim'], 1.2 * gl['r'])) < 1e-6
+            and abs(gt['s'] * (gt['ro'] + gt['suave']) - (gt['h'] / 2.0 - gt['margen'])) < 1e-6,
+            'todo %.0f px, limite %.0f px, planeta %.0f px (radio %.0f)' % (gt['ro'], gl['ro'], 1.2 * gt['r'], gt['r']))
     t.check('Margen 0,2 y Suavidad 0,06: opaca hasta 1,2 radios y borde de 0,06 radios',
             abs(g['ro'] - 1.2 * g['r']) < 1e-6 and abs(g['suave'] - 0.06 * g['r']) < 1e-6)
 

@@ -27,7 +27,7 @@
 #   contrato()          el modulo contrato_sala (la luz por DMX)
 # =============================================================================
 
-COMUN_VERSION = 'sala_comun v9  (Aparece GENoZilla: el fallo cuenta segundo a segundo lo que hace el monstruo y si esta Godzilla; v8: el fallo dice donde aparecio, lo que comio y lo que tenia al lado; v7: probabilidad, el grupo: P >= 0,65 (antes 0,75; en TouchDesigner daba 0,73 creciendo la testigo) y el fallo dice que condicion no se cumple; v6: El grito no espera conchas: cava 2 y, si no las hay, encuentra el agua; v5: Canal: con 3 conchas o mas debajo la zanja de la fila queda seca y vale; v4: Cebo y zanja trampa no espera: entierra una concha y la fila cava hasta el agua; v3: el rider: tres focos, a los lados de la proyeccion y encima de la entrada; v2: probabilidad: el grupo, en una casilla interior y dentro de la camara; v1, M3: lo comun a la sala y a FASE1)'
+COMUN_VERSION = 'sala_comun v10  (punto_de_celda con la sala en la pantalla: el punto del suelo mas cercano, m.uv_cercano; las demos, con la sala y el paso de antes del motor v178 (Mapeosala latlon; GENoZilla, Pasomonstruo 32 y Pasogrande 16); v9: Aparece GENoZilla: el fallo cuenta segundo a segundo lo que hace el monstruo y si esta Godzilla; v8: el fallo dice donde aparecio, lo que comio y lo que tenia al lado; v7: probabilidad, el grupo: P >= 0,65 (antes 0,75; en TouchDesigner daba 0,73 creciendo la testigo) y el fallo dice que condicion no se cumple; v6: El grito no espera conchas: cava 2 y, si no las hay, encuentra el agua; v5: Canal: con 3 conchas o mas debajo la zanja de la fila queda seca y vale; v4: Cebo y zanja trampa no espera: entierra una concha y la fila cava hasta el agua; v3: el rider: tres focos, a los lados de la proyeccion y encima de la entrada; v2: probabilidad: el grupo, en una casilla interior y dentro de la camara; v1, M3: lo comun a la sala y a FASE1)'
 
 import math
 
@@ -1092,9 +1092,15 @@ DEMOS_ETIQUETAS = ['1 Paseo: entran y salen, a veces en grupo; algo de la obra l
 # lo que cada demo pone en FASE1 mientras dura (y devuelve al salir): GENoZilla juega;
 # las demas no (el monstruo se comeria lo que construye el publico)
 # v31: sin Fuente: la pone FASE1 (enlace_sala) mientras le llega la gente de la sala por P
+# v10 (motor v178): las demos, con la sala como hasta el motor v177 (Mapeosala = latlon: una celda
+# por casilla, mas o menos, en todo el suelo): sus coreografias estan medidas para ella (con la sala
+# en la pantalla, en el centro dos casillas miran a la misma celda y en el borde una a varias). Y
+# GENoZilla, con el paso de antes (8 y 4 pasos por celda, no 16): cuenta en ~4 min lo que en el
+# juego lleva mas. Canal y Relampago siguen poniendo el suyo
 PARS_DEMO = dict(Modojuego=True, Partidalibre=False,    # v25: sin la partida libre
-                 Rondagenozilla=False)     # v28: el guion lleva sus capitulos, sin la ronda GENoZilla (fase 43)
-PARS_SECCION = dict(Modojuego=False)
+                 Rondagenozilla=False,     # v28: el guion lleva sus capitulos, sin la ronda GENoZilla (fase 43)
+                 Mapeosala='latlon', Pasomonstruo=32, Pasogrande=16)
+PARS_SECCION = dict(Modojuego=False, Mapeosala='latlon')
 PARS_CAPITULO = sorted(set(k for sec in SECCIONES.values() for cp in sec['casos'] for k in cp['pars'])
                        | set(k for sec in SECCIONES.values() for k in sec['pars']) | set(ARMAS)
                        | {'Umbralaparicion', 'Nefanyamuto'})       # v21: Barsperturn, nunca (el giro es el de FASE1)
@@ -1274,6 +1280,11 @@ def punto_de_celda(m, W, c1, celda, libres=None, j=0):
             x, z = x + d, z + d
         return x, z
     lat, lon = m.lonlat_celda(celda)
+    if hasattr(m, 'uv_cercano'):        # motor v178: tambien con la sala en la pantalla
+        uv = m.uv_cercano(c1, lat, lon)
+        if uv is None:
+            return None
+        return de_suelo(c1, uv[0] * c1['ancho_sala'], uv[1] * c1['fondo_sala'])
     ancho, rango = c1['ancho_angular'], c1['lat_norte'] - c1['lat_sur']
     if ancho <= 0 or rango == 0:
         return None

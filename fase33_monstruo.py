@@ -17,9 +17,9 @@ QUE HACE
                el agua es muro) y el objetivo de mayor ocupacion / (1 + coste).
                El pequeno no elige fusiones ni coronas (los umbrales de la fase
                4). Con Verobjetivo, un tocon en la celda objetivo (D6).
-  MOVIMIENTO   una celda por el camino cada Pasomonstruo semicorcheas (32: 8
-               negras; Pasogrande 16, 4 negras, en forma grande; en zanja, x
-               Costezanja). Sin objetivo, quieto. v6: con Saltosmonstruo avanza a
+  MOVIMIENTO   una celda por el camino cada Pasomonstruo semicorcheas (v12: 64,
+               16 pasos de juego; Pasogrande 64 tambien en forma grande; en
+               zanja, x Costezanja). Sin objetivo, quieto. v6: con Saltosmonstruo avanza a
                SALTOS DE MEDIA CELDA: en su celda hasta la mitad, a media celda
                desde la mitad (sigue siendo de su celda: alli le cuentan la zanja,
                el pisoton, el cerco y el agua) y en la siguiente al llegar. Cada
@@ -89,7 +89,7 @@ except NameError:
     CARPETA = '.'   # fuera de TouchDesigner (pruebas): la carpeta del repositorio
 exec(open(CARPETA + '/estratos_comun.py', encoding='utf-8').read())
 
-VERSION = 'fase33 v11  (sus parametros, en la pagina Monstruos con los de todos los monstruos)'
+VERSION = 'fase33 v12  (cada movimiento de un monstruo, 16 pasos de juego: Pasomonstruo y Pasogrande 64; v11: sus parametros, en la pagina Monstruos con los de todos los monstruos)'
 banner(VERSION)
 
 base = require_base(33)
@@ -115,8 +115,8 @@ add_par(base, page, 'int', 'Ritmogrande', 'Ritmo grande (escalones por paso)', 3
 # v5: la mitad de dano. Multiplica Ritmodevora y Ritmogrande (2 x 0,5 = 1 escalon por paso;
 # 3 x 0,5 = 1,5: alterna 1 y 2). Sin publico, el monstruo ganaba la partida entera
 add_par(base, page, 'float', 'Danomonstruo', 'Dano del monstruo (x ritmo)', 0.5, 0.0, 2.0, clamp=True)
-add_par(base, page, 'int', 'Pasomonstruo', 'Paso del monstruo (semicorcheas)', 32, 1, 128, clamp=True)
-add_par(base, page, 'int', 'Pasogrande', 'Paso grande (semicorcheas)', 16, 1, 128, clamp=True)
+add_par(base, page, 'int', 'Pasomonstruo', 'Paso del monstruo (semicorcheas)', 64, 1, 128, clamp=True)
+add_par(base, page, 'int', 'Pasogrande', 'Paso grande (semicorcheas)', 64, 1, 128, clamp=True)
 add_par(base, page, 'float', 'Costezanja', 'Coste en zanja', 2.0, 1.0, 5.0, clamp=True)
 # v6: a saltos de media celda (pos_monstruo del motor v126); apagado, el deslizamiento de antes
 add_par(base, page, 'toggle', 'Saltosmonstruo', 'Saltos de media celda', True)
@@ -132,8 +132,11 @@ monstruos_al_dia(base, _movidos)
 # proyecto con los valores de antes pasa a los nuevos una sola vez; el tope sube a 128
 # v6: mas lento aun: 8 negras por celda (32 semicorcheas) y 4 en grande (16). Una sola vez
 # tambien: 16 -> 24 -> 32 y 8 -> 12 -> 16; lo cambiado a mano (20, por ejemplo) se respeta
+# v12: cada movimiento, 16 pasos de juego (Pasojuego 4: 64 semicorcheas), pequeno o grande. Antes
+# 8 pasos (32) y 4 en grande (16): con la sala en la pantalla, el publico tiene tiempo de llegar
 for _nm, _viejo, _nuevo in (('Pasomonstruo', 16, 24), ('Pasogrande', 8, 12),
-                            ('Pasomonstruo', 24, 32), ('Pasogrande', 12, 16)):
+                            ('Pasomonstruo', 24, 32), ('Pasogrande', 12, 16),
+                            ('Pasomonstruo', 32, 64), ('Pasogrande', 16, 64)):
     renew_default(base, _nm, _viejo, _nuevo)
     try:
         _p = getattr(base.par, _nm)
@@ -144,7 +147,7 @@ for _nm, _viejo, _nuevo in (('Pasomonstruo', 16, 24), ('Pasogrande', 8, 12),
         pass
 ok('pagina Monstruos (Fase33): Umbralaparicion 0,25, Tamanoinicial 0,5, Ocupacionmax 8, Ritmodevora 2, Ritmogrande 3, '
    'Danomonstruo 0,5 (v5: la mitad de dano), '
-   'Pasomonstruo 32, Pasogrande 16 (v6: 8 y 4 negras por celda), Costezanja 2, '
+   'Pasomonstruo 64, Pasogrande 64 (v12: 16 pasos de juego por celda), Costezanja 2, '
    'Saltosmonstruo (v6: a saltos de media celda), Tiemposalto 0,15 s, Botesalto 0,15, '
    'Recalculo 4, Esperamonstruo 8 s, Verobjetivo, Simmonstruo, Simceldamon')
 
@@ -170,7 +173,7 @@ leeme(base, 33, """FASE 33 - EL MONSTRUO Y LOS BROTES DEL MAL
   cara visible, por el borde de entrada del giro. Objetivo (cada Recalculo
   pasos o al vaciar una celda): Dijkstra, mayor ocupacion / (1 + coste); el
   pequeno no come fusiones ni coronas. Avanza una celda cada Pasomonstruo
-  semicorcheas (32: 8 negras), a saltos de media celda (Saltosmonstruo,
+  semicorcheas (64: 16 pasos de juego, tambien en grande), a saltos de media celda (Saltosmonstruo,
   Tiemposalto 0,15 s, Botesalto 0,15); devora Ritmodevora x Danomonstruo (0,5: la mitad) escalones
   por paso (lo ultimo construido primero; fuera del balance). tam crece con lo devorado hasta 1 en
   Ocupacionmax: forma grande (Pasogrande, Ritmogrande, come coronas). Cada
@@ -329,8 +332,8 @@ def _prueba(t, m, copy):
             and mo['acum'] == 11 and pequeno == (None, int(c['paso_monstruo'])) and mo['objetivo'] == b
             and m.paso_mon(c, mo) == int(c['paso_grande']), '%s, %d y %d' % (tams, d1, d2))
 
-    # 6. el movimiento: una celda cada Pasomonstruo semicorcheas (v6: 32, 8 negras; 16 en grande; el doble en
-    # zanja) y, con Saltosmonstruo, dibujado a saltos de media celda
+    # 6. el movimiento: una celda cada Pasomonstruo semicorcheas (v12: 64, 16 pasos de juego; 64 tambien en
+    # grande; el doble en zanja) y, con Saltosmonstruo, dibujado a saltos de media celda
     W, c = S.nuevo(8)
     lejos = _a_distancia(m, W, c, a, 3)
     tiempos = {}
@@ -358,19 +361,20 @@ def _prueba(t, m, copy):
         tiempos[forma] = (len(celdas), traza, celdas, leyendas)
     esperado = dict(pequeno=int(c['paso_monstruo']), grande=int(c['paso_grande']),
                     zanja=int(round(c['paso_monstruo'] * c['coste_zanja'])))
-    t.check('v6: entra en la celda siguiente a las Pasomonstruo (32) semicorcheas exactas, no a las 31; en grande '
-            'a las Pasogrande (16); saliendo de una zanja, el doble (64)',
-            esperado == dict(pequeno=32, grande=16, zanja=64)
+    t.check('v12: entra en la celda siguiente a las Pasomonstruo (64: 16 pasos de juego) semicorcheas exactas, no '
+            'a las 63; en grande, a las Pasogrande (64, igual); saliendo de una zanja, el doble (128)',
+            esperado == dict(pequeno=64, grande=64, zanja=128)
             and all(tiempos[f][0] == esperado[f] and tiempos[f][2][-2] == a and tiempos[f][2][-1] in m.NEIGH[a]
                     for f in esperado), '%s' % dict((f, tiempos[f][0]) for f in tiempos))
-    t.check('v6: a saltos de media celda: la posicion dibujada es la de su celda hasta la semicorchea 15, media '
-            'celda de la 16 a la 31 y la celda siguiente en la 32; en grande, el corte en la 8 (y la 16); en zanja, '
-            'en la 32 (y la 64)',
+    t.check('v6: a saltos de media celda: la posicion dibujada es la de su celda hasta la semicorchea 31, media '
+            'celda de la 32 a la 63 y la celda siguiente en la 64 (v12; igual en grande); en zanja, el corte en la '
+            '64 (y la 128)',
             all(tiempos[f][1] == [0] * (esperado[f] // 2 - 1) + [1] * (esperado[f] // 2) + [2] for f in esperado),
             ' | '.join('%s %s' % (f, ''.join(str(x) for x in tiempos[f][1])) for f in tiempos))
-    t.check('v6: la linea MONSTRUO cuenta el avance en negras: paso 5/8 en pequeno, 3/4 en grande, 11/16 en '
-            'zanja', '  paso 5/8' in tiempos['pequeno'][3][20] and '  paso 3/4' in tiempos['grande'][3][12]
-            and '  paso 11/16' in tiempos['zanja'][3][44] and '  paso 0/8' in tiempos['pequeno'][3][1],
+    t.check('v12: la linea MONSTRUO cuenta el avance en pasos de juego (negras): paso 5/16 en pequeno, 3/16 en '
+            'grande, 11/32 en zanja', '  paso 5/16' in tiempos['pequeno'][3][20]
+            and '  paso 3/16' in tiempos['grande'][3][12]
+            and '  paso 11/32' in tiempos['zanja'][3][44] and '  paso 0/16' in tiempos['pequeno'][3][1],
             '%s | %s' % (tiempos['pequeno'][3][20].strip(), tiempos['zanja'][3][44].strip()))
 
     # el salto: Tiemposalto s, con una curva suave y un bote de Botesalto x su alto
@@ -415,9 +419,10 @@ def _prueba(t, m, copy):
     mo = m.aparecer(W, c, S.now, a)
     nx = mo['camino'][0]
     S.semis(W, c, 8)
-    cont8 = cerca(m.pos_monstruo(W, c, mo, S.now)[0], m._pos_destino(W, c, [a, nx, 0.25])[0])
+    _pm = float(c['paso_monstruo'])
+    cont8 = cerca(m.pos_monstruo(W, c, mo, S.now)[0], m._pos_destino(W, c, [a, nx, 8.0 / _pm])[0])
     S.semis(W, c, 12)
-    cont20 = cerca(m.pos_monstruo(W, c, mo, S.now)[0], m._pos_destino(W, c, [a, nx, 20.0 / 32.0])[0])
+    cont20 = cerca(m.pos_monstruo(W, c, mo, S.now)[0], m._pos_destino(W, c, [a, nx, 20.0 / _pm])[0])
     sin_bote = m.bote_monstruo(W, c, mo, S.now)
     base.par.Saltosmonstruo = True
     t.check('v6: con Saltosmonstruo apagado, la posicion es continua como antes (mov / need), sin bote',
@@ -442,6 +447,8 @@ def _prueba(t, m, copy):
     finally:
         base.store('migraciones', hechas)
         base.par.Pasomonstruo, base.par.Pasogrande = pm0, pg0
+        renew_default(base, 'Pasomonstruo', 32, 64)       # v12: el defecto de ahora (ya migrado: no toca el valor)
+        renew_default(base, 'Pasogrande', 16, 64)
     t.check('v6: un proyecto con Pasomonstruo 24 y Pasogrande 12 pasa a 32 y 16 (una sola vez); uno con 20 se '
             'queda en 20', viejo == (32, 16) and not otra and mano == 20, '%s, %s' % (viejo, mano))
 

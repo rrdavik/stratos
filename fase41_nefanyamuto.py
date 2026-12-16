@@ -73,7 +73,7 @@ except NameError:
     CARPETA = '.'   # fuera de TouchDesigner (pruebas): la carpeta del repositorio
 exec(open(CARPETA + '/estratos_comun.py', encoding='utf-8').read())
 
-VERSION = 'fase41 v3  (motor v168: sale con Trumpzilla en el planeta y el mal en el 15 % de la cara visible; v2: sus parametros, en la pagina Monstruos con los de todos los monstruos)'
+VERSION = 'fase41 v4  (motor v178: Tregua 32 en la prueba; v3, motor v168: sale con Trumpzilla en el planeta y el mal en el 15 % de la cara visible; v2: sus parametros, en la pagina Monstruos con los de todos los monstruos)'
 banner(VERSION)
 
 base = require_base(41)
@@ -179,7 +179,7 @@ def _prueba(t, m, copy):
     base.par.Emocion = 'auto'
     for nm, v in (('Umbralnefa', 0.15), ('Tiemposbaile', 8), ('Golpebaile', 'azar'), ('Radioabsorbe', 2),
                   ('Largozanjanefa', 5), ('Profzanjanefa', 3), ('Altonefa', 0.9), ('Emocionnefa', 'auto'),
-                  ('Tregua', 16)):
+                  ('Tregua', 32)):
         setattr(base.par, nm, v)
     S = SalaJuego(base, m, absTime.seconds + 7100.0, nefanya=True)
 

@@ -32,7 +32,7 @@ Si Trumpzilla y NefanyaMuto quedan en **celdas contiguas** (o en la misma), fuer
 3. **El golpe especial.** Uno de los dos lo lanza (`Golpebaile`: al azar —determinista: la misma partida da lo mismo— o uno fijo) y se queda dos tiempos en la pose:
    - **Trumpzilla absorbe para el mal** todas las construcciones (celdas del público) a `Radioabsorbe` celdas (2) o menos de cualquiera de los dos: alrededor de ellos y las siguientes inmediatas. Pasan al mal con lo que tenían; su obra del mal empieza en su etapa. Trumpzilla, *furia*; NefanyaMuto, *despiste*.
    - **NefanyaMuto** enciende su **anillo** (un pulso electromagnético azul alrededor de la cabeza, el poder de los MUTO) y abre una **zanja delante de él, hacia Trumpzilla**: `Largozanjanefa` celdas (5) en línea, con `Profzanjanefa` conchas (3) en la más honda (la del medio) y menos hacia los extremos (1 2 3 2 1). Lo que hubiera en esas celdas se va con la zanja. Trumpzilla, que está en la primera, **cae** (pierde lo comido). NefanyaMuto, *furia* con el anillo; Trumpzilla, *susto*.
-4. **Se giran y se van por caminos contrarios:** cada uno a la vecina más lejos del otro. Hay `Tregua` pasos (16, el de la fase 40) en que no se cruzan ni vuelven a bailar.
+4. **Se giran y se van por caminos contrarios:** cada uno a la vecina más lejos del otro. Hay `Tregua` pasos (32, el de la fase 40) en que no se cruzan ni vuelven a bailar.
 
 Si uno deja de bailar a mitad (se ahoga, cae en una zanja, se apaga NefanyaMuto), el baile se acaba. Godzilla solo pelea con Trumpzilla.
 
