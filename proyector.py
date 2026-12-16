@@ -37,6 +37,14 @@ fija) y el cuerpo, lo mas grande posible. Fuera las dos mitades del marcador
 (v4-v6) y su medida (v6). Escala vuelve a 1 al relanzar: con Escala > 1 todo
 se amplia desde el centro y el marcador se sale por los bordes.
 
+v8: los titulos del juego, centrados en la pantalla (ya no siguen al cuerpo:
+con Alinear derecha se salian por el borde derecho y se cortaban). Dos
+parametros nuevos: Margenderecho, el margen del mundo al borde derecho (o al
+izquierdo, con Alinear izquierda), en fraccion del alto del cuadro (0,03 como
+hasta ahora; negativo lo saca un poco por el borde), y Zoom, que amplia o
+encoge solo el render (el cuerpo con su mascara), sin tocar el marcador ni los
+titulos: 1 = lo mas grande que cabe de arriba abajo con el 3 % de margen.
+
 QUE MONTA
 ---------
   imagen       Select TOP: el render de FASE1 (FASE1/render; v1 y FASE1 sin la
@@ -54,8 +62,8 @@ QUE MONTA
                proyector_mod, con negro fuera.
   patron       Script TOP: el patron de calibracion (Patron), ya en su sitio.
   con_patron   Switch TOP: el cuerpo o el patron.
-  titulos      Transform TOP (v2): capa_titulos movida igual que el cuerpo
-               (los titulos, centrados en el cuerpo).
+  titulos      Transform TOP (v2): capa_titulos; v8: quieta, los titulos
+               centrados en la pantalla (en v2-v7 se movian con el cuerpo).
   marcador     Transform TOP: capa_marcador encogida lo justo (escala fija,
                v7) para que lo que en FASE1 esta a 12 px del borde quede a un
                3 % del alto del cuadro, transparente fuera.
@@ -85,6 +93,13 @@ PARAMETROS (pagina Proyector)
                         del disco a un 3 % del borde derecho), centro o
                         izquierda. Con la camara de superficie o rasante (la
                         mascara abierta) vuelve al centro y a su tamano.
+  Margenderecho 0,03    v8: el margen del mundo al borde derecho (con Alinear
+                        izquierda, al izquierdo), en fraccion del alto del
+                        cuadro. Negativo: el disco se sale un poco del borde.
+  Zoom 1                v8: amplia (>1) o encoge (<1) el render, el cuerpo con
+                        su mascara, desde su sitio; el marcador y los titulos
+                        no cambian. Con Alinear derecha el disco sigue pegado
+                        al margen derecho mientras quepa en el ancho.
   Capas (encendido)     v2: el marcador y los titulos encima de la mascara.
   Abrirfueraglobo (encendido)  con la camara de superficie o rasante, que
                         llenan el cuadro, la mascara se abre entera durante la
@@ -134,7 +149,7 @@ except NameError:
     CARPETA = '.'   # fuera de TouchDesigner (pruebas): la carpeta del repositorio
 exec(open(CARPETA + '/estratos_comun.py', encoding='utf-8').read())
 
-VERSION = 'proyector v7  (el marcador y el cuerpo con el mismo margen, un 3 %, sin calculos entre fotogramas)'
+VERSION = 'proyector v8  (los titulos centrados en la pantalla; Margenderecho y Zoom del render)'
 banner(VERSION)
 PROY_PATH = '/project1/PROYECTOR'
 
@@ -152,7 +167,7 @@ if nivel < 10:
 # EL MODULO: la geometria de la mascara, la mascara y el patron
 # -----------------------------------------------------------------------------
 
-PROYECTOR_MOD = r'''# proyector_mod (proyector v7): la mascara del planeta, el patron de calibracion, la
+PROYECTOR_MOD = r'''# proyector_mod (proyector v8): la mascara del planeta, el patron de calibracion, la
 # escala y el sitio del cuerpo (v7: sin calculos del marcador entre fotogramas).
 # tick() corre cada fotograma (latido_proyector): mira la camara del motor de FASE1
 # y, solo si algo cambio, recalcula la mascara y el patron y recuece sus Script TOP.
@@ -232,9 +247,12 @@ def geometria():
     ro, suave = radio_mascara(r, w, h, margen, suavidad, abrir)
     mascara = bool(_p('Mascara', True))
     margen = MARGEN_CUERPO * h
-    s, dx = colocacion(w, h, ro, suave, abrir, str(_p('Alinear', 'derecha')), margen, mascara)
+    lado_m = float(_p('Margenderecho', MARGEN_CUERPO)) * h     # v8: el margen derecho (o izquierdo)
+    zoom = max(0.05, float(_p('Zoom', 1.0)))                    # v8: el zoom del render
+    s, dx = colocacion(w, h, ro, suave, abrir, str(_p('Alinear', 'derecha')), margen, mascara, zoom, lado_m)
     return dict(w=w, h=h, r=r, lim=lim, alto=alto, ro=ro, suave=suave, abrir=abrir,
                 modo=cs.get('modo', 'globo'), mascara=mascara, dx=dx, s=s, margen=margen,
+                margen_lado=lado_m, zoom=zoom,
                 brillo=max(0.0, min(1.0, float(_p('Brillo', 1.0)))),
                 patron=str(_p('Patron', 'apagado')))
 
@@ -252,20 +270,23 @@ def escala_marcador(margen=MARGEN_CAPAS):
     return (w / 2.0 - m) / (w / 2.0 - px), (h / 2.0 - m) / (h / 2.0 - px)
 
 
-def colocacion(w, h, ro, suave, abrir, alinear, margen, mascara=True):
+def colocacion(w, h, ro, suave, abrir, alinear, margen, mascara=True, zoom=1.0, margen_lado=None):
     """v5: (escala, dx) del cuerpo. Lo mas grande posible: el disco entero (hasta el final
     del borde suave) de arriba abajo del cuadro menos margen px arriba y abajo. dx, en
-    pixeles (+ a la derecha): con 'derecha', el disco a margen px del borde derecho;
-    'izquierda', lo mismo al otro lado;
-    'centro' o si no cabe, 0. Sin mascara, (1, 0). Con la mascara abierta (camara de
-    superficie o rasante, abrir 0..1) vuelve a (1, 0)."""
+    pixeles (+ a la derecha): con 'derecha', el disco a margen_lado px del borde derecho
+    (v8; sin el, margen); 'izquierda', lo mismo al otro lado;
+    'centro' o si no cabe, 0. Sin mascara, (zoom, 0). Con la mascara abierta (camara de
+    superficie o rasante, abrir 0..1) vuelve a (zoom, 0). v8: zoom multiplica la escala."""
+    zoom = float(zoom)
+    if margen_lado is None:
+        margen_lado = margen
     if not mascara or not (0.0 < ro + suave < 1e9):
-        return 1.0, 0.0
+        return zoom, 0.0
     k = 1.0 - min(1.0, max(0.0, abrir))
-    s = 1.0 + ((h / 2.0 - margen) / (ro + suave) - 1.0) * k
+    s = zoom * (1.0 + ((h / 2.0 - margen) / (ro + suave) - 1.0) * k)
     if alinear not in ('derecha', 'izquierda'):
         return s, 0.0
-    libre = w / 2.0 - s * (ro + suave) - margen
+    libre = w / 2.0 - s * (ro + suave) - margen_lado
     if not (libre > 0.0):
         return s, 0.0
     d = libre * k
@@ -369,10 +390,10 @@ def tick(forzar=False):
 
 
 def poner_colocacion(g):
-    """v4: la escala y la x (fraccion del ancho) del cuerpo, y la x de los titulos, que le
-    siguen (sin escalar), directamente en sus Transform TOP (sin Desplazcuerpo)."""
+    """v4: la escala y la x (fraccion del ancho) del cuerpo, directamente en su Transform
+    TOP (sin Desplazcuerpo). v8: los titulos ya no le siguen: quietos, centrados."""
     tx = g['dx'] / float(g['w'])
-    for nm, vals in (('cuerpo', (('tx', tx), ('sx', g['s']), ('sy', g['s']))), ('titulos', (('tx', tx),))):
+    for nm, vals in (('cuerpo', (('tx', tx), ('sx', g['s']), ('sy', g['s']))), ('titulos', (('tx', 0.0),))):
         o = parent().op(nm)
         if o is None:
             continue
@@ -505,6 +526,8 @@ add_par(pr, page, 'float', 'Brillo', 'Brillo', 1.0, 0.0, 1.0, clamp=True)
 add_par(pr, page, 'toggle', 'Abrirfueraglobo', 'Abrir fuera del globo', True)
 add_par(pr, page, 'menu', 'Alinear', 'Alinear el cuerpo', 'derecha', menu=['derecha', 'centro', 'izquierda'],
         menu_labels=['Derecha', 'Centro', 'Izquierda'])
+add_par(pr, page, 'float', 'Margenderecho', 'Margen derecho del mundo (fraccion del alto)', 0.03, -0.25, 0.5)
+add_par(pr, page, 'float', 'Zoom', 'Zoom del render', 1.0, 0.25, 3.0)
 add_par(pr, page, 'toggle', 'Capas', 'Marcador y titulos encima de la mascara', True)
 FUERA = ('Desplazcuerpo', 'Desplazmarcadorx', 'Desplazmarcadory', 'Desplazx', 'Desplazy')   # v4 y v5
 quitados = []
@@ -536,7 +559,8 @@ add_par(pr, page, 'pulse', 'Abrirventana', 'Abrir ventana')
 add_par(pr, page, 'pulse', 'Cerrarventana', 'Cerrar ventana')
 add_par(pr, page, 'pulse', 'Prepararfase1', 'Preparar FASE1')
 add_par(pr, page, 'str', 'Fase1', 'FASE1', COMP_PATH)
-ok('pagina Proyector: Mascara, Margen 0,25, Suavidad 0,06, Brillo, Abrirfueraglobo, Alinear (derecha), Capas, '
+ok('pagina Proyector: Mascara, Margen 0,25, Suavidad 0,06, Brillo, Abrirfueraglobo, Alinear (derecha), '
+   'Margenderecho 0,03 y Zoom 1 (v8), Capas, '
    'Patron, encaje (Escala, Espejo, Volteo), tamano del proyector, Monitor y botones')
 
 mod = get_or_make(pr, 'textDAT', 'proyector_mod', -400, 200)
@@ -585,7 +609,7 @@ connect(recorte, imagen, 0)
 connect(recorte, mascara, 1)
 cuerpo = get_or_make(pr, 'transformTOP', 'cuerpo', 100, 50)     # v2: el cuerpo, a su sitio
 connect(cuerpo, recorte, 0)
-titulos = get_or_make(pr, 'transformTOP', 'titulos', 100, 300)  # los titulos, con el cuerpo
+titulos = get_or_make(pr, 'transformTOP', 'titulos', 100, 300)  # v8: los titulos, centrados en la pantalla
 connect(titulos, capa_tit, 0)
 marcador = get_or_make(pr, 'transformTOP', 'marcador', 200, 400)   # v7: el marcador entero, al 3 %
 connect(marcador, capa_mar, 0)
@@ -602,8 +626,9 @@ def fijo(o, pn, v):
 
 
 for t_, pn_, v_ in ((cuerpo, 'tx', 0.0), (cuerpo, 'sx', 1.0), (cuerpo, 'sy', 1.0), (titulos, 'tx', 0.0),
+                    (titulos, 'ty', 0.0), (titulos, 'sx', 1.0), (titulos, 'sy', 1.0),
                     (marcador, 'tx', 0.0), (marcador, 'ty', 0.0), (marcador, 'sx', SX), (marcador, 'sy', SY)):
-    fijo(t_, pn_, v_)                   # cuerpo y titulos: luego los pone proyector_mod
+    fijo(t_, pn_, v_)                   # cuerpo: luego lo pone proyector_mod; titulos: quietos (v8)
 sin_extend = []
 for t_ in (cuerpo, titulos, marcador):
     if not setmenu(t_, ['extend'], ['zero']):
@@ -658,7 +683,8 @@ try:
     out.color = (0.1, 0.8, 0.9)
 except Exception:
     pass
-ok('cadena: imagen x mascara -> cuerpo (maximizado, Alinear) -> con_patron -> titulos y marcador (al 3 %) '
+ok('cadena: imagen x mascara -> cuerpo (maximizado, Alinear, Zoom) -> con_patron -> titulos (centrados) y '
+   'marcador (al 3 %) '
    'encima (capas_si) -> encaje '
    '-> espejo -> ajuste -> salida_proyector')
 
@@ -705,9 +731,10 @@ for t_ in (mascara, patron):
 g = pm.ESTADO.get('geo')
 if g is not None:
     ok('mascara: planeta de %.0f px de radio en %d x %d; opaca hasta %.0f px, borde hasta %.0f px; el cuerpo '
-       'x %.3f (maximizado en vertical) y movido %+.0f px (Alinear %s, %.0f px del borde)'
-       % (g['r'], g['w'], g['h'], g['ro'], g['ro'] + g['suave'], g['s'], g['dx'], pr.par.Alinear.eval(),
-          g['margen']))
+       'x %.3f (maximizado en vertical, Zoom %g) y movido %+.0f px (Alinear %s, %.0f px del borde); los '
+       'titulos, centrados en la pantalla'
+       % (g['r'], g['w'], g['h'], g['ro'], g['ro'] + g['suave'], g['s'], g['zoom'], g['dx'],
+          pr.par.Alinear.eval(), g['margen_lado']))
 
 # como esta FASE1 para proyectar
 avisos = []                             # v4: el disco siempre cabe (el cuerpo se escala al alto)
@@ -739,7 +766,8 @@ def prueba(t):
     m = t.m
     mo = pr.op('proyector_mod').module
     guardar = dict((nm, getattr(pr.par, nm).eval()) for nm in
-                   ('Mascara', 'Margen', 'Suavidad', 'Brillo', 'Patron', 'Abrirfueraglobo', 'Alinear', 'Capas'))
+                   ('Mascara', 'Margen', 'Suavidad', 'Brillo', 'Patron', 'Abrirfueraglobo', 'Alinear', 'Capas',
+                    'Margenderecho', 'Zoom'))
     try:
         _prueba(t, m, mo, _m)
     finally:
@@ -757,6 +785,8 @@ def _prueba(t, m, mo, _m):
     pr.par.Abrirfueraglobo = True
     pr.par.Alinear = 'derecha'
     pr.par.Capas = True
+    pr.par.Margenderecho = 0.03
+    pr.par.Zoom = 1.0
 
     # 1. la cadena
     t.check('la cadena: FASE1/render x mascara, cuerpo, patron, titulos y marcador encima, encaje, espejo, ajuste '
@@ -808,15 +838,39 @@ def _prueba(t, m, mo, _m):
     cu = pr.op('cuerpo')
     tx = float(cu.par.tx.eval())
     t.check('Alinear derecha: el cuerpo, lo mas grande posible con un 3 %% de margen arriba, abajo y a la '
-            'derecha; los titulos se mueven igual; sin ningun Desplaz*',
+            'derecha; v8: los titulos quietos, centrados en la pantalla; sin ningun Desplaz*',
             abs(g['s'] * (g['ro'] + g['suave']) - (g['h'] / 2.0 - margen)) < 1e-6 and g['dx'] > 0.0
             and abs(borde - (g['w'] - margen)) <= 0.5 and abs(g['margen'] - margen) < 1e-9
             and abs(tx - g['dx'] / g['w']) < 1e-9 and abs(float(cu.par.sx.eval()) - g['s']) < 1e-9
             and abs(float(cu.par.sy.eval()) - g['s']) < 1e-9
-            and abs(float(pr.op('titulos').par.tx.eval()) - tx) < 1e-9
+            and float(pr.op('titulos').par.tx.eval()) == 0.0
             and int(pr.op('capas_si').par.index.eval()) == 1 and not any(has_par(pr, n) for n in FUERA),
             'x %.3f, movido %+.0f px (%.3f del ancho), el disco acaba a %.1f px de %d (margen %.1f px)'
             % (g['s'], g['dx'], tx, borde, g['w'], margen))
+
+    # 3b2. v8: Margenderecho y Zoom
+    pr.par.Margenderecho = 0.1
+    mo.tick()
+    gm_ = mo.ESTADO['geo']
+    borde_m = gm_['w'] / 2.0 + gm_['dx'] + gm_['s'] * (gm_['ro'] + gm_['suave'])
+    pr.par.Margenderecho = 0.03
+    pr.par.Zoom = 1.5
+    mo.tick()
+    gz = mo.ESTADO['geo']
+    borde_z = gz['w'] / 2.0 + gz['dx'] + gz['s'] * (gz['ro'] + gz['suave'])
+    tit_z = float(pr.op('titulos').par.tx.eval())
+    pr.par.Zoom = 1.0
+    mo.tick()
+    z_abierta = mo.colocacion(1280, 720, 300.0, 20.0, 1.0, 'derecha', 36.0, True, 2.0) == (2.0, 0.0)
+    z_sin = mo.colocacion(1280, 720, 300.0, 20.0, 0.0, 'derecha', 36.0, False, 0.5) == (0.5, 0.0)
+    t.check('v8: Margenderecho 0,1: el disco acaba a un 10 %% del alto del borde derecho (el de arriba y abajo '
+            'sigue al 3 %%); Zoom 1,5: el cuerpo x 1,5 y aun pegado a su margen derecho; los titulos, quietos; '
+            'el zoom tambien con la mascara abierta o sin mascara',
+            abs(borde_m - (gm_['w'] - 0.1 * gm_['h'])) <= 0.5 and abs(gm_['s'] - g['s']) < 1e-12
+            and abs(gz['s'] - 1.5 * g['s']) < 1e-9 and abs(borde_z - (gz['w'] - margen)) <= 0.5
+            and tit_z == 0.0 and z_abierta and z_sin and mo.ESTADO['geo']['dx'] == g['dx'],
+            'Margenderecho 0,1: acaba en %.1f; Zoom 1,5: x %.3f, movido %+.0f px, acaba en %.1f'
+            % (borde_m, gz['s'], gz['dx'], borde_z))
 
     # 3c. v7: el marcador entero, con una escala fija, al mismo 3 % de los bordes que el cuerpo
     sx, sy = mo.escala_marcador()
