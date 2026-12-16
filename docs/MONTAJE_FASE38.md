@@ -90,12 +90,14 @@ En cada fila de `trumpzilla`, el alfa lleva `cara + 16 × animación` (el sprite
 | `Inclinasprite` | 30 | Grados que se inclina hacia la vertical del planeta (180: del todo) |
 | `Brillosprite` | 1 | Multiplica la luz que recibe (0,1 a 3) |
 | `Sontrump` | encendido | (v4) Los sonidos de Trumpzilla |
-| `Carpetasontrump` | `D:/Docs/Mega/BattlinJack/stratos sounds/TRUMP` | (v4) La carpeta de los mp3 (relativa: desde la del `.toe`) |
+| `Carpetasontrump` | `sonidos/trump` | (v4) La carpeta de los mp3. v5: en el proyecto; una ruta relativa se busca en `src/` y luego en la carpeta del `.toe` |
 | `Volumensontrump` | 1 | (v4) El volumen de `son_trump_out` (0 a 2) |
 
 ### Los sonidos (v4: comun v114, motor v176)
 
 Cada vez que Trumpzilla **aparece** (evento `aparece`) o **se encuentra con otro monstruo** (la `lucha` con Godzilla, el `baile` con NefanyaMuto) suena un archivo al azar del array de los `.mp3` (y `.wav`) de `Carpetasontrump`, nunca el mismo dos veces seguidas. El array se relee en cada sonido: basta con dejar o quitar archivos en la carpeta. Suena por `son_trump` (Audio File In CHOP, Play Mode Sequential, sin Repeat; el motor le pone `file` y pulsa Cue Pulse) → `son_trump_out` (Audio Device Out CHOP). Un evento de hace más de 1,5 s (al recargar el motor) no suena. El Textport dice `SONIDO  Trumpzilla aparece: archivo.mp3`.
+
+**Los mp3, en el proyecto (v5).** Van en `sonidos/trump/` del repositorio, como `sprites/`: copia la carpeta `sonidos/` en la de los scripts (`src/sonidos/trump/`). Un proyecto que tenía la carpeta de la v4 (`D:/Docs/.../TRUMP`) pasa a `sonidos/trump` al relanzar la fase 38, una sola vez.
 
 Los nombres de los parámetros del Audio File In (`playmode`, `repeat`, `cuepulse`) no están comprobados en TouchDesigner: si alguno no está, el informe lo dice con `..` y hay que ponerlo a mano.
 
