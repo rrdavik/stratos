@@ -1,7 +1,7 @@
 # Estratos · Montaje
 ## El proyector: el planeta solo, flotando en la oscuridad
 
-*`proyector.py` (proyector v8). No es una fase: no cambia el nivel ni el mundo. Monta `/project1/PROYECTOR`, al lado de FASE1, con la salida para el proyector. El proyector ilumina el planeta, con un borde suave y un poco de margen, y nada más. Fuera del disco, la imagen es negro absoluto (0, 0, 0).*
+*`proyector.py` (proyector v9). No es una fase: no cambia el nivel ni el mundo. Monta `/project1/PROYECTOR`, al lado de FASE1, con la salida para el proyector. El proyector ilumina el planeta, con un borde suave y un poco de margen, y nada más. Fuera del disco, la imagen es negro absoluto (0, 0, 0).*
 
 ---
 
@@ -75,6 +75,7 @@ Con el `Encuadre` de siempre (0,85, 1280 × 720) el planeta mide 306 px de radio
 | `Alinear` | derecha | Dónde va el cuerpo, lo más grande posible con un 3 % de margen: derecha, centro o izquierda. |
 | `Margenderecho` | 0,03 | v8: margen del mundo al borde derecho (con `Alinear` = izquierda, al izquierdo), en fracción del alto del cuadro. Negativo: el disco se sale un poco. |
 | `Zoom` | 1 | v8: amplía (> 1) o encoge (< 1) solo el render (el cuerpo con su máscara), sin tocar el marcador ni los títulos. También con la máscara abierta. |
+| `Mascarahasta` | lo más alto posible | v9: hasta dónde llega la máscara como mínimo: lo más alto posible (torres y coronas incluidas: no se corta nada), el límite de las formaciones, o el planeta (solo `Margen`, como hasta la v8). `Margen` la abre más si llega más lejos. Con más máscara el planeta sale más pequeño, porque el disco cabe de arriba abajo; `Zoom` lo agranda. |
 | `Capas` | encendido | El marcador y los títulos encima de la máscara. |
 | `Patron` | apagado | apagado / disco (blanco: lo que ilumina) / retícula (ver abajo). |
 | `Escala` | 1 | Agranda o encoge la imagen entera (máscara incluida). v7: vuelve a 1 al relanzar (por encima de 1, el marcador se sale del cuadro). |
