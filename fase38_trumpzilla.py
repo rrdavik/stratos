@@ -108,7 +108,7 @@ except NameError:
     CARPETA = '.'   # fuera de TouchDesigner (pruebas): la carpeta del repositorio
 exec(open(CARPETA + '/estratos_comun.py', encoding='utf-8').read())
 
-VERSION = 'fase38 v7  (delay y reverb en los sonidos de Trumpzilla; v6: suenan aunque Carpetasontrump no se evalue, y queda en constante; v5: los sonidos de Trumpzilla en el proyecto: sonidos/trump; v4: los sonidos de Trumpzilla: un mp3 al azar al aparecer y al encontrarse con otro monstruo; v3: pagina Monstruos; los tres sprites con la misma claridad)'
+VERSION = 'fase38 v8  (v8: autoprueba: callbacks de son_trump_fx por su nombre (en TouchDesigner es el DAT); v7: delay y reverb en los sonidos de Trumpzilla; v6: suenan aunque Carpetasontrump no se evalue, y queda en constante; v5: los sonidos de Trumpzilla en el proyecto: sonidos/trump; v4: los sonidos de Trumpzilla: un mp3 al azar al aparecer y al encontrarse con otro monstruo; v3: pagina Monstruos; los tres sprites con la misma claridad)'
 banner(VERSION)
 
 base = require_base(38)
@@ -492,14 +492,31 @@ def _prueba_sonidos(t, m):
                 and apagado is None and str(o.par.file.eval()) == '',
                 ' '.join(x.rsplit('/', 1)[-1] for x in sonidos))
         fx, out = base.op('son_trump_fx'), base.op('son_trump_out')
+        # v8: en TouchDesigner callbacks.eval() es el DAT (su str, la ruta entera): por su nombre
+        mal = []
+        if o is None or fx is None or out is None:
+            mal.append('falta %s' % ', '.join(n for n, x in (('son_trump', o), ('son_trump_fx', fx),
+                                                              ('son_trump_out', out)) if x is None))
+        else:
+            if [x.name for x in fx.inputs] != ['son_trump']:
+                mal.append('son_trump_fx <- %s' % [x.name for x in fx.inputs])
+            if [x.name for x in out.inputs] != ['son_trump_fx']:
+                mal.append('son_trump_out <- %s' % [x.name for x in out.inputs])
+            rep = getattr(o.par, 'repeat', None) or getattr(o.par, 'loop', None)
+            rv = rep.eval() if rep is not None else False
+            if (rv not in ('off', '0', 'none') if isinstance(rv, str) else bool(rv)):
+                mal.append('son_trump en bucle (%s = %r)' % (rep.name, rv))
+            cb = fx.par.callbacks.eval()
+            cbn = getattr(cb, 'name', str(cb or '').rsplit('/', 1)[-1])
+            if cbn != 'son_trump_fx_callbacks':
+                mal.append('callbacks %r' % cbn)
+            cbo = base.op('son_trump_fx_callbacks')
+            if cbo is None or 'son_fx_cook' not in cbo.text:
+                mal.append('son_trump_fx_callbacks sin son_fx_cook')
+            if 'Volumensontrump' not in (out.par.volume.expr or ''):
+                mal.append('volume %r' % (out.par.volume.expr or ''))
         t.check('v7: son_trump (Audio File In) -> son_trump_fx (Script CHOP, son_fx_cook) -> son_trump_out (Audio '
-                'Device Out), sin bucle, con el volumen de Volumensontrump',
-                o is not None and fx is not None and out is not None
-                and list(fx.inputs) == [o] and list(out.inputs) == [fx]
-                and not bool(o.par.repeat.eval())
-                and str(fx.par.callbacks.eval()) == 'son_trump_fx_callbacks'
-                and 'son_fx_cook' in base.op('son_trump_fx_callbacks').text
-                and 'Volumensontrump' in (out.par.volume.expr or ''))
+                'Device Out), sin bucle, con el volumen de Volumensontrump', not mal, '; '.join(mal))
         _prueba_carpeta(t, m, d)
     finally:
         m._SON['vistos'].clear()
