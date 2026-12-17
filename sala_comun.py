@@ -27,7 +27,7 @@
 #   contrato()          el modulo contrato_sala (la luz por DMX)
 # =============================================================================
 
-COMUN_VERSION = 'sala_comun v10  (punto_de_celda con la sala en la pantalla: el punto del suelo mas cercano, m.uv_cercano; las demos, con la sala y el paso de antes del motor v178 (Mapeosala latlon; GENoZilla, Pasomonstruo 32 y Pasogrande 16); v9: Aparece GENoZilla: el fallo cuenta segundo a segundo lo que hace el monstruo y si esta Godzilla; v8: el fallo dice donde aparecio, lo que comio y lo que tenia al lado; v7: probabilidad, el grupo: P >= 0,65 (antes 0,75; en TouchDesigner daba 0,73 creciendo la testigo) y el fallo dice que condicion no se cumple; v6: El grito no espera conchas: cava 2 y, si no las hay, encuentra el agua; v5: Canal: con 3 conchas o mas debajo la zanja de la fila queda seca y vale; v4: Cebo y zanja trampa no espera: entierra una concha y la fila cava hasta el agua; v3: el rider: tres focos, a los lados de la proyeccion y encima de la entrada; v2: probabilidad: el grupo, en una casilla interior y dentro de la camara; v1, M3: lo comun a la sala y a FASE1)'
+COMUN_VERSION = 'sala_comun v11  (v11: demo huella, Quietos construyen: un quieto construye si crece alguna de las celdas donde sono su musica (el giro trae celdas nuevas bajo la sala); v10: punto_de_celda con la sala en la pantalla: el punto del suelo mas cercano, m.uv_cercano; las demos, con la sala y el paso de antes del motor v178 (Mapeosala latlon; GENoZilla, Pasomonstruo 32 y Pasogrande 16); v9: Aparece GENoZilla: el fallo cuenta segundo a segundo lo que hace el monstruo y si esta Godzilla; v8: el fallo dice donde aparecio, lo que comio y lo que tenia al lado; v7: probabilidad, el grupo: P >= 0,65 (antes 0,75; en TouchDesigner daba 0,73 creciendo la testigo) y el fallo dice que condicion no se cumple; v6: El grito no espera conchas: cava 2 y, si no las hay, encuentra el agua; v5: Canal: con 3 conchas o mas debajo la zanja de la fila queda seca y vale; v4: Cebo y zanja trampa no espera: entierra una concha y la fila cava hasta el agua; v3: el rider: tres focos, a los lados de la proyeccion y encima de la entrada; v2: probabilidad: el grupo, en una casilla interior y dentro de la camara; v1, M3: lo comun a la sala y a FASE1)'
 
 import math
 
@@ -1040,10 +1040,12 @@ CASOS_PROBABILIDAD = [
                          'mundo.')]),
 ]
 
+HUELLA_QUIETOS = ((2.5, 3.0), (8.0, 2.0), (3.0, 6.5), (8.5, 6.0))    # (columna, fila) de la demo web
+
 CASOS_HUELLA = [
     dict(nombre='Quietos, construyen', sub='Nadie pasa sin dejar algo: al llegar, al pararse y al construir.',
          dur=24.0, pars=dict(), musica=True, foco='quietos',
-         coreo=[[1.2 * j, j, ('suelo',) + d] for j, d in enumerate(((2.5, 3.0), (8.0, 2.0), (3.0, 6.5), (8.5, 6.0)))]
+         coreo=[[1.2 * j, j, ('suelo',) + d] for j, d in enumerate(HUELLA_QUIETOS)]
          + [[18.0 + 0.4 * j, j, _FUERA] for j in range(4)],
          rotulos=[(0.0, 'Al entrar, cada persona deja una inclusion con probabilidad {probllegada}.'),
                   (5.0, 'Quietos {tparada} s, una inclusion segura en su celda: guarda el escalon de la celda.'),
@@ -1915,7 +1917,8 @@ def refs_caso(demo, k, c1, F, W, libres):
         r['testigo'] = t_
         r['control'] = ctrl
     elif demo == 'huella' and k == 0:
-        r['quietos'] = [cel(cx, cy) for cx, cy in ((2.5, 3.0), (8.0, 2.0), (3.0, 6.5), (8.5, 6.0))]
+        r['quietos'] = [cel(cx, cy) for cx, cy in HUELLA_QUIETOS]
+        r['quietos_cas'] = [m.demo_casilla(c1, cx, cy) for cx, cy in HUELLA_QUIETOS]
     elif demo == 'huella' and k == 1:
         r['fila'] = _fila_central(F, c1, libres, 5)
         fc = []
@@ -1986,6 +1989,9 @@ def musica_quietos(F, now):
             continue
         hechas.add(x)
         _nota(F, W, c1, x, now, MUSICA_CADA)
+        mc = (_GZ.get('reg') or {}).setdefault('musica_celdas', {})    # v11: por casilla, donde sono
+        if x not in mc.setdefault(k, []):
+            mc[k].append(x)
         n += 1
     return n
 
@@ -2105,10 +2111,25 @@ def _comprobar_caso(F, demo, k, reg, now):
         return (not faltan, que + ', la testigo %s, una persona %.2f%s'
                 % ('crece' if sube else 'no crece', p1, ' [falla: %s]' % '; '.join(faltan) if faltan else ''))
     if demo == 'huella' and k == 0:
-        q = [x for x in (_GZ.get('refs') or {}).get('quietos', ()) if x is not None]
-        suben = [x for x in q if W['occ'][x] > occ0[x]]
-        return incl >= 4 and len(suben) >= 3, '%d inclusiones dejadas, %d de %d celdas construyen (%s)' % (
-            incl, len(suben), len(q), ', '.join('celda %s occ %s -> %s' % (x, occ0[x], W['occ'][x]) for x in q))
+        # v11: el giro trae celdas nuevas bajo la sala: un quieto suena en varias celdas seguidas
+        # (las que pasan bajo su casilla), no solo en la que tenia debajo al empezar. Construye si
+        # crece alguna de las celdas donde sono su musica (la de su casilla o una vecina: el desenfoque)
+        cols = F.m.rejilla_sala(c1)[0]
+        mc = reg.get('musica_celdas') or {}
+        qs = list((_GZ.get('refs') or {}).get('quietos_cas') or ())
+        suben, partes = 0, []
+        for q in qs:
+            cels = []
+            for kk in sorted(mc, key=lambda a: (abs(a % cols - q % cols) + abs(a // cols - q // cols), a)):
+                if abs(kk % cols - q % cols) <= 1 and abs(kk // cols - q // cols) <= 1:
+                    cels += [x for x in mc[kk] if x not in cels]
+            crecen = [x for x in cels if W['occ'][x] > occ0[x]]
+            suben += bool(crecen)
+            partes.append('casilla %d: %d de %d celdas crecen%s' % (
+                q, len(crecen), len(cels), ' (%s)' % ', '.join('%d occ %d -> %d' % (x, occ0[x], W['occ'][x])
+                                                              for x in crecen[:3]) if crecen else ''))
+        return incl >= 4 and suben >= 3, '%d inclusiones dejadas, %d de %d quietos construyen (%s)' % (
+            incl, suben, len(qs), '; '.join(partes))
     if demo == 'huella':
         e = reg.get('esc') or {}
         pr = reg.get('esc_prof') or []
