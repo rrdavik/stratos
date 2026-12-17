@@ -139,7 +139,7 @@ except NameError:
     CARPETA = '.'   # fuera de TouchDesigner (pruebas): la carpeta del repositorio
 exec(open(CARPETA + '/estratos_comun.py', encoding='utf-8').read())
 
-VERSION = 'fase22 v6  (v6: Sensor kinect por defecto; la sala a salvo en sala_config.json; el aviso de la camara en actuacion; Kinectsegura; v4: autoprueba: Sensor en modo constante al probar cada aparato, y vuelve a su expresion; v3, motor v178: la sala en la pantalla, Mapeosala, y del tamano de lo que ve la camara, Salaalcance; v2: camara cenital: Femto o Kinect v2, densidad por casilla y sorteo de cada senal)'
+VERSION = 'fase22 v7  (v7, motor v182: el aviso de la camara tambien con la fase 45 (Demosala = vacia no es una demo); v6: Sensor kinect por defecto; la sala a salvo en sala_config.json; el aviso de la camara en actuacion; Kinectsegura; v4: autoprueba: Sensor en modo constante al probar cada aparato, y vuelve a su expresion; v3, motor v178: la sala en la pantalla, Mapeosala, y del tamano de lo que ve la camara, Salaalcance; v2: camara cenital: Femto o Kinect v2, densidad por casilla y sorteo de cada senal)'
 banner(VERSION)
 
 base = require_base(22)
@@ -766,6 +766,8 @@ def _prueba_v6(t, m, nuevo, imagenes):
 
     # 10. el aviso de la camara: solo con Fuente = camara, tras Avisocamara s, y se va al recuperarse
     base.par.Avisocamara = 5.0
+    if has_par(base, 'Demosala'):       # v7: sin demo ('vacia', no ''): con una demo elegida no se avisa
+        base.par.Demosala = 'vacia'
     base.par.Sensor = 'kinect'
     base.par.Fuente = 'camara'
     W, c = nuevo()
@@ -816,7 +818,7 @@ def _prueba_v6(t, m, nuevo, imagenes):
                 m.aviso_reset()
                 for _ in range(8):
                     m.aviso_camara_tick(m.cfg(), 100.0 + _, m.camara_falla(m.cfg(), None, False))
-            base.par.Demosala = ''
+            base.par.Demosala = 'vacia'
             t.check('con una demo de la sala (Demosala) no avisa', not m.aviso_camara())
     else:
         t.check('con el aparato enchufado (%s) no hay aviso' % m.camara_encontrada(m.cfg())[1],
