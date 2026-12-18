@@ -144,7 +144,7 @@ except NameError:
     CARPETA = '.'   # fuera de TouchDesigner (pruebas): la carpeta del repositorio
 exec(open(CARPETA + '/estratos_comun.py', encoding='utf-8').read())
 
-VERSION = 'fase22 v8  (v8, motor v183: la rejilla de la Kinect en el globo, Rejillakinect; v7, motor v182: el aviso de la camara tambien con la fase 45 (Demosala = vacia no es una demo); v6: Sensor kinect por defecto; la sala a salvo en sala_config.json; el aviso de la camara en actuacion; Kinectsegura; v4: autoprueba: Sensor en modo constante al probar cada aparato, y vuelve a su expresion; v3, motor v178: la sala en la pantalla, Mapeosala, y del tamano de lo que ve la camara, Salaalcance; v2: camara cenital: Femto o Kinect v2, densidad por casilla y sorteo de cada senal)'
+VERSION = 'fase22 v10  (v10, motor v184: Tamcasilla hasta 0,2 m (antes 0,25); v9: autoprueba de la rejilla: cuenta solo los listones ambar (con la fase 24 la loseta sale del mismo ambar); v8, motor v183: la rejilla de la Kinect en el globo, Rejillakinect; v7, motor v182: el aviso de la camara tambien con la fase 45 (Demosala = vacia no es una demo); v6: Sensor kinect por defecto; la sala a salvo en sala_config.json; el aviso de la camara en actuacion; Kinectsegura; v4: autoprueba: Sensor en modo constante al probar cada aparato, y vuelve a su expresion; v3, motor v178: la sala en la pantalla, Mapeosala, y del tamano de lo que ve la camara, Salaalcance; v2: camara cenital: Femto o Kinect v2, densidad por casilla y sorteo de cada senal)'
 banner(VERSION)
 
 base = require_base(22)
@@ -183,7 +183,12 @@ add_par(base, page, 'toggle', 'Rejillakinect', 'Rejilla de la Kinect en el globo
 # rejilla
 add_par(base, page, 'float', 'Anchosala', 'Ancho del suelo cubierto (m)', 5.4, 1.0, 20.0)
 add_par(base, page, 'float', 'Fondosala', 'Fondo del suelo cubierto (m)', 4.5, 1.0, 20.0)
-add_par(base, page, 'float', 'Tamcasilla', 'Lado de casilla (m)', 0.5, 0.25, 1.0, clamp=True)
+add_par(base, page, 'float', 'Tamcasilla', 'Lado de casilla (m)', 0.5, m.TAM_CASILLA_MIN, 1.0, clamp=True)
+try:                                    # v10: el minimo, tambien en un proyecto que ya lo tenia (0,25)
+    base.par.Tamcasilla.min = base.par.Tamcasilla.normMin = m.TAM_CASILLA_MIN
+    base.par.Tamcasilla.clampMin = True
+except Exception:
+    pass
 add_par(base, page, 'float', 'Desenfoque', 'Radio de reparto (m)', 1.0, 0.0, 2.0, clamp=True)
 add_par(base, page, 'float', 'Ocupacionllena', 'Suelo ocupado de una casilla llena', 0.6, 0.1, 1.0, clamp=True)
 add_par(base, page, 'float', 'Subida', 'Densidad: subida (s)', 2.0, 0.0, 20.0, clamp=True)
@@ -801,6 +806,17 @@ def _prueba_rejilla(t, m, nuevo, imagenes, vaciar):
     base.par.Rejillakinect = False
     sin = m.build_instances(W, m.cfg(), absTime.seconds).get('rejilla_kinect', None)
     base.par.Rejillakinect = True
+    # v10: las casillas, hasta 0,2 m
+    tam0 = float(base.par.Tamcasilla.eval())
+    base.par.Tamcasilla = 0.2
+    c2 = m.cfg()
+    cr = m.rejilla_sala(c2)
+    base.par.Tamcasilla = tam0
+    t.check('v10: Tamcasilla baja hasta 0,2 m (su minimo y el del motor): %.1f x %.1f m en %d x %d casillas'
+            % (c2['ancho_sala'], c2['fondo_sala'], cr[0], cr[1]),
+            abs(c2['tam_casilla'] - 0.2) < 1e-9 and float(base.par.Tamcasilla.min) <= 0.2 + 1e-9
+            and cr == (int(round(c2['ancho_sala'] / 0.2)), int(round(c2['fondo_sala'] / 0.2))),
+            'tam %.3f, minimo %s' % (c2['tam_casilla'], base.par.Tamcasilla.min))
     t.check('v8: Rejillakinect apagado, sin rejilla; la geometria rejilla_kinect esta en el render',
             sin == [] and base.op('rejilla_kinect') is not None
             and 'rejilla_kinect' in str(base.op('render').par.geometry.val).split(), '%r' % (sin,))
