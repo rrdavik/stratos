@@ -25,7 +25,7 @@
 # guardar el .toe y a recargar el motor.
 # =============================================================================
 
-MOTOR_VERSION = 'motor v183'      # v183: la rejilla de la Kinect en el globo (Rejillakinect: las celdas que lee la camara en cian, las que tienen gente en ambar); v182: el aviso de la camara sale tambien con la fase 45 (Demosala = vacia no es una demo; Kinectsegura pone vacia, no ''); v181: la sala a salvo (sala_config.json: Guardarsala, Restaurarsala, al Capturarfondo), el aviso de la camara en actuacion (aviso_camara, Avisocamara) y Kinectsegura; v180: delay y reverb en los sonidos de Trumpzilla (son_trump_fx: Delaytrump, Tiempodelay, Feedbackdelay, Reverbtrump, Salareverb); v179: los sonidos de Trumpzilla suenan aunque Carpetasontrump no se evalue (candidatas: eval, expr como ruta, val, sonidos/trump) y lo avisan; v178: la sala en la pantalla (Mapeosala = pantalla: el suelo es lo que se ve del planeta y no gira con el mundo), del tamano de lo que ve la camara (Salaalcance), la camara de juego recentra al llegar el monstruo al borde de la sala y para al centrarlo, y cada movimiento de un monstruo, 16 pasos de juego; v177: los sonidos de Trumpzilla, en el proyecto (sonidos/trump: relativa, desde src/ o la carpeta del .toe); v176: los sonidos de Trumpzilla (un mp3 al azar de Carpetasontrump al aparecer y al encontrarse con Godzilla o NefanyaMuto); v175: en Aparece GENoZilla, la presa que mas comida le da por paso que anda; v174: en Aparece GENoZilla, mientras es pequeno, va a la presa mas cercana (lo que le cuesta andar); v173: en Aparece GENoZilla aparece donde su primera presa es una vecina de la cara visible; v172: en Aparece GENoZilla el monstruo aparece junto a lo que puede comer pequeno (en un mundo casi lleno no llegaba a grande); v171: la partida GENoZilla acaba tambien al colapso numero Rondas; v170: con la partida acabada, el reloj del marcador cuenta atras hasta la siguiente; v169: cada partida acabada deja su linea bajo el marcador y otra empieza a los Reiniciopartida s (6 min); v168: el mal se hereda y NefanyaMuto sale con el mal; v167: en el juego, la camara recentra al monstruo del mal; el historial, en docs/HISTORIAL_MOTOR.md
+MOTOR_VERSION = 'motor v184'      # v184: Tamcasilla hasta 0,2 m (TAM_CASILLA_MIN; antes 0,25); v183: la rejilla de la Kinect en el globo (Rejillakinect: las celdas que lee la camara en cian, las que tienen gente en ambar); v182: el aviso de la camara sale tambien con la fase 45 (Demosala = vacia no es una demo; Kinectsegura pone vacia, no ''); v181: la sala a salvo (sala_config.json: Guardarsala, Restaurarsala, al Capturarfondo), el aviso de la camara en actuacion (aviso_camara, Avisocamara) y Kinectsegura; v180: delay y reverb en los sonidos de Trumpzilla (son_trump_fx: Delaytrump, Tiempodelay, Feedbackdelay, Reverbtrump, Salareverb); v179: los sonidos de Trumpzilla suenan aunque Carpetasontrump no se evalue (candidatas: eval, expr como ruta, val, sonidos/trump) y lo avisan; v178: la sala en la pantalla (Mapeosala = pantalla: el suelo es lo que se ve del planeta y no gira con el mundo), del tamano de lo que ve la camara (Salaalcance), la camara de juego recentra al llegar el monstruo al borde de la sala y para al centrarlo, y cada movimiento de un monstruo, 16 pasos de juego; v177: los sonidos de Trumpzilla, en el proyecto (sonidos/trump: relativa, desde src/ o la carpeta del .toe); v176: los sonidos de Trumpzilla (un mp3 al azar de Carpetasontrump al aparecer y al encontrarse con Godzilla o NefanyaMuto); v175: en Aparece GENoZilla, la presa que mas comida le da por paso que anda; v174: en Aparece GENoZilla, mientras es pequeno, va a la presa mas cercana (lo que le cuesta andar); v173: en Aparece GENoZilla aparece donde su primera presa es una vecina de la cara visible; v172: en Aparece GENoZilla el monstruo aparece junto a lo que puede comer pequeno (en un mundo casi lleno no llegaba a grande); v171: la partida GENoZilla acaba tambien al colapso numero Rondas; v170: con la partida acabada, el reloj del marcador cuenta atras hasta la siguiente; v169: cada partida acabada deja su linea bajo el marcador y otra empieza a los Reiniciopartida s (6 min); v168: el mal se hereda y NefanyaMuto sale con el mal; v167: en el juego, la camara recentra al monstruo del mal; el historial, en docs/HISTORIAL_MOTOR.md
 
 import math
 import time as _time
@@ -16087,6 +16087,9 @@ def reiniciar_cuentas():
     _SALA['cuentas'] = dict(crear=[0, 0], erosionar=[0, 0])
 
 
+TAM_CASILLA_MIN = 0.2            # motor v184: m, el lado de casilla mas pequeno (Tamcasilla; antes 0,25)
+
+
 def rejilla_sala(cfg):
     """(columnas, filas) de casillas: Anchosala x Fondosala en casillas de Tamcasilla."""
     t = max(0.05, float(cfg['tam_casilla']))
@@ -23253,7 +23256,7 @@ def cfg():
                  archivo_fondo=str(_p('Archivofondo', c['archivo_fondo'])).strip(),
                  ancho_sala=max(0.5, _p('Anchosala', c['ancho_sala'])),
                  fondo_sala=max(0.5, _p('Fondosala', c['fondo_sala'])),
-                 tam_casilla=max(0.25, min(1.0, _p('Tamcasilla', c['tam_casilla']))),
+                 tam_casilla=max(TAM_CASILLA_MIN, min(1.0, _p('Tamcasilla', c['tam_casilla']))),
                  desenfoque=max(0.0, _p('Desenfoque', c['desenfoque'])),
                  ocupacion_llena=max(0.1, min(1.0, _p('Ocupacionllena', c['ocupacion_llena']))),
                  subida=max(0.0, _p('Subida', c['subida'])), bajada=max(0.0, _p('Bajada', c['bajada'])),
