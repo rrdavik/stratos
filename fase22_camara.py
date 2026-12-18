@@ -144,7 +144,7 @@ except NameError:
     CARPETA = '.'   # fuera de TouchDesigner (pruebas): la carpeta del repositorio
 exec(open(CARPETA + '/estratos_comun.py', encoding='utf-8').read())
 
-VERSION = 'fase22 v8  (v8, motor v183: la rejilla de la Kinect en el globo, Rejillakinect; v7, motor v182: el aviso de la camara tambien con la fase 45 (Demosala = vacia no es una demo); v6: Sensor kinect por defecto; la sala a salvo en sala_config.json; el aviso de la camara en actuacion; Kinectsegura; v4: autoprueba: Sensor en modo constante al probar cada aparato, y vuelve a su expresion; v3, motor v178: la sala en la pantalla, Mapeosala, y del tamano de lo que ve la camara, Salaalcance; v2: camara cenital: Femto o Kinect v2, densidad por casilla y sorteo de cada senal)'
+VERSION = 'fase22 v9  (v9: autoprueba de la rejilla: cuenta solo los listones ambar (con la fase 24 la loseta sale del mismo ambar); v8, motor v183: la rejilla de la Kinect en el globo, Rejillakinect; v7, motor v182: el aviso de la camara tambien con la fase 45 (Demosala = vacia no es una demo); v6: Sensor kinect por defecto; la sala a salvo en sala_config.json; el aviso de la camara en actuacion; Kinectsegura; v4: autoprueba: Sensor en modo constante al probar cada aparato, y vuelve a su expresion; v3, motor v178: la sala en la pantalla, Mapeosala, y del tamano de lo que ve la camara, Salaalcance; v2: camara cenital: Femto o Kinect v2, densidad por casilla y sorteo de cada senal)'
 banner(VERSION)
 
 base = require_base(22)
