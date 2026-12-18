@@ -108,7 +108,7 @@ except NameError:
     CARPETA = '.'   # fuera de TouchDesigner (pruebas): la carpeta del repositorio
 exec(open(CARPETA + '/estratos_comun.py', encoding='utf-8').read())
 
-VERSION = 'fase38 v8  (v8: autoprueba: callbacks de son_trump_fx por su nombre (en TouchDesigner es el DAT); v7: delay y reverb en los sonidos de Trumpzilla; v6: suenan aunque Carpetasontrump no se evalue, y queda en constante; v5: los sonidos de Trumpzilla en el proyecto: sonidos/trump; v4: los sonidos de Trumpzilla: un mp3 al azar al aparecer y al encontrarse con otro monstruo; v3: pagina Monstruos; los tres sprites con la misma claridad)'
+VERSION = 'fase38 v9  (v9: autoprueba: son_trump en bypass con los mp3 vacios de prueba (sin errores File format not recognized); v8: autoprueba: callbacks de son_trump_fx por su nombre (en TouchDesigner es el DAT); v7: delay y reverb en los sonidos de Trumpzilla; v6: suenan aunque Carpetasontrump no se evalue, y queda en constante; v5: los sonidos de Trumpzilla en el proyecto: sonidos/trump; v4: los sonidos de Trumpzilla: un mp3 al azar al aparecer y al encontrarse con otro monstruo; v3: pagina Monstruos; los tres sprites con la misma claridad)'
 banner(VERSION)
 
 base = require_base(38)
@@ -456,6 +456,15 @@ def _prueba_sonidos(t, m):
     import shutil
     import tempfile
     d = tempfile.mkdtemp(prefix='son_trump_')
+    # v9: los mp3 de prueba estan vacios: son_trump en bypass mientras tanto, para que no intente
+    # abrirlos (TouchDesigner dejaba en el registro de errores 'File format not recognized')
+    so = base.op('son_trump')
+    byp = bool(getattr(so, 'bypass', False)) if so is not None else False
+    try:
+        if so is not None:
+            so.bypass = True
+    except Exception:
+        pass
     try:
         for f in ('b.mp3', 'a.MP3', 'c.mp3', 'notas.txt'):
             open(os.path.join(d, f), 'wb').close()
@@ -522,6 +531,12 @@ def _prueba_sonidos(t, m):
         m._SON['vistos'].clear()
         m._SON['vistos'].update(vistos)
         m._SON['ultimo'] = None
+        try:
+            if so is not None:
+                so.par.file = ''
+                so.bypass = byp
+        except Exception:
+            pass
         shutil.rmtree(d, ignore_errors=True)
     _prueba_fx(t, m)
 

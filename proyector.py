@@ -156,7 +156,7 @@ except NameError:
     CARPETA = '.'   # fuera de TouchDesigner (pruebas): la carpeta del repositorio
 exec(open(CARPETA + '/estratos_comun.py', encoding='utf-8').read())
 
-VERSION = 'proyector v10  (v10: autoprueba del publico en el proyector, centro y esquina, dentro de la mascara; v9: la mascara llega a las formaciones, Mascarahasta)'
+VERSION = 'proyector v11  (v11: autoprueba del publico con la vista de la sala del giro de verdad, no la fija de run_test; v10: autoprueba del publico en el proyector, centro y esquina, dentro de la mascara; v9: la mascara llega a las formaciones, Mascarahasta)'
 banner(VERSION)
 PROY_PATH = '/project1/PROYECTOR'
 
@@ -1032,6 +1032,12 @@ def _prueba_publico(t, m, mo, _m):
             guarda[nm] = getattr(fase1.par, nm).eval()
     tb = fase1.op('sala_personas')
     filas0 = [[c_.val for c_ in tb.row(r)] for r in range(tb.numRows)]
+    # v11: run_test fija la vista de la sala sin giro (vista_fija); el render y anillo_en_pantalla van
+    # con el giro de este fotograma: aqui la vista suelta, la de verdad (si no, con el planeta girado,
+    # la celda de la persona del centro caia en la cara de atras: de cara 0/8)
+    fija = getattr(m, '_CACHE', {}).get('vista_fija') is not None and hasattr(m, 'vista_fija')
+    if fija:
+        m.vista_fija(False)
     try:
         fase1.par.Modoactuacion = True
         fase1.par.Modocamara = 'globo'
@@ -1105,6 +1111,8 @@ def _prueba_publico(t, m, mo, _m):
         for f in filas0:
             tb.appendRow(f)
         m.sala_reset()
+        if fija:
+            m.vista_fija(True)
 
 
 run_test(fase1, prueba)
