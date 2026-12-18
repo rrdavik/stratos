@@ -25,7 +25,7 @@
 # guardar el .toe y a recargar el motor.
 # =============================================================================
 
-MOTOR_VERSION = 'motor v182'      # v182: el aviso de la camara sale tambien con la fase 45 (Demosala = vacia no es una demo; Kinectsegura pone vacia, no ''); v181: la sala a salvo (sala_config.json: Guardarsala, Restaurarsala, al Capturarfondo), el aviso de la camara en actuacion (aviso_camara, Avisocamara) y Kinectsegura; v180: delay y reverb en los sonidos de Trumpzilla (son_trump_fx: Delaytrump, Tiempodelay, Feedbackdelay, Reverbtrump, Salareverb); v179: los sonidos de Trumpzilla suenan aunque Carpetasontrump no se evalue (candidatas: eval, expr como ruta, val, sonidos/trump) y lo avisan; v178: la sala en la pantalla (Mapeosala = pantalla: el suelo es lo que se ve del planeta y no gira con el mundo), del tamano de lo que ve la camara (Salaalcance), la camara de juego recentra al llegar el monstruo al borde de la sala y para al centrarlo, y cada movimiento de un monstruo, 16 pasos de juego; v177: los sonidos de Trumpzilla, en el proyecto (sonidos/trump: relativa, desde src/ o la carpeta del .toe); v176: los sonidos de Trumpzilla (un mp3 al azar de Carpetasontrump al aparecer y al encontrarse con Godzilla o NefanyaMuto); v175: en Aparece GENoZilla, la presa que mas comida le da por paso que anda; v174: en Aparece GENoZilla, mientras es pequeno, va a la presa mas cercana (lo que le cuesta andar); v173: en Aparece GENoZilla aparece donde su primera presa es una vecina de la cara visible; v172: en Aparece GENoZilla el monstruo aparece junto a lo que puede comer pequeno (en un mundo casi lleno no llegaba a grande); v171: la partida GENoZilla acaba tambien al colapso numero Rondas; v170: con la partida acabada, el reloj del marcador cuenta atras hasta la siguiente; v169: cada partida acabada deja su linea bajo el marcador y otra empieza a los Reiniciopartida s (6 min); v168: el mal se hereda y NefanyaMuto sale con el mal; v167: en el juego, la camara recentra al monstruo del mal; el historial, en docs/HISTORIAL_MOTOR.md
+MOTOR_VERSION = 'motor v183'      # v183: la rejilla de la Kinect en el globo (Rejillakinect: las celdas que lee la camara en cian, las que tienen gente en ambar); v182: el aviso de la camara sale tambien con la fase 45 (Demosala = vacia no es una demo; Kinectsegura pone vacia, no ''); v181: la sala a salvo (sala_config.json: Guardarsala, Restaurarsala, al Capturarfondo), el aviso de la camara en actuacion (aviso_camara, Avisocamara) y Kinectsegura; v180: delay y reverb en los sonidos de Trumpzilla (son_trump_fx: Delaytrump, Tiempodelay, Feedbackdelay, Reverbtrump, Salareverb); v179: los sonidos de Trumpzilla suenan aunque Carpetasontrump no se evalue (candidatas: eval, expr como ruta, val, sonidos/trump) y lo avisan; v178: la sala en la pantalla (Mapeosala = pantalla: el suelo es lo que se ve del planeta y no gira con el mundo), del tamano de lo que ve la camara (Salaalcance), la camara de juego recentra al llegar el monstruo al borde de la sala y para al centrarlo, y cada movimiento de un monstruo, 16 pasos de juego; v177: los sonidos de Trumpzilla, en el proyecto (sonidos/trump: relativa, desde src/ o la carpeta del .toe); v176: los sonidos de Trumpzilla (un mp3 al azar de Carpetasontrump al aparecer y al encontrarse con Godzilla o NefanyaMuto); v175: en Aparece GENoZilla, la presa que mas comida le da por paso que anda; v174: en Aparece GENoZilla, mientras es pequeno, va a la presa mas cercana (lo que le cuesta andar); v173: en Aparece GENoZilla aparece donde su primera presa es una vecina de la cara visible; v172: en Aparece GENoZilla el monstruo aparece junto a lo que puede comer pequeno (en un mundo casi lleno no llegaba a grande); v171: la partida GENoZilla acaba tambien al colapso numero Rondas; v170: con la partida acabada, el reloj del marcador cuenta atras hasta la siguiente; v169: cada partida acabada deja su linea bajo el marcador y otra empieza a los Reiniciopartida s (6 min); v168: el mal se hereda y NefanyaMuto sale con el mal; v167: en el juego, la camara recentra al monstruo del mal; el historial, en docs/HISTORIAL_MOTOR.md
 
 import math
 import time as _time
@@ -258,6 +258,7 @@ DEFAULT_CFG = dict(
     # disco del planeta que se ve; lat_central, rollo_sala y dist_vista son la vista de la camara
     # en este fotograma (vista_sala). 'latlon', como hasta el motor v177 (Anchoangular, Latnorte, Latsur)
     mapeo_sala='latlon', lat_central=0.0, rollo_sala=0.0, dist_vista=3.5, sala_alcance=0,
+    rejilla_kinect=0,                   # motor v183: la rejilla de la Kinect en el globo (Rejillakinect)
     # fase 23: la luz de la sala
     ventana_balance=30.0, umbral_estrobo=1.0, salida_estrobo=0.8, max_hz=3.0, noche=4.0, colapso_on=0,
     max_erosion=15.0, sim_balance=-1.0, interfaz_dmx=0, universo_dmx=0,
@@ -2768,6 +2769,8 @@ def _build_instances(W, cfg, now, hide_beacons=False, tiles=True, refresco=False
     if lvl >= 18:                   # fase 18: luz local y, fuera de la actuacion, el diagnostico
         out['luz_local'] = build_luz_local(W, cfg, now)
         out['diagnostico'] = [] if hide_beacons or not cfg.get('diagnostico', 0) else build_diagnostico(W, cfg)
+    if lvl >= 22:                   # motor v183: la rejilla de la Kinect (Rejillakinect)
+        out['rejilla_kinect'] = filas_rejilla_kinect(W, cfg)
     if lvl >= 25:                   # fase 25: las inclusiones de las personas
         build_inclusiones(W, cfg, now, out)
     if lvl >= 29:                   # fase 29: las fulguritas de las escisiones
@@ -19297,6 +19300,69 @@ def filas_marcas(W, cfg):
     return rows
 
 
+# --- motor v183: la rejilla de la Kinect en el globo (Rejillakinect) -------------------------
+# Cada celda del globo que mira a alguna casilla del suelo que lee la camara, con su contorno
+# en cian (el color del alcance en el radar); las que tienen gente, rellenas en ambar (el de
+# los cuerpos en el radar), mas cuanto mas densidad. Sobre el suelo de la celda, como el anillo
+# del publico. La densidad es la de cada casilla (sala_tick); una persona que encuentra la
+# fase 24 enciende entera la celda que mira su casilla.
+
+REJILLA_KINECT_COL = (0.2, 0.9, 1.0)     # cian: lo que la camara lee
+REJILLA_GENTE_COL = (1.0, 0.62, 0.15)    # ambar: donde hay gente
+REJILLA_GENTE_MIN = 0.05                 # densidad desde la que una celda se enciende
+REJILLA_GROSOR = 0.035                   # del lado de la celda
+
+
+def celdas_kinect(W, cfg):
+    """{celda: luz 0-1} de las celdas del globo que miran a alguna casilla del suelo: la
+    densidad mas alta de sus casillas y, con una persona (fase 24) en una de ellas, 1."""
+    cols, filas = rejilla_sala(cfg)
+    d = _SALA.get('dens')
+    if d is None or getattr(d, 'shape', None) != (filas, cols):
+        d = None
+    out = {}
+    for k in range(cols * filas):
+        x = celda_de_casilla(W, cfg, k)
+        if x is None:
+            continue
+        v = float(d[k // cols, k % cols]) if d is not None else 0.0
+        out[x] = max(out.get(x, 0.0), v)
+    try:
+        for p in personas_en_sala():
+            if p.get('casilla') is not None:
+                x = celda_de_casilla(W, cfg, p['casilla'])
+                if x is not None:
+                    out[x] = 1.0
+    except Exception:
+        pass
+    return out
+
+
+def filas_rejilla_kinect(W, cfg):
+    """Las filas de la geometria rejilla_kinect: cuatro listones por celda que lee la camara
+    y, donde hay gente, una loseta. Vacia con Rejillakinect apagado."""
+    if not cfg.get('rejilla_kinect'):
+        return []
+    rows = []
+    for x, luz in sorted(celdas_kinect(W, cfg).items()):
+        r0 = base_radius(W, cfg, x)
+        n = normal_i(x)
+        cw, cl = _cell_sizes(r0, x)
+        g = REJILLA_GROSOR * min(cw, cl)
+        p0 = _mul(n, r0 + 0.006)
+        m0, m90 = _marco(x, 0.0), _marco(x, 90.0)
+        encendida = luz >= REJILLA_GENTE_MIN
+        col = REJILLA_GENTE_COL if encendida else REJILLA_KINECT_COL
+        for sg in (1.0, -1.0):          # norte y sur (a lo ancho) y este y oeste (a lo largo)
+            rows.append(_fila_m(_add(p0, m0[2], sg * 0.5 * cl), m0, cw + g, 0.02, g, col) + [0.15])
+            rows.append(_fila_m(_add(p0, m0[0], sg * 0.5 * cw), m90, cl + g, 0.02, g, col) + [0.15])
+        if encendida:
+            t = max(0.0, min(1.0, luz))
+            rows.append(_fila_m(p0, m0, 0.9 * cw, 0.012, 0.9 * cl,
+                                _mix(_tint(REJILLA_GENTE_COL, 0.35), REJILLA_GENTE_COL, t)) + [0.15])
+    return rows
+
+
 def filas_anillo(W, cfg, c, col):
     """Un anillo de MARCA_SEGMENTOS listones sobre el suelo de la celda c."""
     r0 = base_radius(W, cfg, c)
@@ -22764,6 +22830,7 @@ def chop_names(c=None):
         return list(CHOP_NAMES)
     extra = ['i_tejido', 'i_rios'] if c['nivel'] >= 13 else []
     extra += ['i_luz_local', 'i_diagnostico'] if c['nivel'] >= 18 else []
+    extra += ['i_rejilla_kinect'] if c['nivel'] >= 22 else []                  # motor v183
     extra += ['i_inclusiones'] if c['nivel'] >= 25 else []
     extra += ['i_fulguritas'] if c['nivel'] >= 29 else []
     extra += ['i_marcas'] if c['nivel'] >= 32 else []                           # fases 32 a 34: el juego
@@ -23197,7 +23264,8 @@ def cfg():
         # motor v178: la sala en la pantalla (Mapeosala) y, con la camara, del tamano de lo que ve
         # (Salaalcance: Anchosala x Fondosala, la huella del aparato colgado a Alturacamara)
         c.update(mapeo_sala=MAPEOS_SALA[_menu('Mapeosala', MAPEOS_SALA, 0)],
-                 sala_alcance=int(_p('Salaalcance', True)))
+                 sala_alcance=int(_p('Salaalcance', True)),
+                 rejilla_kinect=int(bool(_p('Rejillakinect', False))))     # motor v183
         if c['mapeo_sala'] == 'pantalla':      # la vista de este fotograma (no la de Loncentral, que
             lat_c, lon_c, rollo, dist = vista_sala()      # puede haber quedado fija o de otro fotograma)
             c.update(lat_central=lat_c, lon_central=lon_c, rollo_sala=rollo, dist_vista=dist)

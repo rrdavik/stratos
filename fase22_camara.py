@@ -28,6 +28,11 @@ avisar):
     recuperarse, y una franja roja arriba a la derecha de la salida de FASE1 (aviso_cam),
     tambien con Modoactuacion. El proyector no la toma (toma render y las capas). Con Fuente
     = simulada, o con la Fuente en manos de la sala virtual o de una demo, nada.
+  - v8 (motor v183): LA REJILLA DE LA KINECT  Rejillakinect (encendido): en el globo,
+    el contorno en cian de cada celda que mira a una casilla del suelo que lee la camara,
+    y rellenas en ambar (mas cuanta mas densidad) las que tienen gente; una persona que
+    encuentra la fase 24 enciende entera la celda de su casilla. Se ve en el render y en
+    el proyector (geometria rejilla_kinect).
   - Kinectsegura: la Kinect en valores seguros (lo mismo que kinect_segura.py) y, a los
     3 s, el radar en el Textport; si sale bien, guarda la sala.
   - El ultimo bloque del informe dice el estado real: Sensor, Fuente, el aparato y el
@@ -139,7 +144,7 @@ except NameError:
     CARPETA = '.'   # fuera de TouchDesigner (pruebas): la carpeta del repositorio
 exec(open(CARPETA + '/estratos_comun.py', encoding='utf-8').read())
 
-VERSION = 'fase22 v7  (v7, motor v182: el aviso de la camara tambien con la fase 45 (Demosala = vacia no es una demo); v6: Sensor kinect por defecto; la sala a salvo en sala_config.json; el aviso de la camara en actuacion; Kinectsegura; v4: autoprueba: Sensor en modo constante al probar cada aparato, y vuelve a su expresion; v3, motor v178: la sala en la pantalla, Mapeosala, y del tamano de lo que ve la camara, Salaalcance; v2: camara cenital: Femto o Kinect v2, densidad por casilla y sorteo de cada senal)'
+VERSION = 'fase22 v8  (v8, motor v183: la rejilla de la Kinect en el globo, Rejillakinect; v7, motor v182: el aviso de la camara tambien con la fase 45 (Demosala = vacia no es una demo); v6: Sensor kinect por defecto; la sala a salvo en sala_config.json; el aviso de la camara en actuacion; Kinectsegura; v4: autoprueba: Sensor en modo constante al probar cada aparato, y vuelve a su expresion; v3, motor v178: la sala en la pantalla, Mapeosala, y del tamano de lo que ve la camara, Salaalcance; v2: camara cenital: Femto o Kinect v2, densidad por casilla y sorteo de cada senal)'
 banner(VERSION)
 
 base = require_base(22)
@@ -173,6 +178,8 @@ add_par(base, page, 'pulse', 'Guardarsala', 'Guardar la sala (sala_config.json)'
 add_par(base, page, 'pulse', 'Restaurarsala', 'Restaurar la sala guardada')
 add_par(base, page, 'float', 'Avisocamara', 'Aviso si la camara falla mas de (s)', m.AVISO_CAMARA, 0.0, 60.0,
         clamp=True)
+# v8: la rejilla de la Kinect en el globo
+add_par(base, page, 'toggle', 'Rejillakinect', 'Rejilla de la Kinect en el globo', True)
 # rejilla
 add_par(base, page, 'float', 'Anchosala', 'Ancho del suelo cubierto (m)', 5.4, 1.0, 20.0)
 add_par(base, page, 'float', 'Fondosala', 'Fondo del suelo cubierto (m)', 4.5, 1.0, 20.0)
@@ -385,6 +392,17 @@ if aviso_camara_al_dia(base):
 else:
     fail('aviso de la camara: no pude enchufar aviso_si a salida')
 
+# v8 (motor v183): la rejilla de la Kinect en el globo, con el material de las marcas del publico
+if base.op('mat_piel_plastico') is not None:
+    geo_rk = make_instanced(base, 'rejilla_kinect', X0 + 1320, Y0 - 300, 'mat_piel_plastico')
+    setp_any(geo_rk, ['instancea'], 'a')
+    if has_par(base, 'Materialrespaldo'):
+        setexpr(geo_rk, 'material', "'mat_respaldo' if parent().par.Materialrespaldo else 'mat_piel_plastico'")
+    ok('rejilla_kinect: en el globo, las celdas que lee la camara (cian) y las que tienen gente (ambar); '
+       'Rejillakinect la enciende')
+else:
+    fail('rejilla_kinect: falta mat_piel_plastico (el shader de la piel es de la fase 12)')
+
 set_render(base)
 
 leeme(base, 22, """FASE 22 - LA CAMARA CENITAL (CASILLA PROBABLE)
@@ -432,7 +450,7 @@ def estado_camara():
 # AUTOPRUEBA
 # -----------------------------------------------------------------------------
 
-PARS22 = ('Activo', 'Cuanto', 'Pesocrear', 'Pesoerosion', 'Fuente', 'Sensor', 'Alturamin', 'Alturamax', 'Anchosala',
+PARS22 = ('Rejillakinect', 'Activo', 'Cuanto', 'Pesocrear', 'Pesoerosion', 'Fuente', 'Sensor', 'Alturamin', 'Alturamax', 'Anchosala',
           'Fondosala', 'Tamcasilla', 'Desenfoque', 'Ocupacionllena', 'Subida', 'Bajada', 'Anchoangular',
           'Latnorte', 'Latsur', 'Espejo', 'Simcasilla', 'Nota', 'Velprueba', 'Objetivo', 'Umbraldensidad',
           'Mapeosala', 'Salaalcance', 'Alturacamara',
@@ -749,9 +767,43 @@ def _prueba(t, m):
             'centro %.2f %.2f; vista %.2f %.2f; error %.2g' % (la, lo, lat_c, lon_c, err))
     m.on_pulse('Capturarfondo')
     _prueba_v6(t, m, nuevo, imagenes)
+    _prueba_rejilla(t, m, nuevo, imagenes, vaciar)
     t.check('operadores: sensor_cam, sala_sim, fuente, alturas_sala y densidad',
             all(base.op(nm) is not None for nm in ('sensor_cam', 'sala_sim', 'fuente', 'alturas_sala', 'densidad',
                                                    'sala_personas')))
+
+
+def _prueba_rejilla(t, m, nuevo, imagenes, vaciar):
+    """v8 (motor v183): la rejilla de la Kinect en el globo."""
+    base.par.Fuente = 'simulada'
+    base.par.Rejillakinect = True
+    W, c = nuevo()
+    vaciar()
+    cols, filas = m.rejilla_sala(m.cfg())
+    k = (filas // 2) * cols + cols // 2
+    base.par.Simcasilla = k
+    m.on_pulse('Simponer')
+    imagenes(W, m.cfg(), 3.0)
+    c = m.cfg()
+    cel = m.celdas_kinect(W, c)
+    todas = set(x for x in (m.celda_de_casilla(W, c, q) for q in range(cols * filas)) if x is not None)
+    gente = m.celda_de_casilla(W, c, k)
+    filas_r = m.build_instances(W, c, absTime.seconds).get('rejilla_kinect', [])
+    luz = [x for x, v in cel.items() if v >= m.REJILLA_GENTE_MIN]
+    ambar = sum(1 for r in filas_r if tuple(r[9:12]) == tuple(m.REJILLA_GENTE_COL))
+    t.check('v8: Rejillakinect: cuatro listones cian por celda que lee la camara (las que miran a una casilla) '
+            'y, con una persona en el centro del suelo, su celda encendida en ambar',
+            set(cel) == todas and gente in luz and len(filas_r) == 4 * len(cel) + len(luz)
+            and ambar == 4 * len(luz) and all(len(r) == 13 for r in filas_r),
+            '%d celdas, %d con gente (la del centro, %s: %s), %d filas' % (
+                len(cel), len(luz), gente, 'si' if gente in luz else 'no', len(filas_r)))
+    base.par.Rejillakinect = False
+    sin = m.build_instances(W, m.cfg(), absTime.seconds).get('rejilla_kinect', None)
+    base.par.Rejillakinect = True
+    t.check('v8: Rejillakinect apagado, sin rejilla; la geometria rejilla_kinect esta en el render',
+            sin == [] and base.op('rejilla_kinect') is not None
+            and 'rejilla_kinect' in str(base.op('render').par.geometry.val).split(), '%r' % (sin,))
+    vaciar()
 
 
 def _prueba_v6(t, m, nuevo, imagenes):

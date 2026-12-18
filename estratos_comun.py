@@ -51,14 +51,15 @@ import copy
 import math
 import re
 
-VERSION_COMUN = 'comun v118'
+VERSION_COMUN = 'comun v119'
 COMP_PATH = '/project1/FASE1'
 
 RENDER_ORDER = ['nucleo', 'estratos', 'terreno', 'pradera', 'tejido', 'rios', 'reticula', 'formas_porosas', 'formas_pulidas',
                 'coronas', 'inclusiones', 'fulguritas', 'vagones', 'diagnostico',
                 # comun v83: las geometrias del juego (fases 32 a 34) no estaban: el render no las dibujaba;
                 # trumpzilla (fase 38), el monstruo en sprite
-                'marcas', 'brotes_mal', 'tocon', 'monstruo', 'agua_juego', 'trumpzilla',
+                'marcas', 'rejilla_kinect',        # comun v119 (fase 22 v8): la rejilla de la Kinect
+                'brotes_mal', 'tocon', 'monstruo', 'agua_juego', 'trumpzilla',
                 'godzilla',                        # comun v91 (fase 40): Godzilla, el monstruo de la creacion
                 'nefanyamuto',                     # comun v99 (fase 41): NefanyaMuto, el segundo monstruo del mal
                 'godzilla_azul',                   # comun v102 (fase 42): el Godzilla azul, el segundo del bien
