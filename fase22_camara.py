@@ -790,7 +790,8 @@ def _prueba_rejilla(t, m, nuevo, imagenes, vaciar):
     gente = m.celda_de_casilla(W, c, k)
     filas_r = m.build_instances(W, c, absTime.seconds).get('rejilla_kinect', [])
     luz = [x for x, v in cel.items() if v >= m.REJILLA_GENTE_MIN]
-    ambar = sum(1 for r in filas_r if tuple(r[9:12]) == tuple(m.REJILLA_GENTE_COL))
+    # los listones (alto 0,02; la loseta, 0,012): con una persona de la fase 24 la loseta sale del mismo ambar
+    ambar = sum(1 for r in filas_r if tuple(r[9:12]) == tuple(m.REJILLA_GENTE_COL) and abs(r[7] - 0.02) < 1e-9)
     t.check('v8: Rejillakinect: cuatro listones cian por celda que lee la camara (las que miran a una casilla) '
             'y, con una persona en el centro del suelo, su celda encendida en ambar',
             set(cel) == todas and gente in luz and len(filas_r) == 4 * len(cel) + len(luz)
