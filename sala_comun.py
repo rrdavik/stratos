@@ -27,7 +27,7 @@
 #   contrato()          el modulo contrato_sala (la luz por DMX)
 # =============================================================================
 
-COMUN_VERSION = 'sala_comun v11  (v11: demo huella, Quietos construyen: un quieto construye si crece alguna de las celdas donde sono su musica (el giro trae celdas nuevas bajo la sala); v10: punto_de_celda con la sala en la pantalla: el punto del suelo mas cercano, m.uv_cercano; las demos, con la sala y el paso de antes del motor v178 (Mapeosala latlon; GENoZilla, Pasomonstruo 32 y Pasogrande 16); v9: Aparece GENoZilla: el fallo cuenta segundo a segundo lo que hace el monstruo y si esta Godzilla; v8: el fallo dice donde aparecio, lo que comio y lo que tenia al lado; v7: probabilidad, el grupo: P >= 0,65 (antes 0,75; en TouchDesigner daba 0,73 creciendo la testigo) y el fallo dice que condicion no se cumple; v6: El grito no espera conchas: cava 2 y, si no las hay, encuentra el agua; v5: Canal: con 3 conchas o mas debajo la zanja de la fila queda seca y vale; v4: Cebo y zanja trampa no espera: entierra una concha y la fila cava hasta el agua; v3: el rider: tres focos, a los lados de la proyeccion y encima de la entrada; v2: probabilidad: el grupo, en una casilla interior y dentro de la camara; v1, M3: lo comun a la sala y a FASE1)'
+COMUN_VERSION = 'sala_comun v12  (v12: Loncentral quieta mientras dura una demo (su expresion, que sigue al giro, vuelve al salir); v11: v11: demo huella, Quietos construyen: un quieto construye si crece alguna de las celdas donde sono su musica (el giro trae celdas nuevas bajo la sala); v10: punto_de_celda con la sala en la pantalla: el punto del suelo mas cercano, m.uv_cercano; las demos, con la sala y el paso de antes del motor v178 (Mapeosala latlon; GENoZilla, Pasomonstruo 32 y Pasogrande 16); v9: Aparece GENoZilla: el fallo cuenta segundo a segundo lo que hace el monstruo y si esta Godzilla; v8: el fallo dice donde aparecio, lo que comio y lo que tenia al lado; v7: probabilidad, el grupo: P >= 0,65 (antes 0,75; en TouchDesigner daba 0,73 creciendo la testigo) y el fallo dice que condicion no se cumple; v6: El grito no espera conchas: cava 2 y, si no las hay, encuentra el agua; v5: Canal: con 3 conchas o mas debajo la zanja de la fila queda seca y vale; v4: Cebo y zanja trampa no espera: entierra una concha y la fila cava hasta el agua; v3: el rider: tres focos, a los lados de la proyeccion y encima de la entrada; v2: probabilidad: el grupo, en una casilla interior y dentro de la camara; v1, M3: lo comun a la sala y a FASE1)'
 
 import math
 
@@ -1443,6 +1443,36 @@ class Fase1(object):
             return False
 
 
+def _expr_viva(F, nombre):
+    """v12: la expresion del parametro de FASE1 si va de verdad por expresion; si no, ''."""
+    p = getattr(F.base.par, nombre, None) if F is not None else None
+    if p is None:
+        return ''
+    try:
+        e = p.expr or ''
+        modo = getattr(p, 'mode', None)
+        return e if e and (modo is None or 'EXPRESSION' in str(modo).upper()) else ''
+    except Exception:
+        return ''
+
+
+def _poner_expr(F, nombre, e):
+    """v12: le devuelve al parametro de FASE1 su expresion (y el modo expresion)."""
+    p = getattr(F.base.par, nombre, None)
+    if p is None:
+        return False
+    try:
+        p.expr = e
+        try:
+            p.mode = ParMode.EXPRESSION
+        except NameError:
+            pass
+        F._c = None
+        return True
+    except Exception:
+        return False
+
+
 # --- el director: entrar, capitulos, coreografia, salir ---------------------------
 
 def _guardado():
@@ -1489,10 +1519,19 @@ def entrar(c, t, F, now):
             pass
         nombres = sorted(set(PARS_DEMO) | set(PARS_SECCION) | set(PARS_CAPITULO))
         # v21: el mundo no se guarda (ni se devuelve al salir): la demo lo toma donde esta
-        _guardar(dict(pars=dict((k, F.par(k)) for k in nombres if F.par(k) is not None)))
+        # v12: y la expresion de Loncentral (la que sigue al giro), si la tiene: se devuelve al salir
+        _guardar(dict(pars=dict((k, F.par(k)) for k in nombres if F.par(k) is not None),
+                      lonexpr=_expr_viva(F, 'Loncentral')))
     if F is not None:
         for k, v in pars_demo(demo).items():
             F.poner(k, v)
+        # v12: Loncentral quieta mientras dura la demo (en su valor de ahora). Con la expresion que sigue
+        # al giro (comun v118 ya no la deja en constante tras cada autoprueba) las celdas bajo la gente
+        # cambian cada pocos segundos y las coreografias, medidas con la sala quieta, no llegan: la
+        # testigo de la probabilidad se escapa de su persona, los quietos de la huella suenan en otras
+        # celdas, el brote de GENoZilla se aleja de los que lo rodean
+        if _expr_viva(F, 'Loncentral'):
+            F.poner('Loncentral', F.par('Loncentral'))
     _GZ['cap_par'] = c['capitulo']
     capitulo(c, t, F, now, c['capitulo'] if demo == 'genozilla' else 0)
 
@@ -1519,6 +1558,8 @@ def salir(F, cfg_sala=None):
     if g is not None and F is not None:
         for k, v in g.get('pars', {}).items():
             F.poner(k, v)
+        if g.get('lonexpr'):            # v12: Loncentral vuelve a seguir al giro
+            _poner_expr(F, 'Loncentral', g['lonexpr'])
         try:
             F.m.cargar_escena(GZ_HUECO)
             t = F.m.tabla_escenas()

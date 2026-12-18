@@ -234,6 +234,13 @@ def partida(sim, fps=30.0, ronda=60.0):
     mapeo0 = str(mapeo.eval()) if mapeo is not None else None
     if mapeo is not None:
         mapeo.val = 'latlon'
+    # comun v118: tras las autopruebas Loncentral ya vuelve a su expresion (sigue al giro); hasta
+    # entonces se quedaba en constante y la partida se jugaba con la sala quieta, que es para lo que
+    # estan medidas sus filas: quieta mientras dura (en su valor de ahora) y al acabar, su expresion
+    lonc = getattr(base.par, 'Loncentral', None)
+    lon_e = lonc.expr if lonc is not None and lonc.expr and 'EXPRESSION' in str(lonc.mode) else ''
+    if lon_e:
+        lonc.val = float(lonc.eval())
     tfila = base.par.Tfila.eval()
     base.par.Tfila = 1.0                # las filas cavan al segundo: el monstruo sigue en su celda
     godz = getattr(base.par, 'Godzilla', None)      # la partida prueba a Trumpzilla solo, como las
@@ -365,6 +372,8 @@ def partida(sim, fps=30.0, ronda=60.0):
     base.par.Tfila = tfila
     if mapeo is not None:
         mapeo.val = mapeo0
+    if lon_e:
+        lonc.expr = lon_e               # td_simulado: dar la expresion la pone en modo expresion
     if rgz is not None:
         rgz.val = rgz0
     if godz is not None:
