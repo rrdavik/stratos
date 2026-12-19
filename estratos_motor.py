@@ -25,7 +25,7 @@
 # guardar el .toe y a recargar el motor.
 # =============================================================================
 
-MOTOR_VERSION = 'motor v185'      # v185: la camara de frente (Montaje = frontal: la nube de puntos se proyecta en vertical sobre el plano del suelo, lo de fuera del suelo de juego no cuenta y la altura da igual: Alturasuelo, Distanciacamara, Ladocamara, el plano en Suelonx..Suelod al Capturarfondo); v184: Tamcasilla hasta 0,2 m (TAM_CASILLA_MIN; antes 0,25); v183: la rejilla de la Kinect en el globo (Rejillakinect: las celdas que lee la camara en cian, las que tienen gente en ambar); v182: el aviso de la camara sale tambien con la fase 45 (Demosala = vacia no es una demo; Kinectsegura pone vacia, no ''); v181: la sala a salvo (sala_config.json: Guardarsala, Restaurarsala, al Capturarfondo), el aviso de la camara en actuacion (aviso_camara, Avisocamara) y Kinectsegura; v180: delay y reverb en los sonidos de Trumpzilla (son_trump_fx: Delaytrump, Tiempodelay, Feedbackdelay, Reverbtrump, Salareverb); v179: los sonidos de Trumpzilla suenan aunque Carpetasontrump no se evalue (candidatas: eval, expr como ruta, val, sonidos/trump) y lo avisan; v178: la sala en la pantalla (Mapeosala = pantalla: el suelo es lo que se ve del planeta y no gira con el mundo), del tamano de lo que ve la camara (Salaalcance), la camara de juego recentra al llegar el monstruo al borde de la sala y para al centrarlo, y cada movimiento de un monstruo, 16 pasos de juego; v177: los sonidos de Trumpzilla, en el proyecto (sonidos/trump: relativa, desde src/ o la carpeta del .toe); v176: los sonidos de Trumpzilla (un mp3 al azar de Carpetasontrump al aparecer y al encontrarse con Godzilla o NefanyaMuto); v175: en Aparece GENoZilla, la presa que mas comida le da por paso que anda; v174: en Aparece GENoZilla, mientras es pequeno, va a la presa mas cercana (lo que le cuesta andar); v173: en Aparece GENoZilla aparece donde su primera presa es una vecina de la cara visible; v172: en Aparece GENoZilla el monstruo aparece junto a lo que puede comer pequeno (en un mundo casi lleno no llegaba a grande); v171: la partida GENoZilla acaba tambien al colapso numero Rondas; v170: con la partida acabada, el reloj del marcador cuenta atras hasta la siguiente; v169: cada partida acabada deja su linea bajo el marcador y otra empieza a los Reiniciopartida s (6 min); v168: el mal se hereda y NefanyaMuto sale con el mal; v167: en el juego, la camara recentra al monstruo del mal; el historial, en docs/HISTORIAL_MOTOR.md
+MOTOR_VERSION = 'motor v186'      # v186: la zanja de una fila, tan larga como personas tiene, en su direccion (1 concha en los extremos, 2 en el medio); el pad 6 y los pads fisicos 9 y 13, impulso como el tom; v185: la camara de frente (Montaje = frontal: la nube de puntos se proyecta en vertical sobre el plano del suelo, lo de fuera del suelo de juego no cuenta y la altura da igual: Alturasuelo, Distanciacamara, Ladocamara, el plano en Suelonx..Suelod al Capturarfondo); v184: Tamcasilla hasta 0,2 m (TAM_CASILLA_MIN; antes 0,25); v183: la rejilla de la Kinect en el globo (Rejillakinect: las celdas que lee la camara en cian, las que tienen gente en ambar); v182: el aviso de la camara sale tambien con la fase 45 (Demosala = vacia no es una demo; Kinectsegura pone vacia, no ''); v181: la sala a salvo (sala_config.json: Guardarsala, Restaurarsala, al Capturarfondo), el aviso de la camara en actuacion (aviso_camara, Avisocamara) y Kinectsegura; v180: delay y reverb en los sonidos de Trumpzilla (son_trump_fx: Delaytrump, Tiempodelay, Feedbackdelay, Reverbtrump, Salareverb); v179: los sonidos de Trumpzilla suenan aunque Carpetasontrump no se evalue (candidatas: eval, expr como ruta, val, sonidos/trump) y lo avisan; v178: la sala en la pantalla (Mapeosala = pantalla: el suelo es lo que se ve del planeta y no gira con el mundo), del tamano de lo que ve la camara (Salaalcance), la camara de juego recentra al llegar el monstruo al borde de la sala y para al centrarlo, y cada movimiento de un monstruo, 16 pasos de juego; v177: los sonidos de Trumpzilla, en el proyecto (sonidos/trump: relativa, desde src/ o la carpeta del .toe); v176: los sonidos de Trumpzilla (un mp3 al azar de Carpetasontrump al aparecer y al encontrarse con Godzilla o NefanyaMuto); v175: en Aparece GENoZilla, la presa que mas comida le da por paso que anda; v174: en Aparece GENoZilla, mientras es pequeno, va a la presa mas cercana (lo que le cuesta andar); v173: en Aparece GENoZilla aparece donde su primera presa es una vecina de la cara visible; v172: en Aparece GENoZilla el monstruo aparece junto a lo que puede comer pequeno (en un mundo casi lleno no llegaba a grande); v171: la partida GENoZilla acaba tambien al colapso numero Rondas; v170: con la partida acabada, el reloj del marcador cuenta atras hasta la siguiente; v169: cada partida acabada deja su linea bajo el marcador y otra empieza a los Reiniciopartida s (6 min); v168: el mal se hereda y NefanyaMuto sale con el mal; v167: en el juego, la camara recentra al monstruo del mal; el historial, en docs/HISTORIAL_MOTOR.md
 
 import math
 import time as _time
@@ -68,7 +68,10 @@ PERFILES_V3 = [
 ]
 ATENUACION = 0.5      # cada anillo de vecinas recibe esta fraccion del anterior
 TIPOS_DEFECTO = ['impulso', 'corte', 'impulso', 'aranazo',
-                 'aranazo', 'aranazo', 'aranazo', 'aranazo']
+                 'aranazo', 'impulso', 'aranazo', 'aranazo']
+# Los de la fase 7 v14-v20 (el pad 6, aranazo), para reconocerlos al relanzar
+TIPOS_V20 = ['impulso', 'corte', 'impulso', 'aranazo',
+             'aranazo', 'aranazo', 'aranazo', 'aranazo']
 # Los de la fase 7 v6-v11 (bombo temblor, tom corte profundo)
 TIPOS_V11 = ['temblor', 'corte', 'corte profundo', 'aranazo',
              'aranazo', 'aranazo', 'aranazo', 'aranazo']
@@ -77,12 +80,22 @@ TIPOS_V11 = ['temblor', 'corte', 'corte profundo', 'aranazo',
 # bombo 3, el tom 2) y la hincha al golpe (pumping, solo visual). Ignora
 # reduccion, radio y profundidad.
 MODOS_PAD = ['erosion', 'impulso']
+# Fase 7 v21: el pad 6 tambien es impulso, como el tom (2 pulsos, 0,12 s); y
+# los pads fisicos 9 y 13 del BeatStep (PADS_COMO), lo mismo que el 6.
 MODOS_DEFECTO = ['impulso', 'erosion', 'impulso', 'erosion',
-                 'erosion', 'erosion', 'erosion', 'erosion']
-PULSOS_DEFECTO = [3, 1, 2, 1, 1, 1, 1, 1]
+                 'erosion', 'impulso', 'erosion', 'erosion']
+PULSOS_DEFECTO = [3, 1, 2, 1, 1, 2, 1, 1]
+MODOS_V20 = ['impulso', 'erosion', 'impulso', 'erosion',
+             'erosion', 'erosion', 'erosion', 'erosion']
+PULSOS_V20 = [3, 1, 2, 1, 1, 1, 1, 1]
 # Fase 7 v13: segundos de caida del pumping de cada pad (columna pump_rel):
-# el bombo, 0,20; el tom, 0,12; los demas, 0,15 si pasan a impulso.
-PUMP_REL_DEFECTO = [0.20, 0.15, 0.12, 0.15, 0.15, 0.15, 0.15, 0.15]
+# el bombo, 0,20; el tom y el pad 6 (v21), 0,12; los demas, 0,15 si pasan a impulso.
+PUMP_REL_DEFECTO = [0.20, 0.15, 0.12, 0.15, 0.15, 0.12, 0.15, 0.15]
+PUMP_REL_V20 = [0.20, 0.15, 0.12, 0.15, 0.15, 0.15, 0.15, 0.15]
+# Fase 7 v21: pads fisicos de la bateria (indice desde Notabase) mas alla del 8 que
+# se portan como otro de la tabla: el 9 y el 13, como el 6 (impulso). Los demas de
+# mas alla del 8 se ignoran. No son el pad 9 interno (PAD_MIC, el microfono).
+PADS_COMO = {8: 5, 12: 5}
 ROLES_DEFECTO = ['bombo', 'caja', 'tom', 'palmas, aro', '-', '-', 'charles', 'platillo']
 # Los de la fase 7 v1 (para reconocer una tabla sin editar al relanzar)
 PERFILES_V1 = [
@@ -17236,8 +17249,8 @@ def abrir_escision(W, cfg, fila, casilla, now, tope=None):
 
 
 def _prof_fila(cfg, personas, tope=None):
-    """Las conchas que cava una fila de personas: personas x Conchasporpersona; motor v161,
-    en el juego (tope ZANJA_MAX), como mucho 3."""
+    """Las conchas que cava una fila de personas: personas x Conchasporpersona; en el juego,
+    como mucho tope (motor v186: lo de su celda en la linea de la zanja, 1 o 2)."""
     p = int(personas) * max(1, int(cfg['conchas_persona']))
     return min(p, int(tope)) if tope is not None else p
 
@@ -17334,8 +17347,9 @@ def tick_filas(W, cfg, now):
         if ant['escision'] is None:
             if zj is not None:          # fase 34: parada Tfila y con el origen en una celda libre
                 k0 = origen_libre(W, cfg, ant) if zj['lista'] else None
-                if k0 is not None:
-                    e = abrir_escision(W, cfg, ant, k0, now, tope=ZANJA_MAX)
+                if k0 is not None:      # motor v186: tan honda como su celda en la linea de la zanja
+                    tope = tope_zanja(W, cfg, ant, zj, celda_de_casilla(W, cfg, k0))
+                    e = abrir_escision(W, cfg, ant, k0, now, tope=tope)
                     ant['escision'] = e['id']
                     registrar_zanja(W, cfg, e['origen'], len(e['cortadas']), now, quiso=e['profundidad'])
                     if e['origen'] in W['juego']['zanjas']:
@@ -17346,7 +17360,8 @@ def tick_filas(W, cfg, now):
             e = escision_de(W, ant['escision'])
             if e is not None and not (zanja and e['origen'] in (W.get('bloqueadas') or {})):
                 antes_ = len(e['cortadas'])
-                profundizar_escision(W, cfg, e, ant['max'], now, tope=ZANJA_MAX if zanja else None)
+                profundizar_escision(W, cfg, e, ant['max'], now,
+                                     tope=tope_zanja(W, cfg, ant, zj, e['origen']) if zj is not None else None)
                 if zanja and len(e['cortadas']) < e['profundidad'] and len(e['cortadas']) >= antes_:
                     registrar_zanja(W, cfg, e['origen'], len(e['cortadas']), now, quiso=e['profundidad'])
                 if zanja and e['origen'] in W['juego']['zanjas']:
@@ -19573,13 +19588,13 @@ def zanja_estado(W, cfg, fila, antes, now):
     zj = J['filas'].get(fila['id'])
     if zj is None:
         zj = J['filas'][fila['id']] = dict(t_quieta=fila['t0'], celdas=set(), fijada=False, abierta=False,
-                                           lista=False, cas={})
+                                           lista=False, linea=[], clave=None)
     if antes is not None and (antes - fila['casillas']):
         if zj['celdas']:
             fijar_zanja(W, zj)
         zj['t_quieta'] = now
         zj['abierta'] = False
-        zj['cas'] = {}
+        zj['linea'], zj['clave'] = [], None
     zj['lista'] = now - zj['t_quieta'] >= cfg['t_fila'] - 1e-9
     return zj
 
@@ -19603,30 +19618,123 @@ def registrar_zanja(W, cfg, c, prof, now, quiso=None):
             m['recalc'] = 10 ** 6
 
 
-def zanja_cavar(W, cfg, fila, zj, now):
-    """Parada Tfila: cava todas las celdas que miran a sus casillas (las libres);
-    si llega gente, las nuevas se anaden y todas bajan a personas x
-    Conchasporpersona (con el nucleo como tope). La celda de cada casilla queda
-    fija desde que empieza a cavar (como el origen de la escision): con el planeta
+def _vec_lonlat(lat, lon):
+    """El vector unitario de (latitud, longitud) en grados (el de NORMALS)."""
+    la, lo = math.radians(lat), math.radians(lon)
+    return (math.cos(la) * math.cos(lo), math.sin(la), math.cos(la) * math.sin(lo))
+
+
+def _tangente(d, n):
+    """d en el plano tangente de la normal n, unitario (None si es paralelo a n)."""
+    k = sum(d[q] * n[q] for q in range(3))
+    t = [d[q] - k * n[q] for q in range(3)]
+    L = math.sqrt(sum(v * v for v in t))
+    return [v / L for v in t] if L > 1e-9 else None
+
+
+def _avanzar_linea(c, d, pasos, vistas):
+    """Las celdas que siguen a c en la direccion d (tangente), una vecina cada paso: la
+    mas alineada con d, sin volver atras ni repetir; d se lleva por la esfera."""
+    out = []
+    d = _tangente(d, NORMALS[c])
+    for _ in range(int(pasos)):
+        if d is None:
+            break
+        n = NORMALS[c]
+        mejor, cos_m = None, 0.2
+        for j in NEIGH[c]:
+            if j in vistas:
+                continue
+            v = [NORMALS[j][q] - n[q] for q in range(3)]
+            L = math.sqrt(sum(x * x for x in v))
+            if L <= 1e-12:
+                continue
+            cs = sum(v[q] * d[q] for q in range(3)) / L
+            if cs > cos_m:
+                mejor, cos_m = j, cs
+        if mejor is None:
+            break
+        out.append(mejor)
+        vistas.add(mejor)
+        d = _tangente(d, NORMALS[mejor])
+        c = mejor
+    return out
+
+
+def linea_zanja_fila(W, cfg, casillas, personas):
+    """Motor v186: la zanja de una fila, [(celda, conchas)]: tantas celdas seguidas como
+    personas, en la direccion de la fila (de una punta a la otra: las dos casillas mas
+    alejadas; una sola casilla, a lo ancho de la sala) y centrada en ella. ZANJA_EXTREMO
+    (1) conchas en los extremos y ZANJA_MEDIO (2) en el medio; con 1 o 2 personas, todo
+    extremo. La celda de cada punto, la que mira a la sala en este instante."""
+    ks = sorted(set(int(k) for k in casillas))
+    if not ks:
+        return []
+    cols, filas = rejilla_sala(cfg)
+    uv = lambda k: ((k % cols + 0.5) / cols, (k // cols + 0.5) / filas)
+    a = b = ks[0]
+    lejos = -1
+    for x in ks:
+        for y in ks:
+            dd = (x // cols - y // cols) ** 2 + (x % cols - y % cols) ** 2
+            if dd > lejos:
+                a, b, lejos = x, y, dd
+    if a == b:                          # una casilla: la fila, a lo ancho de la sala
+        u, v = uv(a)
+        pa = _vec_lonlat(*lonlat_de_uv(cfg, u - 0.5 / cols, v))
+        pb = _vec_lonlat(*lonlat_de_uv(cfg, u + 0.5 / cols, v))
+    else:
+        pa, pb = _vec_lonlat(*lonlat_de_uv(cfg, *uv(a))), _vec_lonlat(*lonlat_de_uv(cfg, *uv(b)))
+    m = [pa[q] + pb[q] for q in range(3)]
+    L = math.sqrt(sum(x * x for x in m)) or 1.0
+    m = [x / L for x in m]
+    centro = celda_de_lonlat(math.degrees(math.asin(max(-1.0, min(1.0, m[1])))),
+                             math.degrees(math.atan2(m[2], m[0])))
+    n = max(1, int(personas))
+    d = [pb[q] - pa[q] for q in range(3)]
+    atras = (n - 1) // 2
+    vistas = {centro}
+    delante = _avanzar_linea(centro, d, n - 1 - atras, vistas)
+    detras = _avanzar_linea(centro, [-x for x in d], atras, vistas)
+    celdas = detras[::-1] + [centro] + delante
+    ult = len(celdas) - 1
+    return [(x, ZANJA_EXTREMO if k in (0, ult) else ZANJA_MEDIO) for k, x in enumerate(celdas)]
+
+
+def linea_de_fila(W, cfg, fila, zj):
+    """La linea de la zanja de una fila (linea_zanja_fila), guardada en zj: se calcula al
+    empezar a cavar y otra vez solo si cambia la fila (llega gente); con el planeta
     girando, una fila quieta cava sus celdas, no una franja."""
+    clave = (frozenset(fila['casillas']), int(fila['max']))
+    if zj.get('clave') != clave or not zj.get('linea'):
+        zj['linea'] = linea_zanja_fila(W, cfg, fila['casillas'], fila['max'])
+        zj['clave'] = clave
+    return zj['linea']
+
+
+def tope_zanja(W, cfg, fila, zj, celda):
+    """Las conchas que cava la escision de una fila en el juego: las de su celda en la
+    linea de la zanja (ZANJA_EXTREMO si queda fuera)."""
+    return dict(linea_de_fila(W, cfg, fila, zj)).get(celda, ZANJA_EXTREMO)
+
+
+def zanja_cavar(W, cfg, fila, zj, now):
+    """Parada Tfila: cava la linea de la zanja (linea_de_fila: una celda por persona,
+    en la direccion de la fila; 1 concha en los extremos y 2 en el medio), en sus celdas
+    libres. Si llega gente, la linea se rehace mas larga y sus celdas bajan a lo suyo
+    (las ya cavadas no suben)."""
     J = W['juego']
-    prof = _prof_fila(cfg, fila['max'], ZANJA_MAX)      # motor v161: como mucho 3 conchas
-    cas = zj.setdefault('cas', {})
-    celdas = []
-    for k in sorted(fila['casillas']):
-        if k not in cas:                # la celda de cada casilla, la de cuando empieza a cavar:
-            cas[k] = celda_de_casilla(W, cfg, k)    # el planeta gira, y una fila quieta no ara
-        if cas[k] not in celdas:
-            celdas.append(cas[k])
+    linea = linea_de_fila(W, cfg, fila, zj)
     empieza = not zj['abierta']
     zj['abierta'] = True
-    for c in celdas:
+    for c, prof in linea:
         if c in bloqueadas_de(W):
             continue
         if cavar_zanja(W, cfg, c, prof, now) or c in J['zanjas']:
             zj['celdas'].add(c)
     if empieza and zj['celdas']:
-        J['ev']['zanja_fila'] = dict(t=now, fila=fila['id'], celdas=sorted(zj['celdas']), prof=prof)
+        J['ev']['zanja_fila'] = dict(t=now, fila=fila['id'], celdas=sorted(zj['celdas']),
+                                     prof=max(p for _, p in linea))
         if cfg['nivel'] >= 37:
             rayo_relampago(W, cfg, zj['celdas'], now)
     return zj
@@ -19653,26 +19761,21 @@ def origen_libre(W, cfg, fila):
 
 
 def sim_zanja(W, cfg, now):
-    """Simzanja: zanja de Simfila celdas desde Simcasilla, sin esperar a Tfila
-    (fijada en el acto)."""
+    """Simzanja: la zanja de una fila de Simfila personas desde Simcasilla (motor v186:
+    linea_zanja_fila), sin esperar a Tfila (fijada en el acto)."""
     if not juego_on(W, cfg):
         return 'ZANJA  enciende antes Modojuego'
     n = max(1, int(cfg['sim_fila']))
-    prof = n * max(1, int(cfg['conchas_persona']))
-    celdas = []
-    for k in casillas_fila_sim(cfg, _sim_casilla(cfg), n):
-        c = celda_de_casilla(W, cfg, k)
-        if c not in celdas:
-            celdas.append(c)
+    linea = linea_zanja_fila(W, cfg, casillas_fila_sim(cfg, _sim_casilla(cfg), n), n)     # motor v186
     hechas = set()
-    for c in celdas:
+    for c, prof in linea:
         if cavar_zanja(W, cfg, c, prof, now) or c in W['juego']['zanjas']:
             hechas.add(c)
     if cfg['nivel'] >= 37:
         rayo_relampago(W, cfg, hechas, now)
     fijar_zanja(W, dict(celdas=set(hechas), fijada=False))
-    return 'ZANJA  %d celdas (%s) de %d conchas, fijada' % (
-        len(hechas), ' '.join(str(c) for c in sorted(hechas)), prof)
+    return 'ZANJA  %d celdas (%s), conchas %s, fijada' % (
+        len(hechas), ' '.join(str(c) for c, _ in linea), '-'.join(str(p) for _, p in linea))
 
 
 def celdas_agua_dulce(W, cfg):
@@ -22045,7 +22148,9 @@ def _legend_azul(W, c):
 
 DEMO_CAPITULOS = 13
 DEMO_REJILLA = (11, 9)          # las casillas de la demo web: los sitios se escalan a la rejilla de verdad
-ZANJA_MAX = 3                   # motor v161: lo mas que cava una fila en el juego (con menos, el agua)
+ZANJA_EXTREMO = 1               # motor v186: las conchas que cava la zanja de una fila en sus extremos
+ZANJA_MEDIO = 2                 # motor v186: y en el medio (lo mas hondo; con menos conchas, el agua)
+ZANJA_MAX = ZANJA_MEDIO         # motor v161: lo mas que cava una fila en el juego (v161-v185, 3)
 CEBO_CONCHAS = 1                # motor v161: conchas completas que entierra Cebo y zanja trampa al empezar
 CEBO_PASOS = 16                 # motor v161: pasos tras ahogarse el monstruo de Cebo y zanja trampa hasta que vuelve
 DEMO_CONCHAS = 6                # conchas enterradas antes de los capitulos con zanjas (las cava la fila)
@@ -23616,17 +23721,19 @@ def midi_note_on(ch, note, vel):
         r = note_on(W, c, ARQ, note, vel, now, tempo())
         res = 'SEQ2 %s' % r['estado']
     elif lvl >= 7 and ch == _p('Canaldrum', 16):
-        pad = int(note) - _p('Notabase', 36)
+        fis = int(note) - _p('Notabase', 36)
+        pad = PADS_COMO.get(fis, fis)       # fase 7 v21: los pads fisicos 9 y 13, como el 6
+        nom = '%d' % (fis + 1) if pad == fis else '%d (como el %d)' % (fis + 1, pad + 1)
         if 0 <= pad < 8:
             ev = erosion(W, c, pad, vel, now)
             if ev['modo'] == 'impulso':
-                res = 'IMPULSO pad %d +%d celda %d ocupacion %d->%d' % (pad + 1, ev['pulsos'], ev['celda'],
+                res = 'IMPULSO pad %s +%d celda %d ocupacion %d->%d' % (nom, ev['pulsos'], ev['celda'],
                                                                       ev['occ0'], ev['occ'])
             else:
-                res = 'EROSION pad %d %s celda %d%s' % (pad + 1, ev['tipo'], ev['celda'],
+                res = 'EROSION pad %s %s celda %d%s' % (nom, ev['tipo'], ev['celda'],
                                                        ' (no prende)' if ev.get('prende') is False else '')
         else:
-            res = 'ignorado: pad fuera de 1-8'
+            res = 'ignorado: pad %d (solo 1-8, 9 y 13)' % (fis + 1)
     else:
         res = 'ignorado: canal %s' % ch
     _log([absTime.frame, ch, note, vel, res])

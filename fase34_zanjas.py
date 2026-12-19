@@ -7,17 +7,21 @@ todas sus celdas; el monstruo cae en ellas y el agua lo ahoga.
 
 QUE HACE
 --------
-  ZANJA        una fila parada Tfila (fase 29) corta, en modo juego, en TODAS
-               las celdas que miran a sus casillas, no solo en la de origen (la
-               escision de la fase 29 sigue abriendose en el origen, con su
-               fulgurita y su relampago). Profundidad de cada celda: personas x
-               Conchasporpersona, con el nucleo como tope. Cada celda se trata
-               como la escision: quita losetas, vacia la celda, borra sus
-               inclusiones, sin cicatriz cian, y la concha siguiente la tapiza.
-               Si llega gente mientras la fila sigue parada, sus celdas se
-               anaden y todas bajan a la profundidad nueva. La celda de cada
-               casilla queda fija al empezar a cavar (el planeta gira: una fila
-               quieta cava sus celdas, no una franja). Cuando alguien de la
+  ZANJA        una fila parada Tfila (fase 29) cava, en modo juego, una zanja
+               tan LARGA COMO PERSONAS tiene la fila (v4, motor v186): una celda
+               por persona, seguidas, en la DIRECCION en que se forma la fila (de
+               una punta a la otra; una sola casilla, a lo ancho de la sala) y
+               centrada en ella. Profundidad: 1 concha en los extremos y 2 en el
+               medio (con 1 o 2 personas, todo extremo), con el nucleo como tope
+               (si no llegan, el agua). La escision de la fase 29 sigue
+               abriendose en el origen, con su fulgurita y su relampago, tan
+               honda como su celda en la zanja. Cada celda se trata como la
+               escision: quita losetas, vacia la celda, borra sus inclusiones,
+               sin cicatriz cian, y la concha siguiente la tapiza. Si llega
+               gente mientras la fila sigue parada, la zanja se alarga y sus
+               celdas bajan a lo suyo (las cavadas no suben). La linea queda fija
+               al empezar a cavar (el planeta gira: una fila quieta cava sus
+               celdas, no una franja). Cuando alguien de la
                fila se mueve, la zanja queda FIJADA: sus celdas, bloqueadas
                (W['bloqueadas']) hasta el ciclo siguiente (ninguna fila vuelve a
                cavarlas ni a profundizarlas); una fila que pasa por ellas solo
@@ -48,10 +52,10 @@ OPERADORES (en /project1/FASE1)
 PROBAR
 ------
   Con varias conchas (Forzarciclo), Modojuego, Simmonstruo y una fila de 3
-  (Simfila 3, Simformarfila) a su paso: cae y vuelve a media celda. Con 4
-  personas (profundidad 4) la zanja aflora agua, se llena y el monstruo muere;
-  a los Esperamonstruo s aparece otro. Simzanja: una zanja de Simfila celdas
-  desde Simcasilla, sin esperar a Tfila.
+  (Simfila 3, Simformarfila) a su paso: cae y vuelve a media celda. Una zanja
+  que llega al nucleo (pocas conchas) o linda con agua se llena y el monstruo
+  muere; a los Esperamonstruo s aparece otro. Simzanja: la zanja de una fila de
+  Simfila personas desde Simcasilla (1-2-...-2-1 conchas), sin esperar a Tfila.
 
 COMO USARLO
 -----------
@@ -70,7 +74,7 @@ except NameError:
     CARPETA = '.'   # fuera de TouchDesigner (pruebas): la carpeta del repositorio
 exec(open(CARPETA + '/estratos_comun.py', encoding='utf-8').read())
 
-VERSION = 'fase34 v3  (motor v162: la excavacion y su agua; v2: una fila cava como mucho 3 conchas; v1: el devorador: zanjas de las filas, caida del monstruo y agua)'
+VERSION = 'fase34 v4  (motor v186: la zanja, tan larga como personas y en la direccion de la fila, 1 concha en los extremos y 2 en el medio; v3, motor v162: la excavacion y su agua; v2: una fila cava como mucho 3 conchas; v1: el devorador: zanjas de las filas, caida del monstruo y agua)'
 banner(VERSION)
 
 base = require_base(34)
@@ -106,9 +110,9 @@ ok('agua_juego: el agua de las zanjas, hasta su nivel (familia agua)')
 set_render(base)
 
 leeme(base, 34, """FASE 34 - ZANJAS Y AGUA
-  En modo juego, una fila parada Tfila cava una zanja en todas las celdas
-  que miran a sus casillas (personas x Conchasporpersona, hasta el nucleo),
-  como la escision: vacia, sin cicatriz, la concha siguiente la tapiza. Si
+  En modo juego, una fila parada Tfila cava una zanja de una celda por
+  persona, en la direccion de la fila y centrada en ella: 1 concha en los
+  extremos y 2 en el medio (hasta el nucleo), como la escision: vacia, sin cicatriz, la concha siguiente la tapiza. Si
   alguien se mueve, la zanja queda fijada y sus celdas bloqueadas hasta el
   ciclo siguiente. El monstruo cae al entrar (acum 0, media celda); entrar o
   salir cuesta Costezanja. Una zanja de Profundidadagua conchas, o vecina de
@@ -147,6 +151,22 @@ def _celdas(m, W, c, casillas):
     return out
 
 
+def _es_linea(m, cel):
+    """Las celdas, seguidas: cada una vecina de la anterior."""
+    return all(cel[k + 1] in m.NEIGH[cel[k]] for k in range(len(cel) - 1))
+
+
+def _alineada(m, c, cel, ka, kb):
+    """La zanja va de la punta ka a la kb de la fila: el coseno entre el vector de su
+    primera a su ultima celda y el de la casilla ka a la kb (en la esfera)."""
+    cols, filas = m.rejilla_sala(c)
+    p = lambda k: m._vec_lonlat(*m.lonlat_de_uv(c, (k % cols + 0.5) / cols, (k // cols + 0.5) / filas))
+    u = [m.NORMALS[cel[-1]][q] - m.NORMALS[cel[0]][q] for q in range(3)]
+    v = [p(kb)[q] - p(ka)[q] for q in range(3)]
+    nu, nv = math.sqrt(sum(x * x for x in u)), math.sqrt(sum(x * x for x in v))
+    return sum(u[q] * v[q] for q in range(3)) / max(1e-12, nu * nv)
+
+
 def _prueba(t, m):
     base.par.Fuente = 'simulada'
     base.par.Temaenciclo = False
@@ -160,23 +180,35 @@ def _prueba(t, m):
     cols, filas = m.rejilla_sala(c)
     k0 = 4 * cols + 2
     linea = [k0, k0 + 1, k0 + 2]
-    celdas = _celdas(m, W, c, linea)
+    lz = m.linea_zanja_fila(W, c, linea, 3)
+    celdas = [x for x, _ in lz]
 
-    # 1. en modo juego corta en todas sus celdas; fuera de el, solo en el origen
+    # 1. en modo juego, una zanja tan larga como personas, en la direccion de la fila: 1-2-1 conchas;
+    #    fuera de el, solo la escision en el origen
     S.camara(W, c, linea, seg=TF + 0.3)
     J = W['juego']
     e = W['escisiones'][-1] if W['escisiones'] else None
-    todas = sorted(J['zanjas']) == sorted(celdas) and all(J['zanjas'][x] == 3 for x in celdas) \
-        and all(len(W['cols'][x]) == 5 for x in celdas)
+    todas = sorted(J['zanjas']) == sorted(celdas) and [J['zanjas'][x] for x in celdas] == [1, 2, 1] \
+        and [len(W['cols'][x]) for x in celdas] == [7, 6, 7]
+    cos_h = _alineada(m, c, celdas, linea[0], linea[-1])
+    vert = [k0, k0 + cols, k0 + 2 * cols, k0 + 3 * cols]
+    lv = [x for x, _ in m.linea_zanja_fila(W, c, vert, 4)]
+    cos_v = _alineada(m, c, lv, vert[0], vert[-1])
+    pv = [p for _, p in m.linea_zanja_fila(W, c, vert, 4)]
     W, c = S.nuevo(8, juego=False)
     S.camara(W, c, linea, seg=TF + 0.3)
     e2 = W['escisiones'][-1] if W['escisiones'] else None
     resto = [x for x in celdas if e2 is None or x != e2['origen']]
-    t.check('en modo juego la fila corta en todas sus celdas (%d, 3 conchas cada una, con la escision en el '
-            'origen); fuera de el, solo en el origen' % len(celdas),
-            todas and e is not None and e['origen'] in celdas and e2 is not None and 'juego' not in W
+    t.check('v4: en modo juego la fila de 3 cava una zanja de 3 celdas seguidas en su direccion, 1-2-1 conchas '
+            '(la escision en el origen, tan honda como su celda); una fila de 4 de fondo, 4 celdas hacia el '
+            'fondo, 1-2-2-1; fuera del juego, solo la escision en el origen',
+            todas and len(celdas) == 3 and _es_linea(m, celdas) and cos_h > 0.8
+            and len(lv) == 4 and _es_linea(m, lv) and cos_v > 0.8 and pv == [1, 2, 2, 1]
+            and e is not None and e['origen'] in celdas
+            and len(e['cortadas']) == dict(lz)[e['origen']] and e2 is not None and 'juego' not in W
             and len(W['cols'][e2['origen']]) == 5 and all(len(W['cols'][x]) == 8 for x in resto),
-            'celdas %s' % celdas)
+            'celdas %s %s (cos %.2f), fondo %s %s (cos %.2f)' % (celdas, [J['zanjas'].get(x) for x in celdas],
+                                                                cos_h, lv, pv, cos_v))
 
     # 2. una fila que se mueve antes de Tfila no cava
     W, c = S.nuevo(8)
@@ -196,15 +228,16 @@ def _prueba(t, m):
     S.camara(W, c, otra, n=2)                    # alguien se mueve: la zanja queda fijada
     bloq = sorted(W.get('bloqueadas') or {})
     S.camara(W, c, [], n=3)
+    hondo = {x: J['zanjas'][x] for x in bloq}
     cruza = [k0 + 1, k0 + 2, k0 + 3, k0 + 4, k0 + 5]
     S.camara(W, c, cruza, seg=TF + 0.3)
-    nuevas = _celdas(m, W, c, cruza)
-    libres = [x for x in nuevas if x not in bloq]
-    ya = [x for x in nuevas if x in bloq]
+    l5 = dict(m.linea_zanja_fila(W, c, cruza, 5))
+    libres = [x for x in l5 if x not in bloq]
+    ya = [x for x in l5 if x in bloq]
     t.check('al moverse alguien la zanja queda fijada: sus celdas, bloqueadas; una fila nueva de 5 que la '
-            'cruza solo cava (como mucho 3 conchas, motor v161) en sus celdas libres',
-            bloq == sorted(celdas) and libres and ya and all(J['zanjas'][x] == 3 and len(W['cols'][x]) == 5 for x in ya)
-            and all(J['zanjas'][x] == m.ZANJA_MAX for x in libres), 'bloqueadas %s, libres %s' % (bloq, libres))
+            'cruza solo cava (lo suyo en su linea: 1 o 2 conchas) en sus celdas libres',
+            bloq == sorted(celdas) and libres and ya and all(J['zanjas'][x] == hondo[x] for x in ya)
+            and all(J['zanjas'][x] == l5[x] for x in libres), 'bloqueadas %s, libres %s' % (bloq, libres))
     m.on_pulse('Forzarciclo')
     W = m.world()
     t.check('Forzarciclo: el ciclo siguiente, sin bloqueadas ni zanjas de juego (las tapiza la concha nueva)',
@@ -300,18 +333,23 @@ def _prueba(t, m):
     m.on_pulse('Simzanja')
     W = m.world()
     J = W['juego']
-    sz = _celdas(m, W, m.cfg(), m.casillas_fila_sim(m.cfg(), k0, 4))
+    lsz = m.linea_zanja_fila(W, m.cfg(), m.casillas_fila_sim(m.cfg(), k0, 4), 4)
+    sz = [x for x, _ in lsz]
+    pa0 = int(base.par.Profundidadagua)
+    base.par.Profundidadagua = 2            # v4: la zanja tiene como mucho 2 conchas; que aflore en el medio
     c = m.cfg()
     mo = m.aparecer(W, c, S.now, sz[0])
     S.pasos(W, c, 1)
+    base.par.Profundidadagua = pa0
     inst = m.build_instances(W, c, S.now)
     leg = m._legend_zanja(W, c)
-    t.check('Simzanja: zanja de Simfila (4) celdas desde Simcasilla, de 4 conchas, fijada en el acto',
-            sorted(J['zanjas']) == sorted(sz) and all(J['zanjas'][x] == 4 for x in sz)
+    t.check('Simzanja: zanja de Simfila (4) celdas desde Simcasilla, 1-2-2-1 conchas, fijada en el acto',
+            sorted(J['zanjas']) == sorted(sz) and [J['zanjas'][x] for x in sz] == [1, 2, 2, 1]
             and sorted(W['bloqueadas']) == sorted(sz), str(sz))
     t.check('el agua de las zanjas en agua_juego; la linea ZANJA',
-            len(inst.get('agua_juego', [])) == len(sz) and base.op('agua_juego') is not None
-            and leg.startswith('  ZANJA    %d celdas   prof 4   agua ' % len(sz)) and 'monstruo dentro' in leg,
+            len(inst.get('agua_juego', [])) == len([x for x in sz if J['agua'].get(x, 0) > 0]) >= 2
+            and base.op('agua_juego') is not None
+            and leg.startswith('  ZANJA    %d celdas   prof 2   agua ' % len(sz)) and 'monstruo dentro' in leg,
             leg.strip())
 
 
@@ -343,6 +381,6 @@ def _prueba(t, m):
 
 
 run_test(base, prueba)
-print('  Ahora: Modojuego, Simmonstruo y una fila (Simfila 3, Simformarfila) a su paso: cae. Con 4')
-print('  personas la zanja se llena y el monstruo se ahoga; Simzanja la cava sin esperar.')
+print('  Ahora: Modojuego, Simmonstruo y una fila (Simfila 3, Simformarfila) a su paso: cae. Una zanja')
+print('  hasta el nucleo se llena y el monstruo se ahoga; Simzanja la cava sin esperar.')
 print('=' * 66)

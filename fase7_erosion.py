@@ -51,11 +51,24 @@ PERFILES POR DEFECTO (v6, elegidos por el usuario; v12, bombo y tom impulso)
     pad 3  tom          IMPULSO x2       (la tripleta se guarda: -4, 1, 1)
     pad 4  palmas, aro  aranazo          -3 notas   radio 1
     pad 5               aranazo          -2 notas   radio 1
-    pad 6               aranazo          -2 notas
+    pad 6               IMPULSO x2       (v21, como el tom; la tripleta se guarda: -2, 0, 0)
     pad 7  charles      aranazo          -1 nota
     pad 8  platillo     aranazo          -1 nota    radio 1
 Desde la fase 9 corta la caja. Las etiquetas de tipo son del usuario; el
 comportamiento lo deciden el modo y la tripleta.
+
+LOS PADS 9 Y 13, COMO EL 6 (v21)
+--------------------------------
+El pad 6 potencia la creacion como el tom (impulso, 2 pulsos, 0,12 s). Los pads
+fisicos 9 y 13 del BeatStep (Notabase + 8 y Notabase + 12; 44 y 48 con la nota
+36) hacen lo mismo que el 6: usan su fila de perfiles_erosion y su color (no
+tienen fila propia; cambia la del 6 y cambian los tres). Los demas pads de mas
+alla del 8 se ignoran. No confundir con el pad 9 de la tabla: el microfono
+(fase 21), que no llega por MIDI.
+Leyenda: IMPULSO pad 9 (como el 6) +2 celda 40 ocupacion 2->4.
+Una perfiles_erosion sin editar con los valores de la v14-v20 (el 6, aranazo)
+se sustituye al relanzar; una editada a mano se conserva (pon impulso, 2 y
+0.12 en la fila del 6 para el cambio).
 
 EL BOMBO Y EL TOM, IMPULSO DE CREACION (v12; v14, pulsos de ocupacion)
 -----------------------------------------------------------------------
@@ -173,7 +186,7 @@ except NameError:
     CARPETA = '.'   # fuera de TouchDesigner (pruebas): la carpeta del repositorio
 exec(open(CARPETA + '/estratos_comun.py', encoding='utf-8').read())
 
-VERSION = 'fase7 v20  (sin loseta de luz: el golpe se ve en la formacion y la especie, motor v125)'
+VERSION = 'fase7 v21  (el pad 6 y los pads fisicos 9 y 13, impulso como el tom, motor v186; v20: sin loseta de luz)'
 banner(VERSION)
 
 base = require_base(7)
@@ -237,9 +250,9 @@ def es_fila_mic(f, cab):
 
 
 def clasificar_perfiles(filas, mm):
-    """'v1' / 'v3' / 'v5' / 'v11' / 'v12' / 'v13' si la tabla sigue con los
-    valores de esas versiones (sin editar), 'nueva' si ya tiene los de la
-    v14 (modo, pulsos y pump_rel), 'a_completar' si alguien la edito a mano y
+    """'v1' / 'v3' / 'v5' / 'v11' / 'v12' / 'v13' / 'v20' si la tabla sigue con los
+    valores de esas versiones (sin editar; 'v20': los de la v14 a la v20, con el pad 6
+    aranazo), 'nueva' si ya tiene los de la v21 (modo, pulsos y pump_rel; el 6, impulso), 'a_completar' si alguien la edito a mano y
     le faltan columnas o aun tiene 'capacidad' (el nombre de los pulsos en la
     v12 y la v13) y 'editada' si la edito con las columnas de ahora."""
     if not filas:
@@ -272,9 +285,14 @@ def clasificar_perfiles(filas, mm):
     if con_modo:
         if perf == list(mm.PERFILES_DEFECTO) and tipos == list(mm.TIPOS_DEFECTO) \
                 and modos == list(mm.MODOS_DEFECTO) and pulsos == [float(x) for x in mm.PULSOS_DEFECTO] \
-                and (not con_pump or rels == list(mm.PUMP_REL_DEFECTO)):
+                and npul == 'pulsos' and con_pump and rels == list(mm.PUMP_REL_DEFECTO):
+            return 'nueva'
+        # los de la v12 a la v20 (el pad 6, aranazo): v12 sin pump_rel, v13 con capacidad
+        if perf == list(mm.PERFILES_DEFECTO) and tipos == list(mm.TIPOS_V20) \
+                and modos == list(mm.MODOS_V20) and pulsos == [float(x) for x in mm.PULSOS_V20] \
+                and (not con_pump or rels == list(mm.PUMP_REL_V20)):
             if npul == 'pulsos' and con_pump:
-                return 'nueva'
+                return 'v20'
             return 'v13' if con_pump else 'v12'
         return a_mano
     if perf == list(mm.PERFILES_V1) and tipos == list(mm.TIPOS_V1):
@@ -371,13 +389,13 @@ tabla = base.op('perfiles_erosion')
 if tabla is None:
     tabla = mk(base, 'tableDAT', 'perfiles_erosion', -660, 80)
     escribir_perfiles(tabla, motor.module)
-    ok('perfiles_erosion: reduccion en notas; bombo 3 pulsos y tom 2 en impulso, la caja corta. Editala a mano')
+    ok('perfiles_erosion: reduccion en notas; bombo 3 pulsos, tom y pad 6 2 en impulso, la caja corta. Editala a mano')
 else:
     estado = clasificar_perfiles(filas_tabla(tabla), motor.module)
-    if estado in ('v1', 'v3', 'v5', 'v11', 'v12', 'v13'):
+    if estado in ('v1', 'v3', 'v5', 'v11', 'v12', 'v13', 'v20'):
         escribir_perfiles(tabla, motor.module)
-        ok('perfiles_erosion: tenia los valores de la %s, sustituidos (bombo 3 pulsos y tom 2 en '
-           'impulso; columnas modo, pulsos y pump_rel)' % estado)
+        ok('perfiles_erosion: tenia los valores de la %s, sustituidos (bombo 3 pulsos, tom y pad 6 '
+           '2 en impulso; columnas modo, pulsos y pump_rel)' % estado)
     elif estado == 'nueva':
         ok('perfiles_erosion: ya tiene los valores nuevos')
     elif estado == 'a_completar':
@@ -483,6 +501,16 @@ def prueba(t):
     t.midi(0x90 + chd - 1, nb + 1, 0x64)
     t.check('pad 2 (caja) por MIDI -> erosion',
             W['hits'].get(3, 0) == 2 and W['ev']['erosion'].get('modo') == 'erosion')
+    # v21: el pad 6 es impulso como el tom, y los pads fisicos 9 y 13 hacen lo mismo que el 6
+    vistos = []
+    for k in (5, 8, 12):
+        t.midi(0x90 + chd - 1, nb + k, 0x64)
+        e = W['ev'].get('erosion', {})
+        vistos.append((e.get('modo'), e.get('pad'), e.get('pulsos')))
+    h0 = W['hits'].get(3, 0)
+    t.midi(0x90 + chd - 1, nb + 9, 0x64)            # el pad 10: ignorado
+    t.check('v21: pads 6, 9 y 13 por MIDI -> impulso del pad 6, 2 pulsos (como el tom); el 10, ignorado',
+            vistos == [('impulso', 5, 2)] * 3 and W['hits'].get(3, 0) == h0 == 5, '%s %d' % (vistos, h0))
     cf = m.cfg()
     t.check('perfiles leidos de la tabla, con modo, pulsos y pump_rel',
             len(cf['perfiles']) == len(cf['tipos']) == (9 if cf['nivel'] >= 21 else 8)
@@ -500,11 +528,11 @@ def prueba(t):
     v11 = [COLS_V11] + [[k + 1] + list(m.PERFILES_DEFECTO[k]) + [m.TIPOS_V11[k], m.ROLES_DEFECTO[k]]
                         for k in range(8)]
     cap = [3.0, 1.0, 2.0, 1.0, 1.0, 1.0, 1.0, 1.0]  # la columna capacidad de la v12 y la v13
-    v12 = [COLS_V12] + [[k + 1] + list(m.PERFILES_DEFECTO[k]) + [m.MODOS_DEFECTO[k], cap[k],
-                                                                 m.TIPOS_DEFECTO[k], m.ROLES_DEFECTO[k]]
+    v12 = [COLS_V12] + [[k + 1] + list(m.PERFILES_DEFECTO[k]) + [m.MODOS_V20[k], cap[k],
+                                                                 m.TIPOS_V20[k], m.ROLES_DEFECTO[k]]
                         for k in range(8)]
     v13 = [COLS_V13] + [[k + 1] + list(m.PERFILES_DEFECTO[k])
-                        + [m.MODOS_DEFECTO[k], cap[k], m.PUMP_REL_DEFECTO[k], m.TIPOS_DEFECTO[k],
+                        + [m.MODOS_V20[k], cap[k], m.PUMP_REL_V20[k], m.TIPOS_V20[k],
                            m.ROLES_DEFECTO[k]] for k in range(8)]
     nueva = [COLS] + [[k + 1] + list(m.PERFILES_DEFECTO[k])
                       + [m.MODOS_DEFECTO[k], m.PULSOS_DEFECTO[k], m.PUMP_REL_DEFECTO[k],
@@ -523,6 +551,14 @@ def prueba(t):
             and clasificar_perfiles(ed, m) == 'a_completar' and clasificar_perfiles(ed12, m) == 'a_completar'
             and clasificar_perfiles(ed13, m) == 'a_completar' and clasificar_perfiles(nueva, m) == 'nueva'
             and clasificar_perfiles(ed14, m) == 'editada')
+    v20 = [COLS] + [[k + 1] + list(m.PERFILES_DEFECTO[k])
+                    + [m.MODOS_V20[k], m.PULSOS_V20[k], m.PUMP_REL_V20[k], m.TIPOS_V20[k], m.ROLES_DEFECTO[k]]
+                    for k in range(8)]
+    ft20 = FakeTabla(v20)
+    escribir_perfiles(ft20, m)
+    t.check('v21: tabla v20 sin editar (el pad 6, aranazo) -> se sustituye: el 6, impulso de 2 pulsos y 0,12 s',
+            clasificar_perfiles(v20, m) == 'v20' and ft20.filas[6][4:7] == ['impulso', '2', '0.12']
+            and clasificar_perfiles(ft20.filas, m) == 'nueva', str(ft20.filas[6]))
     ft = FakeTabla(ed)
     cambios = anadir_columnas(ft, m)
     t.check('tabla editada antes de la v12: conserva sus numeros y gana modo, pulsos y pump_rel',
@@ -624,8 +660,8 @@ def prueba(t):
         cc = centro_de(W5, cd, 4.01, celda)
         vis = vis and len(cc) == 1 and acerca(cc[0]) < 0.1
     t.check('la luz se ve con formacion, vacia y con huella', vis and W5['huella'][hu] > 0)
-    t.check('corta la caja (pad 2); el bombo y el tom (1 y 3) son impulso',
-            m.pads_corte(cd) == [1] and m.pads_impulso(cd) == [0, 2]
+    t.check('corta la caja (pad 2); el bombo, el tom y el pad 6 (1, 3 y 6; v21) son impulso',
+            m.pads_corte(cd) == [1] and m.pads_impulso(cd) == [0, 2, 5]
             and not m.es_aranazo(cd, 0) and not m.es_aranazo(cd, 2) and m.es_aranazo(cd, 3))
     # 4. pad 7 repetido sobre una celda en crecimiento, con el SEQ1 tocando
     def notas(Wx):      # notas de construccion acumuladas en la celda
