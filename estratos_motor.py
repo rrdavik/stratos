@@ -25,7 +25,7 @@
 # guardar el .toe y a recargar el motor.
 # =============================================================================
 
-MOTOR_VERSION = 'motor v184'      # v184: Tamcasilla hasta 0,2 m (TAM_CASILLA_MIN; antes 0,25); v183: la rejilla de la Kinect en el globo (Rejillakinect: las celdas que lee la camara en cian, las que tienen gente en ambar); v182: el aviso de la camara sale tambien con la fase 45 (Demosala = vacia no es una demo; Kinectsegura pone vacia, no ''); v181: la sala a salvo (sala_config.json: Guardarsala, Restaurarsala, al Capturarfondo), el aviso de la camara en actuacion (aviso_camara, Avisocamara) y Kinectsegura; v180: delay y reverb en los sonidos de Trumpzilla (son_trump_fx: Delaytrump, Tiempodelay, Feedbackdelay, Reverbtrump, Salareverb); v179: los sonidos de Trumpzilla suenan aunque Carpetasontrump no se evalue (candidatas: eval, expr como ruta, val, sonidos/trump) y lo avisan; v178: la sala en la pantalla (Mapeosala = pantalla: el suelo es lo que se ve del planeta y no gira con el mundo), del tamano de lo que ve la camara (Salaalcance), la camara de juego recentra al llegar el monstruo al borde de la sala y para al centrarlo, y cada movimiento de un monstruo, 16 pasos de juego; v177: los sonidos de Trumpzilla, en el proyecto (sonidos/trump: relativa, desde src/ o la carpeta del .toe); v176: los sonidos de Trumpzilla (un mp3 al azar de Carpetasontrump al aparecer y al encontrarse con Godzilla o NefanyaMuto); v175: en Aparece GENoZilla, la presa que mas comida le da por paso que anda; v174: en Aparece GENoZilla, mientras es pequeno, va a la presa mas cercana (lo que le cuesta andar); v173: en Aparece GENoZilla aparece donde su primera presa es una vecina de la cara visible; v172: en Aparece GENoZilla el monstruo aparece junto a lo que puede comer pequeno (en un mundo casi lleno no llegaba a grande); v171: la partida GENoZilla acaba tambien al colapso numero Rondas; v170: con la partida acabada, el reloj del marcador cuenta atras hasta la siguiente; v169: cada partida acabada deja su linea bajo el marcador y otra empieza a los Reiniciopartida s (6 min); v168: el mal se hereda y NefanyaMuto sale con el mal; v167: en el juego, la camara recentra al monstruo del mal; el historial, en docs/HISTORIAL_MOTOR.md
+MOTOR_VERSION = 'motor v185'      # v185: la camara de frente (Montaje = frontal: la nube de puntos se proyecta en vertical sobre el plano del suelo, lo de fuera del suelo de juego no cuenta y la altura da igual: Alturasuelo, Distanciacamara, Ladocamara, el plano en Suelonx..Suelod al Capturarfondo); v184: Tamcasilla hasta 0,2 m (TAM_CASILLA_MIN; antes 0,25); v183: la rejilla de la Kinect en el globo (Rejillakinect: las celdas que lee la camara en cian, las que tienen gente en ambar); v182: el aviso de la camara sale tambien con la fase 45 (Demosala = vacia no es una demo; Kinectsegura pone vacia, no ''); v181: la sala a salvo (sala_config.json: Guardarsala, Restaurarsala, al Capturarfondo), el aviso de la camara en actuacion (aviso_camara, Avisocamara) y Kinectsegura; v180: delay y reverb en los sonidos de Trumpzilla (son_trump_fx: Delaytrump, Tiempodelay, Feedbackdelay, Reverbtrump, Salareverb); v179: los sonidos de Trumpzilla suenan aunque Carpetasontrump no se evalue (candidatas: eval, expr como ruta, val, sonidos/trump) y lo avisan; v178: la sala en la pantalla (Mapeosala = pantalla: el suelo es lo que se ve del planeta y no gira con el mundo), del tamano de lo que ve la camara (Salaalcance), la camara de juego recentra al llegar el monstruo al borde de la sala y para al centrarlo, y cada movimiento de un monstruo, 16 pasos de juego; v177: los sonidos de Trumpzilla, en el proyecto (sonidos/trump: relativa, desde src/ o la carpeta del .toe); v176: los sonidos de Trumpzilla (un mp3 al azar de Carpetasontrump al aparecer y al encontrarse con Godzilla o NefanyaMuto); v175: en Aparece GENoZilla, la presa que mas comida le da por paso que anda; v174: en Aparece GENoZilla, mientras es pequeno, va a la presa mas cercana (lo que le cuesta andar); v173: en Aparece GENoZilla aparece donde su primera presa es una vecina de la cara visible; v172: en Aparece GENoZilla el monstruo aparece junto a lo que puede comer pequeno (en un mundo casi lleno no llegaba a grande); v171: la partida GENoZilla acaba tambien al colapso numero Rondas; v170: con la partida acabada, el reloj del marcador cuenta atras hasta la siguiente; v169: cada partida acabada deja su linea bajo el marcador y otra empieza a los Reiniciopartida s (6 min); v168: el mal se hereda y NefanyaMuto sale con el mal; v167: en el juego, la camara recentra al monstruo del mal; el historial, en docs/HISTORIAL_MOTOR.md
 
 import math
 import time as _time
@@ -259,6 +259,8 @@ DEFAULT_CFG = dict(
     # en este fotograma (vista_sala). 'latlon', como hasta el motor v177 (Anchoangular, Latnorte, Latsur)
     mapeo_sala='latlon', lat_central=0.0, rollo_sala=0.0, dist_vista=3.5, sala_alcance=0,
     rejilla_kinect=0,                   # motor v183: la rejilla de la Kinect en el globo (Rejillakinect)
+    # motor v185: la camara de frente (Montaje = frontal): el plano del suelo y donde esta la camara
+    montaje_sala='techo', altura_suelo=0.10, dist_camara=0.5, lado_camara=0.0, plano_suelo=None,
     # fase 23: la luz de la sala
     ventana_balance=30.0, umbral_estrobo=1.0, salida_estrobo=0.8, max_hz=3.0, noche=4.0, colapso_on=0,
     max_erosion=15.0, sim_balance=-1.0, interfaz_dmx=0, universo_dmx=0,
@@ -23268,11 +23270,17 @@ def cfg():
         # (Salaalcance: Anchosala x Fondosala, la huella del aparato colgado a Alturacamara)
         c.update(mapeo_sala=MAPEOS_SALA[_menu('Mapeosala', MAPEOS_SALA, 0)],
                  sala_alcance=int(_p('Salaalcance', True)),
-                 rejilla_kinect=int(bool(_p('Rejillakinect', False))))     # motor v183
+                 rejilla_kinect=int(bool(_p('Rejillakinect', False))),     # motor v183
+                 montaje_sala=MONTAJES_SALA[_menu('Montaje', MONTAJES_SALA, 0)],     # motor v185
+                 altura_suelo=max(0.02, min(0.6, _p('Alturasuelo', c['altura_suelo']))),
+                 dist_camara=_p('Distanciacamara', c['dist_camara']), lado_camara=_p('Ladocamara', c['lado_camara']),
+                 plano_suelo=plano_de_pars())
         if c['mapeo_sala'] == 'pantalla':      # la vista de este fotograma (no la de Loncentral, que
             lat_c, lon_c, rollo, dist = vista_sala()      # puede haber quedado fija o de otro fotograma)
             c.update(lat_central=lat_c, lon_central=lon_c, rollo_sala=rollo, dist_vista=dist)
-        if c['sala_alcance'] and c['fuente_sala'] == FUENTES_SALA.index('camara'):
+        if montaje_frontal(c):          # v185: de frente cuenta todo lo que asoma del suelo
+            c.update(altura_min=c['altura_suelo'], altura_max=ALTURA_TECHO_FRONTAL)
+        elif c['sala_alcance'] and c['fuente_sala'] == FUENTES_SALA.index('camara'):
             ah, fh = radar_huella(c)
             c.update(ancho_sala=max(0.5, ah), fondo_sala=max(0.5, fh))
     if c['nivel'] >= 23:
@@ -24580,6 +24588,8 @@ def on_pulse(name):
     elif name == 'Capturarfondo':       # fase 22: el suelo vacio de referencia
         r = capturar_fondo(c)
         print(r)
+        if c.get('montaje_sala') == 'frontal':      # v185: y el plano del suelo
+            print(capturar_plano(c))
         if 'guardado' in r:             # v181: la sala bien montada: su configuracion, a salvo
             print(sala_config_guardar('Capturarfondo'))
     elif name == 'Guardarsala':         # v181: sala_config.json
@@ -24889,6 +24899,230 @@ def sala_sim_cook(scriptOp):
     scriptOp.copyNumpyArray(out)
 
 
+# --- motor v185: la camara de frente (Montaje = frontal) ---------------------------------
+# Con la camara colgada del techo, el fondo menos la profundidad de ahora es la altura de lo
+# que hay encima de cada punto del suelo. Con la camara de frente (a la altura de las rodillas,
+# inclinada hacia el suelo) esa resta no es una altura: el cuerpo tapa el suelo que tiene detras
+# y se lee varias casillas mas alla, tanto mas cuanto mas alto es. De frente se usa la nube de
+# puntos (x, y, z en metros, la camara mirando a +Z): el plano del suelo (de la sala vacia, al
+# Capturarfondo; o, sin el, el plano mayor de la imagen) da a cada punto su altura y su sitio en
+# el suelo; cada punto del cuerpo cae en vertical en la casilla que pisa. Lo que cae fuera del
+# suelo de juego (Anchosala x Fondosala, que empieza a Distanciacamara de la camara) no cuenta,
+# y de la altura solo importa que asome del suelo (Alturasuelo).
+
+MONTAJES_SALA = ('techo', 'frontal')
+ALTURA_TECHO_FRONTAL = 2.5      # m: por encima, no es una persona (lamparas, paredes)
+SUELO_PARS = ('Suelonx', 'Suelony', 'Suelonz', 'Suelod')
+SUELO_TOL = 0.03                # m: lo que se aparta un punto del plano y sigue siendo suelo
+SUELO_PUNTOS = 4000             # puntos al azar para buscar el plano
+SUELO_INCLINACION = 0.3         # |normal . Y de la camara| minimo: el suelo, no una pared
+PLANO_AUTO_S = 5.0              # s entre planos estimados (sin plano guardado)
+DILATA_FRONTAL = 0.10           # m que se ensancha cada punto en la planta (los huecos entre puntos)
+
+
+def montaje_frontal(c):
+    """La camara de frente (Montaje = frontal) y la Fuente es la camara."""
+    return c.get('montaje_sala') == 'frontal' and c.get('fuente_sala') != FUENTE_SIMULADA
+
+
+def plano_de_pars():
+    """El plano del suelo guardado (nx, ny, nz, d), o None si no hay (d = 0)."""
+    try:
+        v = [float(_p(nm, 0.0)) for nm in SUELO_PARS]
+    except Exception:
+        return None
+    if v[3] <= 0.0 or (v[0] * v[0] + v[1] * v[1] + v[2] * v[2]) < 0.25:
+        return None
+    return tuple(v)
+
+
+def nube_puntos(np, a, nombre='kinect'):
+    """Los puntos validos (N x 3, metros, la camara mirando a +Z) de la imagen de la nube:
+    la Kinect da x, y, z en rojo, verde y azul; la Femto, solo la profundidad (z en rojo):
+    x e y salen de su campo de vision (RADAR_FOV). La fila 0, arriba."""
+    a = np.asarray(a, dtype=float)
+    if a.ndim == 2:
+        a = a[..., None]
+    if a.size == 0:
+        return np.zeros((0, 3))
+    if nombre == 'kinect' and a.shape[2] >= 3:
+        P = a[..., :3].reshape(-1, 3)
+    else:
+        z = a[..., 0]
+        fx, fy = RADAR_FOV.get(nombre, RADAR_FOV['kinect'])
+        filas, cols = z.shape
+        u = (np.arange(cols) + 0.5) / cols - 0.5
+        v = 0.5 - (np.arange(filas) + 0.5) / filas
+        x = z * (2.0 * math.tan(math.radians(fx) / 2.0) * u)[None, :]
+        y = z * (2.0 * math.tan(math.radians(fy) / 2.0) * v)[:, None]
+        P = np.stack([x, y, z], axis=-1).reshape(-1, 3)
+    ok = np.isfinite(P).all(axis=1) & (P[:, 2] > 0.05) & (P[:, 2] < 20.0)
+    return P[ok]
+
+
+def plano_suelo(np, P, iters=80, tol=SUELO_TOL, semilla=0):
+    """El plano del suelo (nx, ny, nz, d) de los puntos P: el mayor plano (RANSAC) que no es
+    una pared (su normal no se aparta mas de 72 grados del Y de la camara), con la normal
+    hacia la camara (d > 0: la altura de un punto p es n . p + d; d, la de la camara). None
+    si no lo encuentra."""
+    if P is None or len(P) < 50:
+        return None
+    rs = np.random.RandomState(semilla)
+    Q = P[rs.choice(len(P), SUELO_PUNTOS, replace=False)] if len(P) > SUELO_PUNTOS else P
+    mejor, bn = None, 0
+    for _ in range(int(iters)):
+        a, b, c = Q[rs.choice(len(Q), 3, replace=False)]
+        n = np.cross(b - a, c - a)
+        L = float(np.linalg.norm(n))
+        if L < 1e-9:
+            continue
+        n = n / L
+        if abs(float(n[1])) < SUELO_INCLINACION:
+            continue
+        d = -float(n.dot(a))
+        k = int((np.abs(Q.dot(n) + d) < tol).sum())
+        if k > bn:
+            mejor, bn = (n, d), k
+    if mejor is None or bn < 30:
+        return None
+    n, d = mejor
+    I = Q[np.abs(Q.dot(n) + d) < tol]
+    cen = I.mean(axis=0)
+    n2 = np.linalg.svd(I - cen, full_matrices=False)[2][2]
+    if abs(float(n2[1])) >= SUELO_INCLINACION:
+        n, d = n2, -float(n2.dot(cen))
+    if d < 0:
+        n, d = -n, -d
+    return (float(n[0]), float(n[1]), float(n[2]), float(d))
+
+
+def ejes_suelo(np, plano):
+    """(n, delante, derecha): la normal del suelo y sus dos ejes, delante (lo que mira la
+    camara, tumbado en el suelo) y a la derecha de la camara."""
+    n = np.asarray(plano[:3], dtype=float)
+    n = n / max(1e-9, float(np.linalg.norm(n)))
+    f = np.array([0.0, 0.0, 1.0]) - n * n[2]
+    if float(np.linalg.norm(f)) < 1e-3:         # mirando al suelo en vertical: delante es arriba
+        f = np.array([0.0, 1.0, 0.0]) - n * n[1]
+    f = f / float(np.linalg.norm(f))
+    r = np.cross(f, n)
+    if r[0] < 0:
+        r = -r
+    return n, f, r
+
+
+def suelo_de_puntos(np, cfg, P, plano):
+    """(x, y, altura) de cada punto: x desde la izquierda del suelo de juego, y desde la
+    pantalla (donde esta la camara), en metros."""
+    n, f, r = ejes_suelo(np, plano)
+    h = P.dot(n) + float(plano[3])
+    y = P.dot(f) - float(cfg.get('dist_camara', 0.5))
+    x = 0.5 * cfg['ancho_sala'] + P.dot(r) + float(cfg.get('lado_camara', 0.0))
+    return x, y, h
+
+
+def _dilatar(np, a, r):
+    """El maximo en un cuadrado de (2r+1) pixeles."""
+    for eje in (0, 1):
+        b = a.copy()
+        for k in range(1, int(r) + 1):
+            if eje == 0:
+                b[k:] = np.maximum(b[k:], a[:-k])
+                b[:-k] = np.maximum(b[:-k], a[k:])
+            else:
+                b[:, k:] = np.maximum(b[:, k:], a[:, :-k])
+                b[:, :-k] = np.maximum(b[:, :-k], a[:, k:])
+        a = b
+    return a
+
+
+def planta_frontal(np, cfg, P, plano):
+    """La imagen de alturas vista desde arriba (como la de la camara del techo, PX_CASILLA
+    pixeles por casilla, la fila 0 junto a la pantalla) de los puntos P de la camara de frente:
+    en cada pixel, la altura del punto mas alto que cae en el en vertical. Lo de fuera del
+    suelo de juego, lo que no asoma Alturasuelo y lo de mas de ALTURA_TECHO_FRONTAL, fuera."""
+    cols, filas = rejilla_sala(cfg)
+    H, W = filas * PX_CASILLA, cols * PX_CASILLA
+    img = np.zeros((H, W))
+    if P is None or plano is None or not len(P):
+        return img
+    x, y, h = suelo_de_puntos(np, cfg, P, plano)
+    A, F = cfg['ancho_sala'], cfg['fondo_sala']
+    ok = ((h > cfg.get('altura_suelo', 0.1)) & (h < ALTURA_TECHO_FRONTAL)
+          & (x >= 0.0) & (x < A) & (y >= 0.0) & (y < F))
+    if not ok.any():
+        return img
+    ix = np.minimum(W - 1, (x[ok] * W / A).astype(int))
+    iy = np.minimum(H - 1, (y[ok] * H / F).astype(int))
+    np.maximum.at(img, (iy, ix), h[ok])
+    return _dilatar(np, img, int(round(DILATA_FRONTAL * W / A)))
+
+
+def _nube_array(o, diferida=False):
+    """La imagen entera (con sus canales) de un TOP, la fila 0 arriba; None sin imagen."""
+    if o is None:
+        return None
+    try:
+        a = o.numpyArray(delayed=True) if diferida else o.numpyArray()
+    except TypeError:
+        a = o.numpyArray()
+    except Exception:
+        a = None
+    if a is None or getattr(a, 'size', 0) == 0:
+        return None
+    return a[::-1]
+
+
+def plano_actual(np, c, P, now):
+    """El plano guardado (Suelonx..Suelod) o, sin el, el estimado de la imagen (cada
+    PLANO_AUTO_S segundos)."""
+    if c.get('plano_suelo'):
+        return c['plano_suelo']
+    t0 = _SALA.get('plano_t')
+    if _SALA.get('plano') is None or t0 is None or now - t0 >= PLANO_AUTO_S or now < t0:
+        pl = plano_suelo(np, P)
+        _SALA.update(plano_t=now, plano=pl if pl is not None else _SALA.get('plano'))
+    return _SALA.get('plano')
+
+
+def alturas_frontal(c, now, diferida=True):
+    """La imagen de alturas de la camara de frente (planta_frontal de nube_sala), o None
+    sin numpy o sin imagen. Deja en _SALA cuantos puntos validos hay (nube_n)."""
+    np = _np()
+    if np is None:
+        return None
+    a = _nube_array(parent().op('nube_sala'), diferida=diferida)
+    if a is None:
+        _SALA['nube_n'] = 0
+        return None
+    P = nube_puntos(np, a, sensor_sala(c)[0])
+    _SALA['nube_n'] = int(len(P))
+    return planta_frontal(np, c, P, plano_actual(np, c, P, now))
+
+
+def capturar_plano(c):
+    """Al Capturarfondo con Montaje = frontal: el plano del suelo de la sala vacia, a
+    Suelonx..Suelod."""
+    np = _np()
+    if np is None:
+        return 'SUELO  sin numpy: no puedo buscar el plano'
+    a = _nube_array(parent().op('nube_sala'))
+    if a is None:
+        return 'SUELO  nube_sala sin imagen: relanza fase22_camara.py y mira la camara'
+    pl = plano_suelo(np, nube_puntos(np, a, sensor_sala(c)[0]), iters=200)
+    if pl is None:
+        return 'SUELO  no encuentro el plano del suelo (que la camara vea bastante suelo vacio)'
+    b = parent()
+    for nm, v in zip(SUELO_PARS, pl):
+        p = getattr(b.par, nm, None)
+        if p is not None:
+            p.val = round(v, 5)
+    _SALA.update(plano=pl, plano_t=None)
+    incl = math.degrees(math.asin(max(-1.0, min(1.0, -pl[2]))))
+    return ('SUELO  plano guardado: la camara a %.2f m del suelo, inclinada %.0f grados hacia el suelo'
+            % (pl[3], incl))
+
+
 def sala_tick(W, c, now):
     """Cada fotograma (como mucho CAM_FPS veces por segundo): lee la imagen de
     alturas (alturas_sala: la camara o la sala simulada) y actualiza la densidad."""
@@ -24919,10 +25153,16 @@ def sala_tick(W, c, now):
                 # esperar a que la tarjeta acabara todo lo pendiente (el render entero) en cada lectura
                 alt = sala_sim_imagen(c, sala_personas())
             else:
-                o = parent().op('alturas_sala')
-                if _SALA.get('purgar', True) or _SALA.get('fuente') != c['fuente_sala']:
-                    _top_array(o)
-                alt = _top_array(o, diferida=True)
+                purgar = _SALA.get('purgar', True) or _SALA.get('fuente') != c['fuente_sala']
+                if montaje_frontal(c):  # v185: de frente, la nube de puntos sobre el plano del suelo
+                    if purgar:
+                        _nube_array(parent().op('nube_sala'))
+                    alt = alturas_frontal(c, now)
+                else:
+                    o = parent().op('alturas_sala')
+                    if purgar:
+                        _top_array(o)
+                    alt = _top_array(o, diferida=True)
         except Exception as e:
             _say('alturas_sala', 'AVISO  camara: %s' % e)
     _SALA.update(alt=alt, purgar=not viva, fuente=c['fuente_sala'])
@@ -25079,7 +25319,8 @@ def capturar_fondo(c):
 
 SALA_CONFIG_ARCHIVO = 'sala_config.json'
 SALA_CONFIG_PARS = ('Sensor', 'Fuente', 'Alturacamara', 'Alturamin', 'Alturamax', 'Anchosala', 'Fondosala',
-                    'Salaalcance', 'Espejo', 'Archivofondo', 'Separacioncabezas', 'Confirmapersona')
+                    'Salaalcance', 'Espejo', 'Archivofondo', 'Separacioncabezas', 'Confirmapersona',
+                    'Montaje', 'Alturasuelo', 'Distanciacamara', 'Ladocamara') + SUELO_PARS     # v185
 SALA_CONFIG_PIN = ('extract*', 'pin*')          # las esquinas de cornerpin1 (sus parametros)
 SALA_CONFIG_RUTA = None                         # las pruebas la cambian; None: junto al .toe
 
@@ -25278,6 +25519,14 @@ def camara_falla(c, alt=None, viva=None):
     hay, texto = camara_encontrada(c) if viva is None or not viva else (True, '')
     if not hay:
         return 'aparato: %s (Sensor = %s)' % (texto, sensor_sala(c)[0])
+    if montaje_frontal(c):              # v185: de frente no hace falta el fondo; si la nube
+        if alt is None:
+            return 'nube de puntos: sin imagen (nube_sala)'
+        if _SALA.get('nube_n', 1) < 100:
+            return 'nube de puntos: la camara no da profundidad'
+        if c.get('plano_suelo') is None and _SALA.get('plano') is None:
+            return 'sin plano del suelo: Capturarfondo con la sala vacia'
+        return ''
     fb, ft = _fondo_estado(c)
     if not fb:
         return 'sin suelo vacio (%s): Capturarfondo con la sala vacia' % ft
@@ -25637,6 +25886,13 @@ def radar_diagnostico(W=None, c=None):
         pista = ('  (Kinect for Windows SDK 2.0 y su adaptador USB 3; prueba antes con Kinect Studio)'
                  if nombre == 'kinect' else '  (Orbbec SDK; mira orbbec1)')
         out.append((False, 'aparato: %s%s' % (texto, pista)))
+    if montaje_frontal(c):              # v185
+        pl = c.get('plano_suelo') or _SALA.get('plano')
+        if pl:
+            out.append((True, 'de frente: nube %d puntos, plano del suelo %s (camara a %.2f m)' % (
+                _SALA.get('nube_n', 0), 'guardado' if c.get('plano_suelo') else 'estimado', pl[3])))
+        else:
+            out.append((False, 'de frente: sin plano del suelo (Capturarfondo con la sala vacia)'))
     fb, ft = _fondo_estado(c)
     out.append((True, 'suelo vacio: %s' % ft) if fb else
                (False, 'sin suelo vacio (%s): con la sala vacia, Capturarfondo (pagina Sala, Camara cenital)' % ft))

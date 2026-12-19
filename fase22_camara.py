@@ -33,6 +33,16 @@ avisar):
     y rellenas en ambar (mas cuanta mas densidad) las que tienen gente; una persona que
     encuentra la fase 24 enciende entera la celda de su casilla. Se ve en el render y en
     el proyector (geometria rejilla_kinect).
+  - v11 (motor v185): LA CAMARA DE FRENTE  Montaje = frontal (la camara junto a la
+    pantalla, a la altura de las rodillas, inclinada hacia el suelo). De frente, fondo
+    menos ahora no es una altura: el cuerpo tapa el suelo de detras y se leia varias
+    casillas mas alla. Ahora se usa la nube de puntos (nube_sala): con la sala vacia,
+    Capturarfondo guarda el plano del suelo (Suelonx..Suelod; sin el, se estima solo) y
+    cada punto del cuerpo cae en vertical en la casilla que pisa. Lo que cae fuera del
+    suelo de juego (Anchosala x Fondosala, empezando a Distanciacamara de la camara y
+    centrado con Ladocamara) no cuenta, y de la altura solo importa que asome mas de
+    Alturasuelo (Alturamin y Alturamax no se usan de frente). Si sale al reves de
+    izquierda a derecha, Espejo.
   - Kinectsegura: la Kinect en valores seguros (lo mismo que kinect_segura.py) y, a los
     3 s, el radar en el Textport; si sale bien, guarda la sala.
   - El ultimo bloque del informe dice el estado real: Sensor, Fuente, el aparato y el
@@ -144,7 +154,7 @@ except NameError:
     CARPETA = '.'   # fuera de TouchDesigner (pruebas): la carpeta del repositorio
 exec(open(CARPETA + '/estratos_comun.py', encoding='utf-8').read())
 
-VERSION = 'fase22 v10  (v10, motor v184: Tamcasilla hasta 0,2 m (antes 0,25); v9: autoprueba de la rejilla: cuenta solo los listones ambar (con la fase 24 la loseta sale del mismo ambar); v8, motor v183: la rejilla de la Kinect en el globo, Rejillakinect; v7, motor v182: el aviso de la camara tambien con la fase 45 (Demosala = vacia no es una demo); v6: Sensor kinect por defecto; la sala a salvo en sala_config.json; el aviso de la camara en actuacion; Kinectsegura; v4: autoprueba: Sensor en modo constante al probar cada aparato, y vuelve a su expresion; v3, motor v178: la sala en la pantalla, Mapeosala, y del tamano de lo que ve la camara, Salaalcance; v2: camara cenital: Femto o Kinect v2, densidad por casilla y sorteo de cada senal)'
+VERSION = 'fase22 v11  (v11, motor v185: la camara de frente, Montaje = frontal: cada punto del cuerpo cae en vertical en la casilla que pisa (nube_sala, el plano del suelo al Capturarfondo), lo de fuera del suelo de juego no cuenta y la altura da igual (Alturasuelo); v10, motor v184: Tamcasilla hasta 0,2 m (antes 0,25); v9: autoprueba de la rejilla: cuenta solo los listones ambar (con la fase 24 la loseta sale del mismo ambar); v8, motor v183: la rejilla de la Kinect en el globo, Rejillakinect; v7, motor v182: el aviso de la camara tambien con la fase 45 (Demosala = vacia no es una demo); v6: Sensor kinect por defecto; la sala a salvo en sala_config.json; el aviso de la camara en actuacion; Kinectsegura; v4: autoprueba: Sensor en modo constante al probar cada aparato, y vuelve a su expresion; v3, motor v178: la sala en la pantalla, Mapeosala, y del tamano de lo que ve la camara, Salaalcance; v2: camara cenital: Femto o Kinect v2, densidad por casilla y sorteo de cada senal)'
 banner(VERSION)
 
 base = require_base(22)
@@ -180,6 +190,17 @@ add_par(base, page, 'float', 'Avisocamara', 'Aviso si la camara falla mas de (s)
         clamp=True)
 # v8: la rejilla de la Kinect en el globo
 add_par(base, page, 'toggle', 'Rejillakinect', 'Rejilla de la Kinect en el globo', True)
+# v11 (motor v185): la camara de frente (a la altura de las rodillas, inclinada hacia el suelo)
+add_par(base, page, 'menu', 'Montaje', 'Donde esta la camara', 'techo', menu=list(m.MONTAJES_SALA),
+        menu_labels=['En el techo, mirando abajo', 'De frente, junto a la pantalla, inclinada al suelo'])
+add_par(base, page, 'float', 'Alturasuelo', 'De frente: cuenta lo que asoma del suelo mas de (m)', 0.10, 0.02, 0.6,
+        clamp=True)
+add_par(base, page, 'float', 'Distanciacamara', 'De frente: de la camara al borde del suelo de juego (m)', 0.5,
+        -2.0, 5.0)
+add_par(base, page, 'float', 'Ladocamara', 'De frente: la camara, a la derecha del centro (m)', 0.0, -5.0, 5.0)
+for _nm, _lb in zip(m.SUELO_PARS, ('Plano del suelo: normal x (Capturarfondo)', 'Plano del suelo: normal y',
+                                   'Plano del suelo: normal z', 'Plano del suelo: altura de la camara (m)')):
+    add_par(base, page, 'float', _nm, _lb, 0.0, -10.0, 10.0)
 # rejilla
 add_par(base, page, 'float', 'Anchosala', 'Ancho del suelo cubierto (m)', 5.4, 1.0, 20.0)
 add_par(base, page, 'float', 'Fondosala', 'Fondo del suelo cubierto (m)', 4.5, 1.0, 20.0)
@@ -383,6 +404,26 @@ if not setmenu(res, ['inputfiltertype'], ['mipmap']):
     info('alturas_sala: pon Input Smoothness = Mipmap Pixels')
 setmenu(res, ['format'], FORMATOS_FLOAT)
 
+# v11 (motor v185): la nube de puntos para la camara de frente (el motor la lee con Montaje = frontal):
+# la de kinect1 (x, y, z) o, con la Femto, su profundidad (sensor_cam); a 256 x 212, sin mezclar puntos
+nfu = get_or_make(base, 'switchTOP', 'nube_fuente', X0 + 440, Y0 + 450)
+connect(nfu, scam, 0)
+if kinect is not None:
+    connect(nfu, kinect, 1)
+    setexpr(nfu, 'index', "1 if parent().par.Sensor == 'kinect' else 0")
+nube = get_or_make(base, 'resolutionTOP', 'nube_sala', X0 + 660, Y0 + 450)
+connect(nube, nfu, 0)
+if not setmenu(nube, ['outputresolution'], ['custom']):
+    info('nube_sala: pon Output Resolution = Custom')
+setp_any(nube, ['resmult'], False)
+setp_any(nube, ['resolutionw'], 256)
+setp_any(nube, ['resolutionh'], 212)
+if not setmenu(nube, ['inputfiltertype'], ['nearest', 'nearestpixel']):
+    info('nube_sala: pon Input Smoothness = Nearest Pixel (no mezclar puntos)')
+setmenu(nube, ['format'], FORMATOS_FLOAT[::-1])
+ok('v11: kinect1 (o sensor_cam) -> nube_fuente -> nube_sala (256 x 212): con Montaje = frontal el motor proyecta '
+   'cada punto en vertical sobre el plano del suelo')
+
 cb = get_or_make(base, 'textDAT', 'densidad_callbacks', X0 + 1100, Y0 + 140)
 cb.text = DENSIDAD_CB
 dens = get_or_make(base, 'scriptTOP', 'densidad', X0 + 1100, Y0)
@@ -459,7 +500,8 @@ PARS22 = ('Rejillakinect', 'Activo', 'Cuanto', 'Pesocrear', 'Pesoerosion', 'Fuen
           'Fondosala', 'Tamcasilla', 'Desenfoque', 'Ocupacionllena', 'Subida', 'Bajada', 'Anchoangular',
           'Latnorte', 'Latsur', 'Espejo', 'Simcasilla', 'Nota', 'Velprueba', 'Objetivo', 'Umbraldensidad',
           'Mapeosala', 'Salaalcance', 'Alturacamara',
-          'Avisocamara', 'Publicosala', 'Demosala', 'Marcajugador', 'Marcapublico', 'Radarcamara')
+          'Avisocamara', 'Publicosala', 'Demosala', 'Marcajugador', 'Marcapublico', 'Radarcamara',
+          'Montaje', 'Alturasuelo', 'Distanciacamara', 'Ladocamara') + tuple(m.SUELO_PARS)
 
 
 def prueba(t):
@@ -773,6 +815,7 @@ def _prueba(t, m):
     m.on_pulse('Capturarfondo')
     _prueba_v6(t, m, nuevo, imagenes)
     _prueba_rejilla(t, m, nuevo, imagenes, vaciar)
+    _prueba_frontal(t, m)
     t.check('operadores: sensor_cam, sala_sim, fuente, alturas_sala y densidad',
             all(base.op(nm) is not None for nm in ('sensor_cam', 'sala_sim', 'fuente', 'alturas_sala', 'densidad',
                                                    'sala_personas')))
@@ -821,6 +864,77 @@ def _prueba_rejilla(t, m, nuevo, imagenes, vaciar):
             sin == [] and base.op('rejilla_kinect') is not None
             and 'rejilla_kinect' in str(base.op('render').par.geometry.val).split(), '%r' % (sin,))
     vaciar()
+
+
+def nube_frontal(alto=0.5, incl=35.0, personas=(), ancho_cam=(-3.0, 3.0), lejos=6.0, paso=0.04):
+    """Una nube de puntos de prueba (N x 3, la camara mirando a +Z, Y arriba): una camara a
+    alto metros, inclinada incl grados hacia el suelo, ve el suelo (de 0,3 a lejos metros
+    delante) y, de cada persona (delante, a la derecha, altura), la cara de su cuerpo que
+    mira a la camara (un cilindro de 0,2 m de radio)."""
+    import math as _m
+    import numpy as np
+    pts = []
+    for f in np.arange(0.3, lejos, paso):
+        for r in np.arange(ancho_cam[0], ancho_cam[1], paso):
+            pts.append((r, 0.0, f))
+    for (f0, r0, h) in personas:
+        for z in np.arange(0.0, h, paso):
+            for a in np.linspace(-1.3, 1.3, 14):
+                pts.append((r0 + 0.2 * _m.sin(a), z, f0 - 0.2 * _m.cos(a)))
+    P = np.array(pts, dtype=float)
+    # de la sala (derecha, arriba, delante) a la camara: subir alto y girar incl grados
+    P[:, 1] -= alto
+    c, s = _m.cos(_m.radians(incl)), _m.sin(_m.radians(incl))
+    y = P[:, 1] * c + P[:, 2] * s
+    z = -P[:, 1] * s + P[:, 2] * c
+    return np.stack([P[:, 0], y, z], axis=1)
+
+
+def _prueba_frontal(t, m):
+    """v11 (motor v185): la camara de frente. Una camara a 0,5 m inclinada 35 grados; una
+    persona de 1,8 m a 3 m de la camara: con la imagen de frente (fondo menos ahora) se leeria
+    varias casillas detras; proyectada sobre el plano del suelo, cae en su casilla."""
+    import numpy as np
+    base.par.Fuente = 'simulada'
+    base.par.Tamcasilla = 0.5
+    base.par.Distanciacamara = 0.5
+    base.par.Ladocamara = 0.0
+    base.par.Alturasuelo = 0.1
+    vacia = nube_frontal()
+    pl = m.plano_suelo(np, vacia, iters=200)
+    incl = np.degrees(np.arcsin(-pl[2])) if pl else 0.0
+    t.check('v11: el plano del suelo de la sala vacia: la camara a %.2f m, inclinada %.0f grados (0,5 m y 35)'
+            % (pl[3] if pl else 0.0, incl), pl is not None and abs(pl[3] - 0.5) < 0.02 and abs(incl - 35.0) < 1.0)
+    base.par.Montaje = 'frontal'
+    base.par.Fuente = 'camara'
+    c = m.cfg()
+    cols, filas = m.rejilla_sala(c)
+    # la persona: 3 m delante de la camara (2,5 m dentro del suelo), 1 m a la derecha del centro
+    gente = nube_frontal(personas=[(3.0, 1.0, 1.8)])
+    a = m.planta_frontal(np, c, gente, pl)
+    occ = m.ocupacion_sala(np, c, a)
+    k = int(np.argmax(occ))
+    fila, col = divmod(k, cols)
+    yq, xq = int(2.5 / (c['fondo_sala'] / filas)), int((0.5 * c['ancho_sala'] + 1.0) / (c['ancho_sala'] / cols))
+    t.check('v11: Montaje = frontal: una persona de 1,8 m a 3 m de la camara y 1 m a la derecha cae en su casilla '
+            '(fila %d, columna %d), no detras' % (yq, xq),
+            c['altura_min'] == 0.1 and abs(fila - yq) <= 1 and abs(col - xq) <= 1 and float(occ.max()) > 0,
+            'la mas ocupada: fila %d, columna %d (%.2f); altura_min %.2f' % (fila, col, float(occ.max()),
+                                                                          c['altura_min']))
+    # la misma persona y otra fuera del suelo de juego (a 8 m): la de fuera no cuenta
+    lejos = nube_frontal(personas=[(8.0, 0.0, 1.8)], lejos=9.0)
+    a2 = m.planta_frontal(np, c, lejos, pl)
+    t.check('v11: lo de fuera del suelo de juego (una persona a 8 m) y el suelo vacio no cuentan',
+            float(a2.max()) == 0.0 and float(m.planta_frontal(np, c, vacia, pl).max()) == 0.0,
+            'max %.2f' % float(a2.max()))
+    # la de 1 m de alto (un nino) cuenta igual: la altura da igual
+    nino = m.planta_frontal(np, c, nube_frontal(personas=[(3.0, 1.0, 1.0)]), pl)
+    o2 = m.ocupacion_sala(np, c, nino)
+    t.check('v11: una persona de 1 m (por debajo de Alturamin) cuenta igual de frente',
+            int(np.argmax(o2)) == k and float(o2.max()) > 0.5 * float(occ.max()),
+            '%.2f frente a %.2f' % (float(o2.max()), float(occ.max())))
+    base.par.Montaje = 'techo'
+    base.par.Fuente = 'simulada'
 
 
 def _prueba_v6(t, m, nuevo, imagenes):
