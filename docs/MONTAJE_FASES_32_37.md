@@ -202,7 +202,7 @@ exec(open('src/fase34_zanjas.py').read())
 
 ### Parámetros (página Fase34)
 
-`Zanjajuego` encendido · `Profundidadagua` 4 conchas · `Ritmoagua` 4 · `Desbordeagua` 2 · `Ahoga` 0,5 · `Simzanja` (pulso: zanja de `Simfila` celdas desde `Simcasilla`, sin esperar a `Tfila`, fijada en el acto)
+`Zanjajuego` encendido · `Profundidadagua` 2 conchas (motor v186; antes 4) · `Ritmoagua` 4 · `Desbordeagua` 2 · `Ahoga` 0,5 · `Simzanja` (pulso: zanja de `Simfila` celdas desde `Simcasilla`, sin esperar a `Tfila`, fijada en el acto)
 
 ### Leyenda
 
@@ -353,7 +353,7 @@ Una por arma con su interruptor encendido y las demás apagadas; con todas apaga
 - **Fase 33 v12 (motor v178): 16 pasos por movimiento.** `Pasomonstruo` y `Pasogrande` 64: cada movimiento de un monstruo (Trumpzilla, Godzilla, NefanyaMuto) lleva 16 pasos de juego, pequeño o grande; la leyenda dice `paso x/16`. Quien tenía 32 y 16 pasa a 64 una sola vez; un valor puesto a mano se respeta. La `Tregua` de la fase 40 pasa a 32 pasos (dos movimientos). La demo GENoZilla de la sala conserva el paso de antes (32 y 16) mientras dura: cuenta en unos 4 minutos lo que en el juego lleva más.
 - **Fase 33 v6 (motor v126): más lento y a saltos.** `Pasomonstruo` 32 (8 negras por celda, media celda cada 4) y `Pasogrande` 16 (4 negras, media celda cada 2); quien tenía 24 y 12 pasa a 32 y 16 una sola vez, y un valor puesto a mano se respeta. Si los saltos se ven bruscos, sube `Tiemposalto`; si el bote distrae, baja `Botesalto` (0: sin bote); `Saltosmonstruo` apagado vuelve al deslizamiento continuo.
 - **`Tfila`** (fase 29) y **`Conchasporpersona`**: deciden lo rápido que se cava y lo honda que queda la zanja; con pocas conchas en el planeta (al empezar la jornada) las zanjas salen poco hondas. Entierra unas cuantas conchas antes de abrir la partida.
-- **`Profundidadagua`** y **`Ahoga`**: una fila de 4 ahoga con 4 conchas por debajo; si el público no consigue reunir a 4, prueba 3.
+- **`Profundidadagua`** y **`Ahoga`**: desde el motor v186 la zanja de una fila tiene 1 concha en los extremos y 2 en el medio, y `Profundidadagua` es 2: una fila de 3 o más aflora agua en el medio y desborda a los extremos. Con 3, una fila de 3 o más ya no aflora sola (solo si llega al núcleo o toca agua).
 - **`Aliados`** y **`Taliados`**: tres personas tres segundos. Con la cámara real, mira la línea `RESCATE` para ver si las celdas vecinas caen en las casillas que esperas (las celdas son más anchas que las casillas).
 - **Armas**: una a una, empezando por el cerco y el pisotón (no necesitan micrófono). `Umbralsilencio` con la sala en silencio real: mira el flujo del micrófono en la línea `MICRO` (fase 21).
 - **Rendimiento**: el juego entero cuesta menos de 1 ms por fotograma en Python (el Dijkstra es de 85 celdas y se hace cada 4 pasos de juego); mídelo con el diagnóstico de la fase 18 (`pruebas/diagnostico_fps.py`).

@@ -89,7 +89,7 @@ except NameError:
     CARPETA = '.'   # fuera de TouchDesigner (pruebas): la carpeta del repositorio
 exec(open(CARPETA + '/estratos_comun.py', encoding='utf-8').read())
 
-VERSION = 'fase33 v12  (cada movimiento de un monstruo, 16 pasos de juego: Pasomonstruo y Pasogrande 64; v11: sus parametros, en la pagina Monstruos con los de todos los monstruos)'
+VERSION = 'fase33 v13  (autoprueba: la zanja de la que sale el monstruo, seca de 1 concha, motor v186; v12: cada movimiento de un monstruo, 16 pasos de juego: Pasomonstruo y Pasogrande 64; v11: sus parametros, en la pagina Monstruos con los de todos los monstruos)'
 banner(VERSION)
 
 base = require_base(33)
@@ -341,7 +341,7 @@ def _prueba(t, m, copy):
         W, c = S.nuevo(8)
         _poner(m, W, lejos, 3)
         if forma == 'zanja':
-            m.cavar_zanja(W, c, a, 2, S.now)        # sale del fondo de una zanja: Costezanja veces mas
+            m.cavar_zanja(W, c, a, 1, S.now)        # sale del fondo de una zanja: Costezanja veces mas (seca: motor v186, Profundidadagua 2)
         mo = m.aparecer(W, c, S.now, a)
         if forma == 'grande':
             mo['acum'] = int(c['ocupacion_max'])

@@ -32,7 +32,8 @@ QUE HACE
                acum 0, Tamanoinicial, forma pequena. Sigue buscando desde el
                fondo: entrar en una zanja o salir de ella le cuesta Costezanja
                veces mas. Cae otra vez (de zanja a zanja) solo con acum > 0.
-  AGUA         una zanja de Profundidadagua conchas o mas aflora agua; una
+  AGUA         una zanja de Profundidadagua (2; v4, antes 4) conchas o mas aflora
+               agua (el medio de una zanja de 3 personas o mas); una
                vecina de un rio o de un lago (fase 13) tambien se llena. En cada
                paso de juego: + Ritmoagua escalones y, hacia cada zanja vecina
                con menos agua, + Desbordeagua, sin pasar de la capacidad
@@ -53,7 +54,7 @@ PROBAR
 ------
   Con varias conchas (Forzarciclo), Modojuego, Simmonstruo y una fila de 3
   (Simfila 3, Simformarfila) a su paso: cae y vuelve a media celda. Una zanja
-  que llega al nucleo (pocas conchas) o linda con agua se llena y el monstruo
+  de 3 personas o mas (2 conchas en el medio) aflora agua, se llena y el monstruo
   muere; a los Esperamonstruo s aparece otro. Simzanja: la zanja de una fila de
   Simfila personas desde Simcasilla (1-2-...-2-1 conchas), sin esperar a Tfila.
 
@@ -87,12 +88,13 @@ m = motor.module
 
 page = get_page(base, 'Fase34')
 add_par(base, page, 'toggle', 'Zanjajuego', 'Zanja de juego', True)
-add_par(base, page, 'int', 'Profundidadagua', 'Profundidad del agua (conchas)', 4, 1, 12, clamp=True)
+add_par(base, page, 'int', 'Profundidadagua', 'Profundidad del agua (conchas)', 2, 1, 12, clamp=True)
+renew_default(base, 'Profundidadagua', 4, 2)     # v4: la zanja tiene 2 conchas en el medio
 add_par(base, page, 'int', 'Ritmoagua', 'Ritmo del agua (escalones por paso)', 4, 1, 16, clamp=True)
 add_par(base, page, 'int', 'Desbordeagua', 'Desborde del agua (escalones por paso)', 2, 1, 16, clamp=True)
 add_par(base, page, 'float', 'Ahoga', 'Nivel que ahoga (fraccion de la zanja)', 0.5, 0.1, 1.0, clamp=True)
 add_par(base, page, 'pulse', 'Simzanja', 'Simular zanja')
-ok('parametros de la fase 34: Zanjajuego, Profundidadagua 4, Ritmoagua 4, Desbordeagua 2, Ahoga 0,5, Simzanja')
+ok('parametros de la fase 34: Zanjajuego, Profundidadagua 2, Ritmoagua 4, Desbordeagua 2, Ahoga 0,5, Simzanja')
 
 # -----------------------------------------------------------------------------
 # OPERADORES
@@ -115,7 +117,7 @@ leeme(base, 34, """FASE 34 - ZANJAS Y AGUA
   extremos y 2 en el medio (hasta el nucleo), como la escision: vacia, sin cicatriz, la concha siguiente la tapiza. Si
   alguien se mueve, la zanja queda fijada y sus celdas bloqueadas hasta el
   ciclo siguiente. El monstruo cae al entrar (acum 0, media celda); entrar o
-  salir cuesta Costezanja. Una zanja de Profundidadagua conchas, o vecina de
+  salir cuesta Costezanja. Una zanja de Profundidadagua (2) conchas, o vecina de
   un rio o un lago, se llena (Ritmoagua por paso; Desbordeagua a las vecinas
   mas bajas); el agua es muro y por encima de Ahoga lo ahoga. Simzanja.
   Geometria agua_juego (mat_piel_agua).""")
@@ -270,16 +272,16 @@ def _prueba(t, m):
     J = W['juego']
     a = celdas[0]
     v = m.NEIGH[a][0]
-    m.cavar_zanja(W, c, a, 4, S.now)
-    m.cavar_zanja(W, c, v, 3, S.now)
+    m.cavar_zanja(W, c, a, 2, S.now)
+    m.cavar_zanja(W, c, v, 1, S.now)
     S.pasos(W, c, 1)
     p1 = (J['agua'].get(a, 0), J['agua'].get(v, 0))
     S.pasos(W, c, 30)
     p30 = (J['agua'].get(a, 0), J['agua'].get(v, 0))
     om = int(c['ocupacion_max'])
-    t.check('aflora con profundidad >= Profundidadagua (4 por paso) y desborda a 2 hacia la zanja vecina mas '
-            'baja; una de 3 no aflora; nunca pasa de la capacidad (profundidad x Ocupacionmax)',
-            p1 == (4, 2) and p30 == (4 * om, 3 * om), '%s -> %s' % (p1, p30))
+    t.check('aflora con profundidad >= Profundidadagua (2; 4 por paso) y desborda a 2 hacia la zanja vecina mas '
+            'baja; una de 1 no aflora; nunca pasa de la capacidad (profundidad x Ocupacionmax)',
+            c['profundidad_agua'] == 2 and p1 == (4, 2) and p30 == (2 * om, 1 * om), '%s -> %s' % (p1, p30))
     base.par.Tema = 'naturaleza'
     W, c = S.nuevo(8)
     J = W['juego']
@@ -335,12 +337,9 @@ def _prueba(t, m):
     J = W['juego']
     lsz = m.linea_zanja_fila(W, m.cfg(), m.casillas_fila_sim(m.cfg(), k0, 4), 4)
     sz = [x for x, _ in lsz]
-    pa0 = int(base.par.Profundidadagua)
-    base.par.Profundidadagua = 2            # v4: la zanja tiene como mucho 2 conchas; que aflore en el medio
     c = m.cfg()
     mo = m.aparecer(W, c, S.now, sz[0])
     S.pasos(W, c, 1)
-    base.par.Profundidadagua = pa0
     inst = m.build_instances(W, c, S.now)
     leg = m._legend_zanja(W, c)
     t.check('Simzanja: zanja de Simfila (4) celdas desde Simcasilla, 1-2-2-1 conchas, fijada en el acto',

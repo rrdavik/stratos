@@ -385,6 +385,51 @@ def anadir_columnas(t, mm):
     return cambios
 
 
+def pad6_al_dia(t, mm):
+    """v21: en una tabla editada a mano, la fila del pad 6 pasa a impulso como el tom
+    (modo impulso, 2 pulsos, 0,12 s; tipo impulso si era aranazo) solo si sigue con los
+    valores de fabrica de antes (2, 0, 0, erosion, 1 pulso): lo que se edito en ella, se
+    respeta. Devuelve si la ha cambiado."""
+    try:
+        cab = [t[0, c].val.strip() for c in range(t.numCols)]
+        if not all(n in cab for n in ('pad', 'reduccion', 'radio', 'profundidad', 'modo', 'pulsos')):
+            return False
+        for r in range(1, t.numRows):
+            if int(float(t[r, cab.index('pad')].val)) != 6:
+                continue
+            trip = tuple(int(float(t[r, cab.index(n)].val)) for n in ('reduccion', 'radio', 'profundidad'))
+            if trip != tuple(mm.PERFILES_DEFECTO[5]) or t[r, cab.index('modo')].val.strip() != 'erosion' \
+                    or int(round(float(t[r, cab.index('pulsos')].val))) != mm.PULSOS_V20[5]:
+                return False
+            t[r, cab.index('modo')] = 'impulso'
+            t[r, cab.index('pulsos')] = '%d' % mm.PULSOS_DEFECTO[5]
+            if 'pump_rel' in cab:
+                t[r, cab.index('pump_rel')] = '%g' % mm.PUMP_REL_DEFECTO[5]
+            if 'tipo' in cab and t[r, cab.index('tipo')].val.strip() in ('', 'aranazo'):
+                t[r, cab.index('tipo')] = 'impulso'
+            return True
+    except Exception:
+        pass
+    return False
+
+
+def pad6_una_vez(base, t, mm):
+    """pad6_al_dia una sola vez por proyecto (storage 'migraciones' de FASE1, como
+    renew_default): si luego se vuelve a poner el pad 6 en erosion, se respeta."""
+    clave = 'perfiles_erosion:pad6:impulso'
+    try:
+        hechas = set(base.fetch('migraciones', [], search=False) or [])
+    except Exception:
+        hechas = set()
+    if clave in hechas:
+        return False
+    try:
+        base.store('migraciones', sorted(hechas | {clave}))
+    except Exception:
+        pass
+    return pad6_al_dia(t, mm)
+
+
 tabla = base.op('perfiles_erosion')
 if tabla is None:
     tabla = mk(base, 'tableDAT', 'perfiles_erosion', -660, 80)
@@ -401,6 +446,8 @@ else:
     elif estado == 'a_completar':
         cambios = anadir_columnas(tabla, motor.module)
         poner_roles(tabla, motor.module)
+        if pad6_una_vez(base, tabla, motor.module):
+            cambios.append('el pad 6, impulso como el tom')
         info('perfiles_erosion editada a mano: se conserva (%s; bombo 3 pulsos y 0,20 s, tom 2 y '
              '0,12 s, en impulso; el resto, erosion). Para que un pad vuelva a erosionar, pon '
              'erosion en su modo' % ', '.join(cambios))
@@ -408,6 +455,9 @@ else:
         info('perfiles_erosion editada a mano: se conserva. OJO: la columna reduccion '
              'ahora cuenta NOTAS, no escalones (un 3 de antes es mucho mas que un 3 de '
              'ahora); los nuevos valores por defecto estan en el montaje')
+        if pad6_una_vez(base, tabla, motor.module):
+            ok('perfiles_erosion: el pad 6 seguia de fabrica: pasa a impulso como el tom (2 pulsos, 0,12 s); '
+               'lo demas que editaste se conserva')
         if poner_roles(tabla, motor.module):
             ok('perfiles_erosion: columna rol al dia (7 charles, 8 platillo)')
 
@@ -506,11 +556,14 @@ def prueba(t):
     for k in (5, 8, 12):
         t.midi(0x90 + chd - 1, nb + k, 0x64)
         e = W['ev'].get('erosion', {})
-        vistos.append((e.get('modo'), e.get('pad'), e.get('pulsos')))
+        vistos.append((e.get('modo'), e.get('pad')))
     h0 = W['hits'].get(3, 0)
     t.midi(0x90 + chd - 1, nb + 9, 0x64)            # el pad 10: ignorado
-    t.check('v21: pads 6, 9 y 13 por MIDI -> impulso del pad 6, 2 pulsos (como el tom); el 10, ignorado',
-            vistos == [('impulso', 5, 2)] * 3 and W['hits'].get(3, 0) == h0 == 5, '%s %d' % (vistos, h0))
+    c6 = m.cfg()
+    modo6 = c6['modos'][5]                          # lo que diga la fila del 6 de perfiles_erosion
+    t.check('v21: los pads 9 y 13 por MIDI hacen lo mismo que el 6 (su fila de perfiles_erosion: %s); el 10, '
+            'ignorado' % modo6,
+            vistos == [(modo6, 5)] * 3 and W['hits'].get(3, 0) == h0 == 5, '%s %d' % (vistos, h0))
     cf = m.cfg()
     t.check('perfiles leidos de la tabla, con modo, pulsos y pump_rel',
             len(cf['perfiles']) == len(cf['tipos']) == (9 if cf['nivel'] >= 21 else 8)
@@ -556,9 +609,19 @@ def prueba(t):
                     for k in range(8)]
     ft20 = FakeTabla(v20)
     escribir_perfiles(ft20, m)
-    t.check('v21: tabla v20 sin editar (el pad 6, aranazo) -> se sustituye: el 6, impulso de 2 pulsos y 0,12 s',
+    ed20 = [list(f) for f in v20]
+    ed20[2][1] = 9                                  # editada a mano: la caja, otra reduccion
+    fe20 = FakeTabla(ed20)
+    cambia = pad6_al_dia(fe20, m)
+    ed6 = [list(f) for f in v20]
+    ed6[6][1] = 3                                   # editada a mano en la fila del 6
+    fe6 = FakeTabla(ed6)
+    t.check('v21: tabla v20 sin editar (el pad 6, aranazo) -> se sustituye: el 6, impulso de 2 pulsos y 0,12 s; '
+            'editada a mano, solo la fila del 6 si seguia de fabrica (lo demas se conserva)',
             clasificar_perfiles(v20, m) == 'v20' and ft20.filas[6][4:7] == ['impulso', '2', '0.12']
-            and clasificar_perfiles(ft20.filas, m) == 'nueva', str(ft20.filas[6]))
+            and clasificar_perfiles(ft20.filas, m) == 'nueva' and clasificar_perfiles(ed20, m) == 'editada'
+            and cambia and fe20.filas[6][4:8] == ['impulso', '2', '0.12', 'impulso'] and fe20.filas[2][1] == '9'
+            and not pad6_al_dia(fe6, m) and fe6.filas[6][4] == 'erosion', '%s %s' % (fe20.filas[6], fe6.filas[6]))
     ft = FakeTabla(ed)
     cambios = anadir_columnas(ft, m)
     t.check('tabla editada antes de la v12: conserva sus numeros y gana modo, pulsos y pump_rel',
@@ -660,8 +723,9 @@ def prueba(t):
         cc = centro_de(W5, cd, 4.01, celda)
         vis = vis and len(cc) == 1 and acerca(cc[0]) < 0.1
     t.check('la luz se ve con formacion, vacia y con huella', vis and W5['huella'][hu] > 0)
-    t.check('corta la caja (pad 2); el bombo, el tom y el pad 6 (1, 3 y 6; v21) son impulso',
-            m.pads_corte(cd) == [1] and m.pads_impulso(cd) == [0, 2, 5]
+    cdf = dict(cd, modos=list(m.MODOS_DEFECTO))     # los de fabrica (la tabla del proyecto puede estar editada)
+    t.check('corta la caja (pad 2); de fabrica, el bombo, el tom y el pad 6 (1, 3 y 6; v21) son impulso',
+            m.pads_corte(cd) == [1] and m.pads_impulso(cdf) == [0, 2, 5]
             and not m.es_aranazo(cd, 0) and not m.es_aranazo(cd, 2) and m.es_aranazo(cd, 3))
     # 4. pad 7 repetido sobre una celda en crecimiento, con el SEQ1 tocando
     def notas(Wx):      # notas de construccion acumuladas en la celda
@@ -806,6 +870,10 @@ class FakeTabla(object):
 
     def appendRow(self, f):
         self.filas.append([str(x) for x in f])
+
+    def __setitem__(self, rc, v):
+        r, c = rc
+        self.filas[r][c] = str(v)
 
 
 def prueba_impulso(t, m, cd):
